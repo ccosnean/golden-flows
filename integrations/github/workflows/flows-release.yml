@@ -1,0 +1,73 @@
+# On a tag: marks which version it shipped.
+name: flows-release
+
+on:
+  push:
+    tags: ["**"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  # A tag can be on any commit, with a workflow of its own. The part that may publish runs as it is on
+  # the main branch.
+  pass-on:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      BRANCH: ${{ github.event.repository.default_branch }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - run: gh workflow run flows-release.yml --ref "$BRANCH" --field "tag=$TAG"
+
+  release:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    env:
+      GOLDEN_FLOWS_STORE: ${{ vars.FLOWS_STORE }}
+      TAG: ${{ inputs.tag }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: __FOLDER__
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: __TOOL__
+      - name: Wait until its commit is recorded
+        run: |
+          commit="$(git rev-parse --verify "refs/tags/$TAG^{commit}")"
+          for _ in $(seq 100); do
+            busy="$(gh run list --workflow flows-main.yml --commit "$commit" --json status \
+              --jq 'any(.[]; .status != "completed")')"
+            [ "$busy" = true ] || break
+            sleep 15
+          done
+      - id: account
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.FLOWS_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.FLOWS_PUBLISH_ACCOUNT }}
+          token_format: access_token
+      - name: Mark it
+        env:
+          GOLDEN_FLOWS_TOKEN: ${{ steps.account.outputs.access_token }}
+        run: golden-flows release "$TAG"

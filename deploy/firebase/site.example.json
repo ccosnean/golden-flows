@@ -1,0 +1,12 @@
+{
+  "title": "Our flows",
+  "project": "my-firebase-project",
+  "site": "my-flows",
+  "region": "europe-west1",
+  "bucket": "my-flows",
+  "domains": ["example.com"],
+  "web": {
+    "apiKey": "the apiKey of the web app in the Firebase console",
+    "authDomain": "my-firebase-project.firebaseapp.com"
+  }
+}

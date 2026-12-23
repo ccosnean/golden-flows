@@ -1,0 +1,76 @@
+{
+  "description": "Two axes, one only the project knows the meaning of, and a combination that isn't recorded",
+  "document": {
+    "schema": 2,
+    "sdk": {
+      "name": "golden_flows (Flutter)",
+      "version": "0.0.0"
+    },
+    "renderer": {
+      "family": "linux/flutter-test",
+      "versions": {
+        "flutter": "3.47.9"
+      }
+    },
+    "axes": [
+      {
+        "id": "screen",
+        "options": [
+          {
+            "id": "phone",
+            "width": 393,
+            "height": 852
+          },
+          {
+            "id": "tablet",
+            "width": 834,
+            "height": 1194
+          }
+        ]
+      },
+      {
+        "id": "text-size",
+        "title": "Text size",
+        "options": [
+          {
+            "id": "normal"
+          },
+          {
+            "id": "large",
+            "title": "Large text"
+          }
+        ]
+      }
+    ],
+    "variants": {
+      "default": {
+        "width": 393,
+        "height": 852,
+        "density": 1,
+        "options": {
+          "screen": "phone",
+          "text-size": "normal"
+        }
+      },
+      "large": {
+        "width": 393,
+        "height": 852,
+        "density": 1,
+        "options": {
+          "screen": "phone",
+          "text-size": "large"
+        }
+      },
+      "tablet": {
+        "width": 834,
+        "height": 1194,
+        "density": 1,
+        "options": {
+          "screen": "tablet",
+          "text-size": "normal"
+        }
+      }
+    },
+    "defaultVariant": "default"
+  }
+}

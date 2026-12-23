@@ -1,0 +1,23 @@
+{
+  "description": "The same tag twice",
+  "document": {
+    "schema": 2,
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy",
+    "steps": [
+      {
+        "name": "home",
+        "image": "01_home.png"
+      }
+    ],
+    "tags": ["pin", "pin"]
+  },
+  "problems": [
+    {
+      "path": "$.tags",
+      "message": "must not have the same value twice"
+    }
+  ]
+}

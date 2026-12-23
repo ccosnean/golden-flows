@@ -1,0 +1,50 @@
+# Records every flow of a commit. It runs that commit's own code, so it gets no secrets and can publish
+# nothing: the other workflows take what it recorded from here.
+name: flows-recording
+
+on:
+  workflow_call:
+    inputs:
+      commit:
+        type: string
+        required: true
+      name:
+        description: What the recording is called. Two of one run need two names.
+        type: string
+        default: flows
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: __FOLDER__
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      # __PREPARE__
+      - name: Set up
+        run: |
+          setup="$(jq -r '.setup // empty' golden-flows.json)"
+          eval "$setup"
+      - name: Record
+        env:
+          GOLDEN_FLOWS_OUT: ${{ runner.temp }}/golden-flows
+        run: |
+          record="$(jq -re .record golden-flows.json)"
+          eval "$record"
+      # Also when a flow failed: the report then says which ones are missing.
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.name }}
+          path: ${{ runner.temp }}/golden-flows
+          if-no-files-found: ignore
+          retention-days: 3

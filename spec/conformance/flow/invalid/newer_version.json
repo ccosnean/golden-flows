@@ -1,0 +1,22 @@
+{
+  "description": "Written by a newer version",
+  "document": {
+    "schema": 3,
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy",
+    "steps": [
+      {
+        "name": "home",
+        "image": "01_home.png"
+      }
+    ]
+  },
+  "problems": [
+    {
+      "path": "$.schema",
+      "message": "is 3, and this version of Golden Flows reads up to 2: upgrade it"
+    }
+  ]
+}

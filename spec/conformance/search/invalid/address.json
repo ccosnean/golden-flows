@@ -1,0 +1,21 @@
+{
+  "description": "An address that isn't feature/name",
+  "document": {
+    "schema": 2,
+    "flows": {
+      "sign_in": {
+        "steps": [
+          {
+            "name": "home"
+          }
+        ]
+      }
+    }
+  },
+  "problems": [
+    {
+      "path": "$.flows.sign_in",
+      "message": "must match ^[a-z0-9_]+/[a-z0-9_]+$"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "description": "An action as text, as the old format had it",
+  "document": {
+    "schema": 2,
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy",
+    "steps": [
+      {
+        "name": "home",
+        "image": "01_home.png",
+        "action": "Tap"
+      }
+    ]
+  },
+  "problems": [
+    {
+      "path": "$.steps[0].action",
+      "message": "must be an object"
+    }
+  ]
+}

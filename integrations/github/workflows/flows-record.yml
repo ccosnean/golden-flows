@@ -1,0 +1,21 @@
+# On a pull request: records its flows. flows-judge takes it from there.
+name: flows-record
+
+on:
+  pull_request:
+    # Files that never change a screen.
+    paths-ignore: ["**/*.md", "docs/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flows-record-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  record:
+    uses: ./.github/workflows/flows-recording.yml
+    with:
+      # The work itself, not what it would be merged with today.
+      commit: ${{ github.event.pull_request.head.sha }}

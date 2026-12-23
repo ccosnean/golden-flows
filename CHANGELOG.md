@@ -1,0 +1,37 @@
+# Changelog
+
+One version covers the whole repo. The format is numbered separately, in every document's `schema`.
+
+## Next
+
+- A pull request says which flows it means to change. The report sorts every difference by that, worst
+  first, and names what is checked less than before.
+- `golden-flows check` gives the same report for work that isn't committed, with pictures before and after,
+  and the error when a flow failed.
+- `golden-flows stable` names flows that differ from themselves; reports set them apart.
+- `golden-flows init` sets up a project and writes the workflows for GitHub. `golden-flows instructions` is
+  for agents.
+- `golden-flows merged` says when main became something no pull request had shown.
+- Builds can be kept in a Google Cloud Storage bucket, and shown to colleagues on Firebase.
+- Viewer: a pull request shows its scope, its report and the reasons, groups flows with the same change,
+  and keeps which ones someone has seen.
+- Flutter SDK: `masks` cover what can't be drawn the same twice, with a reason. `GOLDEN_FLOWS_ONLY`
+  records some flows.
+
+## 0.1.0
+
+- Format version 2: flows with variants, conditions and one structured action per
+  screen, plus
+  bundles, builds, refs, the index and histories. Flows of versions 0 and 1 are upgraded when read.
+- `packages/core`: reads and checks every document of the format.
+- Flutter SDK: `flowTest`, recording folders, committed pictures, variants.
+- Flutter demo with eight flows in light and dark, and a history of six versions.
+- CLI: `validate`, `build`, `release`, `diff`, `import-git`, `reindex` and `serve`.
+- Viewer: all flows with search and filters, one flow with its versions and variants, and walking
+  through it one screen at a time. Everything works from the keyboard; `?` lists the keys.
+- Pull requests: `build --pull` keeps one next to main, and the viewer switches to any of them and
+  back. "What changed" shows only what is new, changed or removed, there and between any two versions.
+- Viewer: screens before and after, side by side, with a slider or with every changed pixel marked.
+- The CLI as one file that needs no Node.
+- `live` in `golden-flows.json` says which tags are releases that customers use.
+- Variants are made of axes that a project names, such as screen and theme, and checked against them.

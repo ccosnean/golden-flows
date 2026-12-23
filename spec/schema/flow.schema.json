@@ -1,0 +1,309 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "flow.schema.json",
+  "title": "Flow",
+  "description": "One user journey: its screens in order and what the user does between them. An SDK writes it as flow.json next to its pictures; a store keeps the same document with its pictures named by their content.",
+  "type": "object",
+  "required": ["schema", "feature", "name", "title", "kind", "steps"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "description": "Version of the format. A reader refuses a version it does not know.",
+      "const": 2
+    },
+    "feature": {
+      "description": "The part of the product the flow belongs to. Flows are grouped by it.",
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "name": {
+      "description": "Unique within the feature. With the feature it is the flow's address: <feature>/<name>.",
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "variant": {
+      "description": "The variant this is a recording of: a name in the bundle's variants. Left out for the default variant.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "renamedFrom": {
+      "description": "Addresses this flow had before, so it keeps their history.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]+/[a-z0-9_]+$"
+      },
+      "uniqueItems": true
+    },
+    "title": {
+      "description": "What the journey is, as a person would say it.",
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "description": "happy: the journey reaches its goal under the flags and conditions the flow declares (a flag off, an empty list and a user who backs out are happy paths). unhappy: something fails or is refused on the way.",
+      "enum": ["happy", "unhappy"]
+    },
+    "flags": {
+      "description": "The feature flag values the flow is recorded with. Only flags the flow varies on, so the flows to delete with a flag are easy to find.",
+      "type": "object",
+      "propertyNames": {
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": ["boolean", "string"]
+      }
+    },
+    "conditions": {
+      "description": "What the screens are based on, as data: the account, the data behind the screens, what the device answers. For example account: under review.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z0-9_]+$"
+      },
+      "additionalProperties": {
+        "description": "The value, as a person would say it.",
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "tags": {
+      "description": "Words to filter by, lowercase-kebab.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+      },
+      "uniqueItems": true
+    },
+    "owners": {
+      "description": "Who to ask about this flow.",
+      "type": "array",
+      "items": {
+        "description": "A team or a person.",
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "links": {
+      "description": "Where to read more: a ticket, a design.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/link"
+      }
+    },
+    "source": {
+      "description": "The test that records the flow, relative to its project.",
+      "type": "string",
+      "minLength": 1
+    },
+    "meta": {
+      "description": "Anything else a project wants to keep with the flow. Stored and searchable, never interpreted.",
+      "type": "object",
+      "propertyNames": {
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "entry": {
+      "description": "How a person reaches the first screen, including the account it needs.",
+      "type": "string",
+      "minLength": 1
+    },
+    "outcome": {
+      "description": "How the journey ends for the user, in one sentence, when the last screen does not say it.",
+      "type": "string",
+      "minLength": 1
+    },
+    "steps": {
+      "description": "The screens, in order.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/step"
+      },
+      "minItems": 1
+    }
+  },
+  "$defs": {
+    "link": {
+      "type": "object",
+      "required": ["title", "url"],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "description": "What the link is.",
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "description": "http or https.",
+          "type": "string",
+          "pattern": "^https?://"
+        }
+      }
+    },
+    "step": {
+      "description": "One screen of the journey.",
+      "type": "object",
+      "required": ["name", "image"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "What the user sees, lowercase snake_case. Steps of two versions are matched by it.",
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "image": {
+          "description": "The picture's file name, in the same folder as this file. In a store it is the picture's SHA-256 and its extension.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*\\.(png|webp)$"
+        },
+        "picture": {
+          "$ref": "#/$defs/picture"
+        },
+        "action": {
+          "$ref": "#/$defs/action"
+        },
+        "note": {
+          "description": "What to notice on this screen that the picture does not say: what changed, or that nothing did.",
+          "type": "string",
+          "minLength": 1
+        },
+        "problem": {
+          "$ref": "#/$defs/problem"
+        },
+        "masks": {
+          "description": "Parts of the screen that were covered before the picture was written.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mask"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "picture": {
+      "description": "What the CLI measures from the picture when it stores the flow. SDKs leave it out.",
+      "type": "object",
+      "required": ["width", "height", "pixels"],
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "description": "In pixels.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "description": "In pixels.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "pixels": {
+          "description": "SHA-256 of the decoded picture. Two pictures with the same value look the same, however their files were written.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "action": {
+      "description": "The one thing the user does on this screen to reach the next one. Never on the last screen, and missing where nobody does anything. One with no place on the screen (a scroll, a wait) has no hotspot.",
+      "type": "object",
+      "required": ["text"],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "description": "The action as a person reads it: Tap “Pay now”.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "What kind of action it is.",
+          "enum": ["tap", "type", "scroll", "swipe", "wait", "other"]
+        },
+        "target": {
+          "description": "What it is done to, as the user sees it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "description": "What is typed.",
+          "type": "string"
+        },
+        "hotspot": {
+          "$ref": "#/$defs/area"
+        }
+      }
+    },
+    "problem": {
+      "description": "A known issue in the product on this screen.",
+      "type": "object",
+      "required": ["text"],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "description": "What is wrong, as a person would describe it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "description": "open: it should be fixed. accepted: it is known and stays.",
+          "enum": ["open", "accepted"]
+        },
+        "url": {
+          "description": "The ticket.",
+          "type": "string",
+          "pattern": "^https?://"
+        }
+      }
+    },
+    "mask": {
+      "type": "object",
+      "required": ["area", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "area": {
+          "$ref": "#/$defs/area"
+        },
+        "reason": {
+          "description": "Why this part can't be shown or can't be made stable.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "area": {
+      "description": "A rectangle on the picture, in fractions of it from the top left corner, rounded to 4 places. It holds at any size the picture is shown.",
+      "type": "object",
+      "required": ["x", "y", "width", "height"],
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "description": "Left edge.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "y": {
+          "description": "Top edge.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "width": {
+          "description": "Width.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "height": {
+          "description": "Height.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    }
+  }
+}

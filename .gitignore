@@ -1,0 +1,22 @@
+node_modules/
+dist/
+coverage/
+/packages/cli/binary/
+.turbo/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+
+# Flutter
+.fvm/
+.dart_tool/
+/sdks/*/build/
+/examples/*/build/
+.flutter-plugins-dependencies
+
+# Recorded flows and the pictures of a failed comparison
+.golden-flows/
+.golden-flows-store/
+failures/

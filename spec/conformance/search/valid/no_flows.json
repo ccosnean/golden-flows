@@ -1,0 +1,7 @@
+{
+  "description": "A line without flows",
+  "document": {
+    "schema": 2,
+    "flows": {}
+  }
+}

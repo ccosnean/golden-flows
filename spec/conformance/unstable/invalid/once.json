@@ -1,0 +1,16 @@
+{
+  "description": "One recording can't differ from itself",
+  "document": {
+    "schema": 2,
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "updated": "2026-12-23T10:00:00Z",
+    "times": 1,
+    "flows": ["home/live_map"]
+  },
+  "problems": [
+    {
+      "path": "$.times",
+      "message": "must be at least 2"
+    }
+  ]
+}

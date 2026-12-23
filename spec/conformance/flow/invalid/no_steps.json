@@ -1,0 +1,17 @@
+{
+  "description": "A flow without a screen",
+  "document": {
+    "schema": 2,
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy",
+    "steps": []
+  },
+  "problems": [
+    {
+      "path": "$.steps",
+      "message": "needs at least 1"
+    }
+  ]
+}

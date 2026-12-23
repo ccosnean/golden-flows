@@ -1,0 +1,147 @@
+// Turns the settings of a site into the folder `firebase deploy` takes: Hosting, one function, and
+// rules that keep everybody else out of the bucket.
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { LoginSettings, Settings } from "@golden-flows/gateway/settings";
+
+export interface Site {
+  /** What the sign-in page calls it. */
+  readonly title: string;
+  /** The Firebase project. */
+  readonly project: string;
+  /** The Hosting site in it. */
+  readonly site: string;
+  /** Where the function runs. Close to the bucket. */
+  readonly region: string;
+  readonly bucket: string;
+  /** Accounts with an address at one of these may see everything. */
+  readonly domains: readonly string[];
+  readonly web: LoginSettings["web"];
+}
+
+const patterns = {
+  title: /^[^<>]+$/,
+  project: /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/,
+  site: /^[a-z0-9-]{4,30}$/,
+  region: /^[a-z]+-[a-z]+\d+$/,
+  bucket: /^[a-z0-9][a-z0-9._-]+[a-z0-9]$/,
+};
+const host = /^[a-z0-9-]+(\.[a-z0-9-]+)*(:\d+)?$/;
+
+/** The settings in a file, or an error that names everything that is wrong with them. */
+export function readSite(file: string): Site {
+  if (!existsSync(file)) {
+    throw new Error(`There is no ${file}. Copy site.example.json to it and fill it in.`);
+  }
+  const site = JSON.parse(readFileSync(file, "utf8")) as Partial<Site>;
+  const wrong = Object.entries(patterns).flatMap(([name, pattern]) => {
+    const value = site[name as keyof typeof patterns];
+    return typeof value === "string" && pattern.test(value) ? [] : [name];
+  });
+  const { domains, web } = site;
+  // A domain that everybody can have an address at would open it to everybody.
+  const open = ["gmail.com", "googlemail.com"];
+  const works = (domain: unknown): boolean =>
+    typeof domain === "string" &&
+    /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain) &&
+    !open.includes(domain);
+  if (!Array.isArray(domains) || domains.length === 0 || !domains.every(works))
+    wrong.push("domains");
+  if (typeof web?.apiKey !== "string" || web.apiKey === "") wrong.push("web.apiKey");
+  if (typeof web?.authDomain !== "string" || !host.test(web.authDomain))
+    wrong.push("web.authDomain");
+  if (wrong.length > 0) throw new Error(`${file} is not right: ${wrong.join(", ")}`);
+  return site as Site;
+}
+
+/** What the sign-in page may load and reach. Google's own script opens its window. */
+export function loginPolicy({ web }: Pick<Site, "web">, emulator?: string): string {
+  const google = ["https://identitytoolkit.googleapis.com", "https://securetoken.googleapis.com"];
+  return [
+    "default-src 'none'",
+    "script-src 'self' https://apis.google.com",
+    "style-src 'self'",
+    `connect-src 'self' ${(emulator ? [emulator] : google).join(" ")}`,
+    `frame-src ${emulator ?? `https://${web.authDomain}`}`,
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+}
+
+/** Writes the folder, in the place of the one before. */
+export function prepare(site: Site, out: string, emulator?: string): void {
+  const gateway = join(
+    dirname(fileURLToPath(import.meta.resolve("@golden-flows/gateway/package.json"))),
+    "dist",
+  );
+  if (!existsSync(gateway)) throw new Error("Build the gateway first: pnpm build");
+  rmSync(out, { recursive: true, force: true });
+  const functions = join(out, "functions");
+  mkdirSync(join(out, "public"), { recursive: true });
+  cpSync(gateway, functions, { recursive: true });
+
+  const settings: Settings = {
+    bucket: site.bucket,
+    region: site.region,
+    domains: site.domains,
+    loginPolicy: loginPolicy(site, emulator),
+  };
+  writeJson(join(functions, "settings.json"), settings);
+  const login: LoginSettings = {
+    web: site.web,
+    domains: site.domains,
+    ...(emulator && { emulator }),
+  };
+  const page = join(functions, "login/page.html");
+  writeFileSync(
+    page,
+    readFileSync(page, "utf8")
+      .replaceAll("__TITLE__", () => site.title.replaceAll("&", "&amp;"))
+      .replace('"__SETTINGS__"', () => JSON.stringify(login).replaceAll("<", "\\u003c")),
+  );
+
+  // Nothing here is a flow: this is the only file Hosting gives out by itself.
+  writeFileSync(join(out, "public/robots.txt"), "User-agent: *\nDisallow: /\n");
+  writeFileSync(
+    join(out, "storage.rules"),
+    `rules_version = "2";
+// Only the function reads the bucket, and it doesn't go by these rules.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{file=**} {
+      allow read, write: if false;
+    }
+  }
+}
+`,
+  );
+  writeJson(join(out, "firebase.json"), {
+    hosting: {
+      site: site.site,
+      public: "public",
+      rewrites: [{ source: "**", function: { functionId: "site", region: site.region } }],
+    },
+    functions: [{ source: "functions", codebase: "golden-flows", ignore: ["node_modules"] }],
+    // The emulator has one set of rules for every bucket, and wants it written that way.
+    storage: emulator
+      ? { rules: "storage.rules" }
+      : [{ bucket: site.bucket, rules: "storage.rules" }],
+    emulators: {
+      hosting: { port: 5400 },
+      functions: { port: 5401 },
+      auth: { port: 5402 },
+      storage: { port: 5403 },
+      hub: { port: 5404 },
+      logging: { port: 5405 },
+      eventarc: { port: 5406 },
+      tasks: { port: 5407 },
+      ui: { enabled: false },
+      singleProjectMode: true,
+    },
+  });
+}
+
+const writeJson = (file: string, value: unknown): void =>
+  writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);

@@ -1,0 +1,23 @@
+{
+  "description": "A field that is not part of the format",
+  "document": {
+    "schema": 2,
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy",
+    "steps": [
+      {
+        "name": "home",
+        "image": "01_home.png"
+      }
+    ],
+    "owner": "me"
+  },
+  "problems": [
+    {
+      "path": "$.owner",
+      "message": "is not part of the format"
+    }
+  ]
+}

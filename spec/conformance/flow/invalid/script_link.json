@@ -1,0 +1,28 @@
+{
+  "description": "A link that is not http or https",
+  "document": {
+    "schema": 2,
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy",
+    "steps": [
+      {
+        "name": "home",
+        "image": "01_home.png"
+      }
+    ],
+    "links": [
+      {
+        "title": "x",
+        "url": "javascript:alert(1)"
+      }
+    ]
+  },
+  "problems": [
+    {
+      "path": "$.links[0].url",
+      "message": "must match ^https?://"
+    }
+  ]
+}

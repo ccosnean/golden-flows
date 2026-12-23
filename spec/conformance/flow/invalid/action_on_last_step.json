@@ -1,0 +1,25 @@
+{
+  "description": "An action that leads to no screen",
+  "document": {
+    "schema": 2,
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy",
+    "steps": [
+      {
+        "name": "home",
+        "image": "01_home.png",
+        "action": {
+          "text": "Tap “Next”"
+        }
+      }
+    ]
+  },
+  "problems": [
+    {
+      "path": "$.steps[0].action",
+      "message": "must not be there on the last step: add a step for the screen it leads to"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "description": "A hotspot that starts off the picture",
+  "document": {
+    "schema": 2,
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy",
+    "steps": [
+      {
+        "name": "home",
+        "image": "01_home.png",
+        "action": {
+          "text": "Tap",
+          "hotspot": {
+            "x": -0.1,
+            "y": 0,
+            "width": 1,
+            "height": 1.2
+          }
+        }
+      }
+    ]
+  },
+  "problems": [
+    {
+      "path": "$.steps[0].action.hotspot.x",
+      "message": "must be at least 0"
+    },
+    {
+      "path": "$.steps[0].action.hotspot.height",
+      "message": "must be at most 1"
+    }
+  ]
+}

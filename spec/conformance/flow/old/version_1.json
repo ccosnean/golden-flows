@@ -1,0 +1,75 @@
+{
+  "description": "Actions as texts, hotspots in a list of their own, a known issue as text",
+  "document": {
+    "schema": 1,
+    "feature": "account",
+    "name": "sign_out",
+    "title": "Sign out",
+    "kind": "happy",
+    "flags": {
+      "newMenu": true
+    },
+    "tags": ["session"],
+    "entry": "Home → Menu",
+    "outcome": "The user is signed out.",
+    "steps": [
+      {
+        "name": "menu",
+        "image": "01_menu.png",
+        "actions": ["Open the menu", "Tap “Sign out”"],
+        "note": "Two actions were allowed.",
+        "hotspots": [
+          {
+            "action": 1,
+            "x": 0.1,
+            "y": 0.8,
+            "width": 0.8,
+            "height": 0.06
+          }
+        ]
+      },
+      {
+        "name": "signed_out",
+        "image": "02_signed_out.png",
+        "actions": [],
+        "problem": "No message says so."
+      }
+    ]
+  },
+  "upgraded": {
+    "schema": 2,
+    "feature": "account",
+    "name": "sign_out",
+    "title": "Sign out",
+    "kind": "happy",
+    "flags": {
+      "newMenu": true
+    },
+    "tags": ["session"],
+    "entry": "Home → Menu",
+    "outcome": "The user is signed out.",
+    "steps": [
+      {
+        "name": "menu",
+        "image": "01_menu.png",
+        "action": {
+          "text": "Open the menu → Tap “Sign out”",
+          "hotspot": {
+            "x": 0.1,
+            "y": 0.8,
+            "width": 0.8,
+            "height": 0.06
+          }
+        },
+        "note": "Two actions were allowed."
+      },
+      {
+        "name": "signed_out",
+        "image": "02_signed_out.png",
+        "problem": {
+          "text": "No message says so."
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "@golden-flows/spec",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    "./schema/*": "./schema/*",
+    "./conformance/*": "./conformance/*"
+  },
+  "files": [
+    "schema",
+    "conformance"
+  ]
+}

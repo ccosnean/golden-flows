@@ -1,0 +1,20 @@
+{
+  "description": "A screen that leads to the next one on its own",
+  "document": {
+    "schema": 2,
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy",
+    "steps": [
+      {
+        "name": "loading",
+        "image": "01_loading.png"
+      },
+      {
+        "name": "home",
+        "image": "01_home.png"
+      }
+    ]
+  }
+}

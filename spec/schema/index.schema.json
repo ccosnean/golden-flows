@@ -1,0 +1,421 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "index.schema.json",
+  "title": "Index",
+  "description": "What the viewer loads first: one line of a project, its versions and a summary of every flow. It is computed from builds, can always be made again, and is the only file that is replaced when something is published.",
+  "type": "object",
+  "required": [
+    "schema",
+    "project",
+    "line",
+    "updated",
+    "variants",
+    "defaultVariant",
+    "versions",
+    "search",
+    "flows"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "description": "Version of the format. A reader refuses a version it does not know.",
+      "const": 2
+    },
+    "project": {
+      "type": "object",
+      "required": ["id", "title"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "title": {
+          "description": "The name people see.",
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "description": "Where the project lives, http or https.",
+          "type": "string",
+          "pattern": "^https?://"
+        }
+      }
+    },
+    "line": {
+      "description": "main, or pull-<number>.",
+      "type": "string",
+      "pattern": "^(main|pull-[1-9][0-9]*)$"
+    },
+    "updated": {
+      "description": "ISO 8601.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "axes": {
+      "description": "What variants can differ in, in the order people see it. Needed when there is more than one variant.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/axis"
+      }
+    },
+    "variants": {
+      "description": "The variants flows are recorded in, by name.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/variant"
+      },
+      "minProperties": 1
+    },
+    "defaultVariant": {
+      "description": "The variant a flow without one belongs to. A flow's title, kind, flags and tags are read from it.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "versions": {
+      "description": "The builds of this line, oldest first.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/version"
+      },
+      "minItems": 1
+    },
+    "search": {
+      "description": "SHA-256 of the search document.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "flows": {
+      "description": "Every flow the line has or had, ordered by address.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/flow"
+      }
+    }
+  },
+  "$defs": {
+    "variant": {
+      "description": "One combination of options the flows are recorded in, with the settings it was recorded with. They have to be the ones its options set.",
+      "type": "object",
+      "required": ["width", "height", "density"],
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "description": "In logical pixels.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "height": {
+          "description": "In logical pixels.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "density": {
+          "description": "Picture pixels per logical pixel.",
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 4
+        },
+        "theme": {
+          "enum": ["light", "dark"]
+        },
+        "locale": {
+          "description": "A language tag, such as en or ar-AE.",
+          "type": "string",
+          "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+        },
+        "browser": {
+          "description": "For the web: the browser.",
+          "type": "string",
+          "minLength": 1
+        },
+        "options": {
+          "description": "Its option on each axis: axis → option.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          }
+        }
+      }
+    },
+    "version": {
+      "description": "One build, as the viewer names it.",
+      "type": "object",
+      "required": ["build", "commit", "label", "date", "renderer"],
+      "additionalProperties": false,
+      "properties": {
+        "build": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+        },
+        "label": {
+          "description": "The short name people use for it: a release, a pull request, a commit.",
+          "type": "string",
+          "minLength": 1
+        },
+        "date": {
+          "description": "ISO 8601.",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "summary": {
+          "description": "One line on what it changed.",
+          "type": "string",
+          "minLength": 1
+        },
+        "author": {
+          "description": "Who made it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "description": "http or https.",
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "releases": {
+          "description": "The releases that shipped these flows.",
+          "type": "array",
+          "items": {
+            "description": "A tag.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "live": {
+          "description": "True when one of the releases is what customers use.",
+          "type": "boolean"
+        },
+        "draft": {
+          "type": "boolean"
+        },
+        "renderer": {
+          "type": "object",
+          "required": ["family", "versions"],
+          "additionalProperties": false,
+          "properties": {
+            "family": {
+              "description": "What draws the pictures: <operating system>/<engine>. Only pictures of the same family are compared.",
+              "type": "string",
+              "pattern": "^[a-z0-9-]+/[a-z0-9-]+$"
+            },
+            "versions": {
+              "description": "The exact versions behind the family. A change here explains a change in many pictures.",
+              "type": "object",
+              "propertyNames": {
+                "minLength": 1
+              },
+              "additionalProperties": {
+                "description": "A version.",
+                "type": "string",
+                "minLength": 1
+              },
+              "minProperties": 1
+            }
+          }
+        }
+      }
+    },
+    "flow": {
+      "description": "What a list needs to show a flow without opening it.",
+      "type": "object",
+      "required": ["id", "title", "kind", "variants"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "<feature>/<name>.",
+          "type": "string",
+          "pattern": "^[a-z0-9_]+/[a-z0-9_]+$"
+        },
+        "title": {
+          "description": "The newest title.",
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "description": "happy: the journey reaches its goal under the flags and conditions the flow declares (a flag off, an empty list and a user who backs out are happy paths). unhappy: something fails or is refused on the way.",
+          "enum": ["happy", "unhappy"]
+        },
+        "flags": {
+          "description": "The feature flag values the flow is recorded with. Only flags the flow varies on, so the flows to delete with a flag are easy to find.",
+          "type": "object",
+          "propertyNames": {
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": ["boolean", "string"]
+          }
+        },
+        "conditions": {
+          "description": "What the screens are based on, as data: the account, the data behind the screens, what the device answers. For example account: under review.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "additionalProperties": {
+            "description": "The value, as a person would say it.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "tags": {
+          "description": "Words to filter by, lowercase-kebab.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "uniqueItems": true
+        },
+        "removed": {
+          "description": "True when the newest build no longer has the flow.",
+          "type": "boolean"
+        },
+        "variants": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/summary"
+          },
+          "minProperties": 1
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["document", "history", "versions", "steps", "problems", "cover"],
+      "additionalProperties": false,
+      "properties": {
+        "document": {
+          "description": "SHA-256 of the newest flow document.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "history": {
+          "description": "SHA-256 of the flow's history in this variant.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "versions": {
+          "description": "Positions in versions where the flow changed or was removed, oldest first.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "steps": {
+          "description": "How many screens.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "problems": {
+          "description": "How many screens have a known issue.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "cover": {
+          "description": "The first screens.",
+          "type": "array",
+          "items": {
+            "description": "The picture's file in the store.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}\\.(png|webp)$"
+          },
+          "minItems": 1,
+          "maxItems": 6
+        }
+      }
+    },
+    "axis": {
+      "description": "One way in which variants differ: the screen, the theme, the language, or anything else a project names.",
+      "type": "object",
+      "required": ["id", "options"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "title": {
+          "description": "The name people see. Made from the id when left out.",
+          "type": "string",
+          "minLength": 1
+        },
+        "options": {
+          "description": "In the order people see them.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "option": {
+      "description": "One choice on an axis. Every option of an axis sets the same settings, or none: then only the project knows what it means.",
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "title": {
+          "description": "The name people see. Made from the id when left out.",
+          "type": "string",
+          "minLength": 1
+        },
+        "width": {
+          "description": "In logical pixels.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "height": {
+          "description": "In logical pixels.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "density": {
+          "description": "Picture pixels per logical pixel.",
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 4
+        },
+        "theme": {
+          "enum": ["light", "dark"]
+        },
+        "locale": {
+          "description": "A language tag, such as en or ar-AE.",
+          "type": "string",
+          "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+        },
+        "browser": {
+          "description": "For the web: the browser.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

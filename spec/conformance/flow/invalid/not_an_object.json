@@ -1,0 +1,10 @@
+{
+  "description": "A list instead of a flow",
+  "document": [],
+  "problems": [
+    {
+      "path": "$",
+      "message": "must be an object"
+    }
+  ]
+}

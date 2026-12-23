@@ -1,0 +1,66 @@
+{
+  "description": "A pull request that changed more than it said",
+  "document": {
+    "schema": 2,
+    "pull": 21,
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "verdict": "unexpected",
+    "scope": {
+      "patterns": [
+        {
+          "pattern": "checkout/*",
+          "reason": "The cart says what delivery costs"
+        },
+        {
+          "pattern": "catalog/cart_empty"
+        }
+      ],
+      "widened": ["catalog/cart_empty"]
+    },
+    "flows": [
+      {
+        "id": "account/sign_in",
+        "title": "Sign in",
+        "status": "changed",
+        "judgement": "unexpected",
+        "variants": ["phone", "tablet"],
+        "steps": {
+          "screen": 1,
+          "action": 0,
+          "added": 0,
+          "removed": 0
+        }
+      },
+      {
+        "id": "checkout/pay",
+        "title": "Pay",
+        "status": "changed",
+        "judgement": "expected",
+        "reason": "The cart says what delivery costs",
+        "variants": ["phone"],
+        "steps": {
+          "screen": 1,
+          "action": 0,
+          "added": 0,
+          "removed": 0
+        }
+      }
+    ],
+    "reduced": [
+      {
+        "what": "mask_added",
+        "flow": "checkout/pay",
+        "title": "Pay",
+        "step": "cart",
+        "variants": ["phone"],
+        "detail": "The date changes"
+      },
+      {
+        "what": "file_edited",
+        "file": "test/support/shop.dart"
+      }
+    ],
+    "unchanged": ["catalog/cart_empty"],
+    "blind": []
+  }
+}

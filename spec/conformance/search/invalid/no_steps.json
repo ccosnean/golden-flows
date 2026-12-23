@@ -1,0 +1,17 @@
+{
+  "description": "A flow without steps",
+  "document": {
+    "schema": 2,
+    "flows": {
+      "a/b": {
+        "steps": []
+      }
+    }
+  },
+  "problems": [
+    {
+      "path": "$.flows[\"a/b\"].steps",
+      "message": "needs at least 1"
+    }
+  ]
+}

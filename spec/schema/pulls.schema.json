@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pulls.schema.json",
+  "title": "Pulls",
+  "description": "The pull requests someone can look at. It is computed from their refs, and replaced whenever one of them changes.",
+  "type": "object",
+  "required": ["schema", "pulls"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "description": "Version of the format. A reader refuses a version it does not know.",
+      "const": 2
+    },
+    "pulls": {
+      "description": "The last one that changed first.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pull"
+      }
+    }
+  },
+  "$defs": {
+    "pull": {
+      "type": "object",
+      "required": ["number", "title", "state", "updated", "changes"],
+      "additionalProperties": false,
+      "properties": {
+        "number": {
+          "description": "Its flows are in the index pull-<number>.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "description": "open: may still change. merged: its flows are on the main line. closed: it was given up.",
+          "enum": ["open", "merged", "closed"]
+        },
+        "author": {
+          "description": "Who made it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "description": "Where it is reviewed, http or https.",
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "updated": {
+          "description": "ISO 8601.",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "changes": {
+          "description": "How many flows it changes, against the build it is compared with.",
+          "type": "object",
+          "required": ["changed", "new", "removed"],
+          "additionalProperties": false,
+          "properties": {
+            "changed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "new": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "removed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unexpected": {
+              "description": "How many of them it didn't say it would change. Missing when it doesn't say what it changes.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    }
+  }
+}

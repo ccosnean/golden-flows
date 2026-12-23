@@ -1,0 +1,84 @@
+{
+  "description": "Axes that say something twice, or only for some options",
+  "document": {
+    "schema": 2,
+    "sdk": {
+      "name": "golden_flows (Flutter)",
+      "version": "0.0.0"
+    },
+    "renderer": {
+      "family": "linux/flutter-test",
+      "versions": {
+        "flutter": "3.47.9"
+      }
+    },
+    "axes": [
+      {
+        "id": "screen",
+        "options": [
+          {
+            "id": "phone",
+            "width": 393,
+            "height": 852
+          },
+          {
+            "id": "tablet",
+            "width": 834
+          },
+          {
+            "id": "phone",
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      {
+        "id": "window",
+        "options": [
+          {
+            "id": "small",
+            "width": 393
+          }
+        ]
+      },
+      {
+        "id": "screen",
+        "options": [
+          {
+            "id": "any"
+          }
+        ]
+      }
+    ],
+    "variants": {
+      "default": {
+        "width": 393,
+        "height": 852,
+        "density": 1,
+        "options": {
+          "screen": "any",
+          "window": "small"
+        }
+      }
+    },
+    "defaultVariant": "default"
+  },
+  "problems": [
+    {
+      "path": "$.axes[0].options[1]",
+      "message": "must set the same as the first option: width, height"
+    },
+    {
+      "path": "$.axes[0].options[2].id",
+      "message": "\"phone\" is there twice"
+    },
+    {
+      "path": "$.axes[1]",
+      "message": "sets width, as the axis \"screen\" does"
+    },
+    {
+      "path": "$.axes[2].id",
+      "message": "\"screen\" is there twice"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+name: Set up Golden Flows
+description: Puts the golden-flows command on the PATH, built from this repo at the version you name.
+
+runs:
+  using: composite
+  steps:
+    - id: wanted
+      shell: bash
+      env:
+        ROOT: ${{ github.action_path }}/../../..
+      run: |
+        echo "node=$(cat "$ROOT/.nvmrc")" >> "$GITHUB_OUTPUT"
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: ${{ steps.wanted.outputs.node }}
+    - shell: bash
+      env:
+        ROOT: ${{ github.action_path }}/../../..
+      run: '"$ROOT/integrations/github/setup/install.sh"'

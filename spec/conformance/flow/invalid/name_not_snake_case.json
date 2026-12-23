@@ -1,0 +1,22 @@
+{
+  "description": "A name that can't be part of an address",
+  "document": {
+    "schema": 2,
+    "feature": "account",
+    "name": "Sign In",
+    "title": "Sign in",
+    "kind": "happy",
+    "steps": [
+      {
+        "name": "home",
+        "image": "01_home.png"
+      }
+    ]
+  },
+  "problems": [
+    {
+      "path": "$.name",
+      "message": "must match ^[a-z0-9_]+$"
+    }
+  ]
+}

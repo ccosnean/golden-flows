@@ -1,0 +1,21 @@
+{
+  "description": "The same document in a store: the picture is named by its content and measured",
+  "document": {
+    "schema": 2,
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy",
+    "steps": [
+      {
+        "name": "home",
+        "image": "abababababababababababababababababababababababababababababababab.png",
+        "picture": {
+          "width": 393,
+          "height": 852,
+          "pixels": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+        }
+      }
+    ]
+  }
+}

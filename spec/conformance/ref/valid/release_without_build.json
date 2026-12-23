@@ -1,0 +1,11 @@
+{
+  "description": "A tag that arrived before its build",
+  "document": {
+    "schema": 2,
+    "type": "release",
+    "name": "v1.2.0",
+    "commit": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+    "updated": "2026-12-23T10:00:00Z",
+    "live": true
+  }
+}

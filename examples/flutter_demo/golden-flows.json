@@ -1,0 +1,15 @@
+{
+  "$schema": "../../spec/schema/config.schema.json",
+  "project": "corner-shop",
+  "title": "Corner Shop",
+  "record": "node ../../scripts/flutter.ts test --timeout 60s --tags flow",
+  "setup": "node ../../scripts/flutter.ts pub get --offline --enforce-lockfile",
+  "screens": ["lib/*"],
+  "guarded": [
+    "test/support/*",
+    "test/flutter_test_config.dart",
+    "dart_test.yaml",
+    "pubspec.yaml",
+    "pubspec.lock"
+  ]
+}

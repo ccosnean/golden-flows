@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "history.schema.json",
+  "title": "History",
+  "description": "One flow in one variant, at each version where it changed. The viewer loads it when the flow is opened.",
+  "type": "object",
+  "required": ["schema", "id", "variant", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "description": "Version of the format. A reader refuses a version it does not know.",
+      "const": 2
+    },
+    "id": {
+      "description": "<feature>/<name>.",
+      "type": "string",
+      "pattern": "^[a-z0-9_]+/[a-z0-9_]+$"
+    },
+    "variant": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "entries": {
+      "description": "Oldest first. Between two entries the flow looked like the earlier one.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      },
+      "minItems": 1
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": ["version"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "description": "Position in the index's versions.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "document": {
+          "description": "SHA-256 of the flow document. Missing when the flow is removed.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "removed": {
+          "description": "The flow is gone from this version on.",
+          "const": true
+        }
+      }
+    }
+  }
+}

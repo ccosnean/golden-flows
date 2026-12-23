@@ -1,0 +1,39 @@
+{
+  "description": "A hotspot that ends off the picture",
+  "document": {
+    "schema": 2,
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy",
+    "steps": [
+      {
+        "name": "a",
+        "image": "01_a.png",
+        "action": {
+          "text": "Tap",
+          "hotspot": {
+            "x": 0.6,
+            "y": 0.6,
+            "width": 0.5,
+            "height": 0.5
+          }
+        }
+      },
+      {
+        "name": "home",
+        "image": "01_home.png"
+      }
+    ]
+  },
+  "problems": [
+    {
+      "path": "$.steps[0].action.hotspot",
+      "message": "ends past the right edge of the picture"
+    },
+    {
+      "path": "$.steps[0].action.hotspot",
+      "message": "ends past the bottom edge of the picture"
+    }
+  ]
+}

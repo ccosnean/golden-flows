@@ -1,0 +1,22 @@
+{
+  "description": "A kind that doesn't exist",
+  "document": {
+    "schema": 2,
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "sad",
+    "steps": [
+      {
+        "name": "home",
+        "image": "01_home.png"
+      }
+    ]
+  },
+  "problems": [
+    {
+      "path": "$.kind",
+      "message": "must be one of happy, unhappy"
+    }
+  ]
+}

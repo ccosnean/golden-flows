@@ -1,0 +1,17 @@
+{
+  "description": "A ref that is none of the three",
+  "document": {
+    "schema": 2,
+    "type": "branch",
+    "name": "main",
+    "commit": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+    "build": "4444444444444444444444444444444444444444444444444444444444444444",
+    "updated": "2026-12-23T10:00:00Z"
+  },
+  "problems": [
+    {
+      "path": "$.type",
+      "message": "must be one of main, pull, release"
+    }
+  ]
+}

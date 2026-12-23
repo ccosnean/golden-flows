@@ -1,0 +1,81 @@
+{
+  "description": "Options that no axis has, and an axis without one",
+  "document": {
+    "schema": 2,
+    "sdk": {
+      "name": "golden_flows (Flutter)",
+      "version": "0.0.0"
+    },
+    "renderer": {
+      "family": "linux/flutter-test",
+      "versions": {
+        "flutter": "3.47.9"
+      }
+    },
+    "axes": [
+      {
+        "id": "screen",
+        "options": [
+          {
+            "id": "phone",
+            "width": 393,
+            "height": 852
+          },
+          {
+            "id": "tablet",
+            "width": 834,
+            "height": 1194
+          }
+        ]
+      },
+      {
+        "id": "text-size",
+        "title": "Text size",
+        "options": [
+          {
+            "id": "normal"
+          },
+          {
+            "id": "large",
+            "title": "Large text"
+          }
+        ]
+      }
+    ],
+    "variants": {
+      "default": {
+        "width": 393,
+        "height": 852,
+        "density": 1,
+        "options": {
+          "screen": "phone",
+          "text-size": "normal"
+        }
+      },
+      "watch": {
+        "width": 393,
+        "height": 852,
+        "density": 1,
+        "options": {
+          "screen": "watch",
+          "font": "serif"
+        }
+      }
+    },
+    "defaultVariant": "default"
+  },
+  "problems": [
+    {
+      "path": "$.variants[\"watch\"].options",
+      "message": "\"font\" is not one of the axes"
+    },
+    {
+      "path": "$.variants[\"watch\"].options",
+      "message": "\"watch\" is not an option of the axis \"screen\""
+    },
+    {
+      "path": "$.variants[\"watch\"].options",
+      "message": "has none for the axis \"text-size\""
+    }
+  ]
+}

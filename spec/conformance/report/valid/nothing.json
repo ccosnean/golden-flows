@@ -1,0 +1,13 @@
+{
+  "description": "No flow changed, although code that draws screens did",
+  "document": {
+    "schema": 2,
+    "pull": 21,
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "verdict": "unchanged",
+    "flows": [],
+    "reduced": [],
+    "unchanged": [],
+    "blind": ["lib/cart.dart"]
+  }
+}

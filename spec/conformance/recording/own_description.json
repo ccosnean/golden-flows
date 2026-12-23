@@ -1,0 +1,91 @@
+{
+  "description": "A description replaces the default text, and the target and value are kept",
+  "variant": {
+    "width": 400,
+    "height": 800,
+    "density": 1
+  },
+  "flow": {
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy"
+  },
+  "targets": {
+    "button": {
+      "x": 40,
+      "y": 700,
+      "width": 320,
+      "height": 40
+    },
+    "field": {
+      "x": 40,
+      "y": 100,
+      "width": 320,
+      "height": 50
+    },
+    "cut": {
+      "x": 300,
+      "y": 780,
+      "width": 160,
+      "height": 30
+    },
+    "outside": {
+      "x": 40,
+      "y": 900,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "commands": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "step",
+      "name": "amount"
+    },
+    {
+      "do": "type",
+      "target": "field",
+      "value": "250000",
+      "into": "Amount",
+      "description": "Type “2,500.00” into Amount"
+    },
+    {
+      "do": "step",
+      "name": "amount_entered"
+    }
+  ],
+  "expected": {
+    "flow": {
+      "schema": 2,
+      "feature": "account",
+      "name": "sign_in",
+      "title": "Sign in",
+      "kind": "happy",
+      "steps": [
+        {
+          "name": "amount",
+          "image": "01_amount.png",
+          "action": {
+            "text": "Type “2,500.00” into Amount",
+            "type": "type",
+            "target": "Amount",
+            "value": "250000",
+            "hotspot": {
+              "x": 0.1,
+              "y": 0.125,
+              "width": 0.8,
+              "height": 0.0625
+            }
+          }
+        },
+        {
+          "name": "amount_entered",
+          "image": "02_amount_entered.png"
+        }
+      ]
+    }
+  }
+}

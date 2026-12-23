@@ -1,0 +1,158 @@
+{
+  "description": "Typing, tapping and an action with no place",
+  "variant": {
+    "width": 400,
+    "height": 800,
+    "density": 1
+  },
+  "flow": {
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy",
+    "flags": {
+      "passkeys": false
+    },
+    "tags": ["session"],
+    "outcome": "The user is signed in."
+  },
+  "targets": {
+    "button": {
+      "x": 40,
+      "y": 700,
+      "width": 320,
+      "height": 40
+    },
+    "field": {
+      "x": 40,
+      "y": 100,
+      "width": 320,
+      "height": 50
+    },
+    "cut": {
+      "x": 300,
+      "y": 780,
+      "width": 160,
+      "height": 30
+    },
+    "outside": {
+      "x": 40,
+      "y": 900,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "commands": [
+    {
+      "do": "given",
+      "conditions": {
+        "account": "new"
+      }
+    },
+    {
+      "do": "start",
+      "entry": "Open the app"
+    },
+    {
+      "do": "step",
+      "name": "empty_form"
+    },
+    {
+      "do": "type",
+      "target": "field",
+      "value": "robin@example.com",
+      "into": "Email"
+    },
+    {
+      "do": "step",
+      "name": "email_entered",
+      "note": "The button is on now."
+    },
+    {
+      "do": "tap",
+      "target": "button",
+      "label": "Continue"
+    },
+    {
+      "do": "step",
+      "name": "loading"
+    },
+    {
+      "do": "action",
+      "text": "Wait a moment",
+      "type": "wait"
+    },
+    {
+      "do": "step",
+      "name": "home",
+      "problem": "No greeting."
+    }
+  ],
+  "expected": {
+    "flow": {
+      "schema": 2,
+      "feature": "account",
+      "name": "sign_in",
+      "title": "Sign in",
+      "kind": "happy",
+      "flags": {
+        "passkeys": false
+      },
+      "conditions": {
+        "account": "new"
+      },
+      "tags": ["session"],
+      "entry": "Open the app",
+      "outcome": "The user is signed in.",
+      "steps": [
+        {
+          "name": "empty_form",
+          "image": "01_empty_form.png",
+          "action": {
+            "text": "Type “robin@example.com” into Email",
+            "type": "type",
+            "target": "Email",
+            "value": "robin@example.com",
+            "hotspot": {
+              "x": 0.1,
+              "y": 0.125,
+              "width": 0.8,
+              "height": 0.0625
+            }
+          }
+        },
+        {
+          "name": "email_entered",
+          "image": "02_email_entered.png",
+          "action": {
+            "text": "Tap “Continue”",
+            "type": "tap",
+            "target": "Continue",
+            "hotspot": {
+              "x": 0.1,
+              "y": 0.875,
+              "width": 0.8,
+              "height": 0.05
+            }
+          },
+          "note": "The button is on now."
+        },
+        {
+          "name": "loading",
+          "image": "03_loading.png",
+          "action": {
+            "text": "Wait a moment",
+            "type": "wait"
+          }
+        },
+        {
+          "name": "home",
+          "image": "04_home.png",
+          "problem": {
+            "text": "No greeting."
+          }
+        }
+      ]
+    }
+  }
+}

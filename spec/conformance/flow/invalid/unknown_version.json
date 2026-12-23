@@ -1,0 +1,22 @@
+{
+  "description": "A version that never existed",
+  "document": {
+    "schema": "two",
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy",
+    "steps": [
+      {
+        "name": "home",
+        "image": "01_home.png"
+      }
+    ]
+  },
+  "problems": [
+    {
+      "path": "$.schema",
+      "message": "\"two\" is not a version of the format"
+    }
+  ]
+}

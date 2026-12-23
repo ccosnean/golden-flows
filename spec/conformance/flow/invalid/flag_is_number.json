@@ -1,0 +1,25 @@
+{
+  "description": "A flag value of the wrong type",
+  "document": {
+    "schema": 2,
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy",
+    "steps": [
+      {
+        "name": "home",
+        "image": "01_home.png"
+      }
+    ],
+    "flags": {
+      "limit": 3
+    }
+  },
+  "problems": [
+    {
+      "path": "$.flags.limit",
+      "message": "must be a boolean or a string"
+    }
+  ]
+}

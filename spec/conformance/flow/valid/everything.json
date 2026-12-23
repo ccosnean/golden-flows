@@ -1,0 +1,80 @@
+{
+  "description": "Every field, a step name twice, and a step whose action has no place",
+  "document": {
+    "schema": 2,
+    "feature": "checkout",
+    "name": "payment_declined",
+    "variant": "phone-dark",
+    "renamedFrom": ["cart/payment_failed"],
+    "title": "Pay: the card is declined",
+    "kind": "unhappy",
+    "flags": {
+      "savedCards": true,
+      "checkoutLayout": "compact"
+    },
+    "conditions": {
+      "account": "signed in",
+      "payment": "declined by the bank"
+    },
+    "tags": ["rejected", "payment"],
+    "owners": ["Checkout team"],
+    "links": [
+      {
+        "title": "Ticket",
+        "url": "https://example.com/tickets/12"
+      }
+    ],
+    "source": "test/flows/checkout/payment_declined_flow_test.dart",
+    "meta": {
+      "risk": "high"
+    },
+    "entry": "Sign in → add a product → Cart",
+    "outcome": "Nothing is charged and the cart is kept.",
+    "steps": [
+      {
+        "name": "cart",
+        "image": "01_cart.png",
+        "action": {
+          "text": "Tap “Pay now”",
+          "type": "tap",
+          "target": "Pay now",
+          "hotspot": {
+            "x": 0.0407,
+            "y": 0.9,
+            "width": 0.9186,
+            "height": 0.0657
+          }
+        }
+      },
+      {
+        "name": "declined",
+        "image": "02_declined.png",
+        "action": {
+          "text": "Wait 5 seconds",
+          "type": "wait"
+        },
+        "note": "The cart is still full.",
+        "masks": [
+          {
+            "area": {
+              "x": 0,
+              "y": 0,
+              "width": 0.5,
+              "height": 0.1
+            },
+            "reason": "A map that changes"
+          }
+        ]
+      },
+      {
+        "name": "declined",
+        "image": "03_declined.webp",
+        "problem": {
+          "text": "The message goes away on its own.",
+          "status": "open",
+          "url": "https://example.com/tickets/13"
+        }
+      }
+    ]
+  }
+}

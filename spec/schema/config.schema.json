@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "config.schema.json",
+  "title": "Config",
+  "description": "golden-flows.json at the top of a project: what the CLI has to know about it.",
+  "type": "object",
+  "required": ["project", "title"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "For editors.",
+      "type": "string"
+    },
+    "project": {
+      "description": "The project's id.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "title": {
+      "description": "The name people see.",
+      "type": "string",
+      "minLength": 1
+    },
+    "url": {
+      "description": "Where the project lives, http or https. On GitHub, pull requests and commits are linked from it.",
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "recording": {
+      "description": "The folder the SDK writes to. .golden-flows when left out.",
+      "type": "string",
+      "minLength": 1
+    },
+    "record": {
+      "description": "The command that records every flow, run in the project's folder with GOLDEN_FLOWS_OUT set: flutter test --tags flow. check and stable run it.",
+      "type": "string",
+      "minLength": 1
+    },
+    "setup": {
+      "description": "What a fresh copy of the project needs before that: flutter pub get. check runs it in a copy of the commit it compares with.",
+      "type": "string",
+      "minLength": 1
+    },
+    "store": {
+      "description": "Where builds are kept: a folder, or gs://<bucket>/<project>. .golden-flows-store when left out.",
+      "type": "string",
+      "minLength": 1
+    },
+    "live": {
+      "description": "Which tags are releases that customers use, such as production/*. A * stands for any text.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "site": {
+      "description": "Where the flows can be looked at, http or https. Reports link to it.",
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "screens": {
+      "description": "The files that draw screens, such as lib/*. When some of them change and no flow shows a difference, the report says so. A * stands for any text.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "guarded": {
+      "description": "The files that decide what is recorded and how: test data, the setup of tests, workflows. The report names the ones a pull request edits. golden-flows.json and .github/workflows/* always count.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "committed": {
+      "description": "For pictures that are committed to git: where they are and how they were recorded. import-git reads them.",
+      "type": "object",
+      "required": ["folder", "renderer", "variant"],
+      "additionalProperties": false,
+      "properties": {
+        "folder": {
+          "description": "The folder with <feature>/goldens/<flow>/ in it, such as test/flows.",
+          "type": "string",
+          "minLength": 1
+        },
+        "renderer": {
+          "description": "What drew them: <operating system>/<engine>.",
+          "type": "string",
+          "pattern": "^[a-z0-9-]+/[a-z0-9-]+$"
+        },
+        "variant": {
+          "type": "object",
+          "required": ["width", "height", "density"],
+          "additionalProperties": false,
+          "properties": {
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "density": {
+              "type": "number",
+              "minimum": 0.1
+            }
+          },
+          "description": "The screen they were recorded on. They become the variant \"default\"."
+        }
+      }
+    }
+  }
+}

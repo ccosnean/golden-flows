@@ -1,0 +1,16 @@
+{
+  "name": "@golden-flows/sdk-flutter",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "deps": "node ../../scripts/flutter.ts pub get --enforce-lockfile",
+    "format": "node ../../scripts/flutter.ts --dart format lib test",
+    "lint": "node ../../scripts/flutter.ts --dart format --output=none --set-exit-if-changed lib test && node ../../scripts/flutter.ts --dart analyze --fatal-infos",
+    "test": "node ../../scripts/flutter.ts test --timeout 60s"
+  },
+  "devDependencies": {
+    "@golden-flows/spec": "workspace:*"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "description": "A hotspot without its width",
+  "document": {
+    "schema": 2,
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy",
+    "steps": [
+      {
+        "name": "home",
+        "image": "01_home.png",
+        "action": {
+          "text": "Tap",
+          "hotspot": {
+            "x": 0,
+            "y": 0,
+            "height": 1
+          }
+        }
+      }
+    ]
+  },
+  "problems": [
+    {
+      "path": "$.steps[0].action.hotspot",
+      "message": "width is missing"
+    }
+  ]
+}

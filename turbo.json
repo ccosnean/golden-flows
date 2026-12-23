@@ -1,0 +1,54 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "globalDependencies": [".fvmrc", "scripts/flutter.ts", "tsconfig.base.json"],
+  "globalPassThroughEnv": ["FLUTTER_ROOT", "FVM_CACHE_PATH", "PUB_CACHE", "PUB_HOSTED_URL", "CI"],
+  "tasks": {
+    "deps": {
+      "cache": false
+    },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
+    "lint": {
+      "dependsOn": ["^build", "deps"]
+    },
+    "test": {
+      "dependsOn": ["^build", "deps"]
+    },
+    "format": {
+      "cache": false,
+      "dependsOn": ["deps"]
+    },
+    "record": {
+      "dependsOn": ["^build", "deps"],
+      "cache": false
+    },
+    "history": {
+      "dependsOn": ["^build", "deps"],
+      "outputs": [".golden-flows-store/**"]
+    },
+    "practice:record": {
+      "dependsOn": ["deps", "^deps"],
+      "inputs": ["$TURBO_DEFAULT$", "!README.md", "!golden-flows.json"],
+      "outputs": [".practice/**"]
+    },
+    "practice": {
+      "dependsOn": ["^build", "practice:record"]
+    },
+    "binary": {
+      "dependsOn": ["^build"],
+      "outputs": ["binary/**"]
+    },
+    "e2e": {
+      "dependsOn": ["build", "^build"]
+    },
+    "emulators": {
+      "dependsOn": ["build", "^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/cli/test/sample.ts"]
+    }
+  }
+}

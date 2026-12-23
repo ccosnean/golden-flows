@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "search.schema.json",
+  "title": "Search",
+  "description": "The words of every flow as it is now, in its default variant. The viewer loads it when someone searches.",
+  "type": "object",
+  "required": ["schema", "flows"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "description": "Version of the format. A reader refuses a version it does not know.",
+      "const": 2
+    },
+    "flows": {
+      "description": "By address.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]+/[a-z0-9_]+$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/words"
+      }
+    }
+  },
+  "$defs": {
+    "words": {
+      "type": "object",
+      "required": ["steps"],
+      "additionalProperties": false,
+      "properties": {
+        "entry": {
+          "description": "How a person reaches the first screen.",
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "description": "How the journey ends.",
+          "type": "string",
+          "minLength": 1
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "The step's name.",
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "action": {
+          "description": "What the user does there.",
+          "type": "string",
+          "minLength": 1
+        },
+        "note": {
+          "description": "What to notice.",
+          "type": "string",
+          "minLength": 1
+        },
+        "problem": {
+          "description": "The known issue.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

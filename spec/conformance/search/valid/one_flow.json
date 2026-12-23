@@ -1,0 +1,21 @@
+{
+  "description": "One flow",
+  "document": {
+    "schema": 2,
+    "flows": {
+      "account/sign_in": {
+        "entry": "Open the app",
+        "steps": [
+          {
+            "name": "empty_form",
+            "action": "Tap “Continue”",
+            "note": "Continue is off"
+          },
+          {
+            "name": "home"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "description": "From before the format had a version: no feature, no kind, other names",
+  "document": {
+    "flow": "orders_list",
+    "title": "Orders",
+    "entry": null,
+    "steps": [
+      {
+        "name": "orders",
+        "golden": "01_orders.png",
+        "next": ["Tap “Details”"]
+      },
+      {
+        "name": "details",
+        "golden": "02_details.png"
+      }
+    ]
+  },
+  "feature": "orders",
+  "upgraded": {
+    "schema": 2,
+    "feature": "orders",
+    "name": "orders_list",
+    "title": "Orders",
+    "kind": "happy",
+    "steps": [
+      {
+        "name": "orders",
+        "image": "01_orders.png",
+        "action": {
+          "text": "Tap “Details”"
+        }
+      },
+      {
+        "name": "details",
+        "image": "02_details.png"
+      }
+    ]
+  }
+}

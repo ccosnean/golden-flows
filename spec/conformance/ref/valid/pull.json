@@ -1,0 +1,40 @@
+{
+  "description": "An open pull request and what it is compared with",
+  "document": {
+    "schema": 2,
+    "type": "pull",
+    "name": "12",
+    "commit": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+    "build": "4444444444444444444444444444444444444444444444444444444444444444",
+    "updated": "2026-12-23T10:00:00Z",
+    "baseline": "5555555555555555555555555555555555555555555555555555555555555555",
+    "title": "Show the total",
+    "url": "https://example.com/pull/12",
+    "state": "open",
+    "author": "Robin",
+    "changes": {
+      "changed": 2,
+      "new": 1,
+      "removed": 0,
+      "unexpected": 1
+    },
+    "scope": {
+      "first": [
+        {
+          "pattern": "checkout/*",
+          "reason": "Show the total"
+        }
+      ],
+      "now": [
+        {
+          "pattern": "checkout/*",
+          "reason": "Show the total"
+        },
+        {
+          "pattern": "catalog/cart_empty"
+        }
+      ]
+    },
+    "files": ["lib/cart.dart"]
+  }
+}

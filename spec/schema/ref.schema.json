@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ref.schema.json",
+  "title": "Ref",
+  "description": "A name that points at a build. Refs are the only files of a store that change.",
+  "type": "object",
+  "required": ["schema", "type", "name", "commit", "updated"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "description": "Version of the format. A reader refuses a version it does not know.",
+      "const": 2
+    },
+    "type": {
+      "description": "main: the main line. pull: a pull request. release: a tag.",
+      "enum": ["main", "pull", "release"]
+    },
+    "name": {
+      "description": "The branch, the pull request's number, or the tag.",
+      "type": "string",
+      "minLength": 1
+    },
+    "commit": {
+      "description": "The commit it is at.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+    },
+    "build": {
+      "description": "SHA-256 of the build. Missing for a release until a build at or before its commit exists.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "baseline": {
+      "description": "For a pull request: SHA-256 of the main build it is compared with.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "live": {
+      "description": "For a release: whether it is what customers use.",
+      "type": "boolean"
+    },
+    "title": {
+      "description": "What to show next to the name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "url": {
+      "description": "http or https.",
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "updated": {
+      "description": "ISO 8601.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "state": {
+      "description": "For a pull request. open: may still change. merged: its flows are on the main line. closed: it was given up.",
+      "enum": ["open", "merged", "closed"]
+    },
+    "author": {
+      "description": "For a pull request: who made it.",
+      "type": "string",
+      "minLength": 1
+    },
+    "changes": {
+      "description": "For a pull request: how many flows it changes, so a list of them doesn't have to open each.",
+      "type": "object",
+      "required": ["changed", "new", "removed"],
+      "additionalProperties": false,
+      "properties": {
+        "changed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "new": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "removed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unexpected": {
+          "description": "How many of them it didn't say it would change. Missing when it doesn't say what it changes.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "scope": {
+      "description": "For a pull request: what it says it changes. Missing when it doesn't say.",
+      "type": "object",
+      "required": ["now", "first"],
+      "additionalProperties": false,
+      "properties": {
+        "now": {
+          "description": "The flows that may change. Empty when none may.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pattern"
+          }
+        },
+        "first": {
+          "description": "What it said the first time.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pattern"
+          }
+        },
+        "late": {
+          "description": "It only said so after a recording had shown what changed.",
+          "const": true
+        },
+        "unread": {
+          "description": "Lines of the scope that could not be read.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "files": {
+      "description": "For a pull request: the files it changes that draw screens or decide what is recorded.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "$defs": {
+    "pattern": {
+      "type": "object",
+      "required": ["pattern"],
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "description": "<feature>/<flow>. A * stands for any text.",
+          "type": "string",
+          "pattern": "^[a-z0-9_*]+(/[a-z0-9_*]+)?$"
+        },
+        "reason": {
+          "description": "Why these flows change, in the words of whoever changes them.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

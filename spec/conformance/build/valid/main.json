@@ -1,0 +1,92 @@
+{
+  "description": "A build of the main line, made by an agent",
+  "document": {
+    "schema": 2,
+    "project": "corner-shop",
+    "created": "2026-12-23T10:00:00Z",
+    "commit": {
+      "sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "branch": "main",
+      "date": "2026-12-23T09:58:00+01:00",
+      "author": "Robin",
+      "message": "Show the total in the cart"
+    },
+    "ancestors": [
+      "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+      "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+    ],
+    "madeBy": {
+      "type": "agent",
+      "task": "https://example.com/tickets/12"
+    },
+    "sdk": {
+      "name": "golden_flows (Flutter)",
+      "version": "0.0.0"
+    },
+    "renderer": {
+      "family": "linux/flutter-test",
+      "versions": {
+        "flutter": "3.47.9"
+      }
+    },
+    "axes": [
+      {
+        "id": "theme",
+        "title": "Theme",
+        "options": [
+          {
+            "id": "light",
+            "theme": "light"
+          },
+          {
+            "id": "dark",
+            "title": "Dark",
+            "theme": "dark"
+          }
+        ]
+      }
+    ],
+    "variants": {
+      "phone": {
+        "width": 393,
+        "height": 852,
+        "density": 2,
+        "theme": "light",
+        "locale": "en",
+        "options": {
+          "theme": "light"
+        }
+      },
+      "phone-dark": {
+        "width": 393,
+        "height": 852,
+        "density": 2,
+        "theme": "dark",
+        "locale": "en",
+        "options": {
+          "theme": "dark"
+        }
+      }
+    },
+    "defaultVariant": "phone",
+    "coverage": [
+      {
+        "variant": "phone",
+        "complete": true
+      },
+      {
+        "variant": "phone-dark",
+        "complete": false
+      }
+    ],
+    "flows": {
+      "account/sign_in": {
+        "phone": "1111111111111111111111111111111111111111111111111111111111111111",
+        "phone-dark": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "checkout/payment_declined": {
+        "phone": "3333333333333333333333333333333333333333333333333333333333333333"
+      }
+    }
+  }
+}

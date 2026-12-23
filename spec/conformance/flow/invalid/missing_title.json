@@ -1,0 +1,21 @@
+{
+  "description": "A required field is missing",
+  "document": {
+    "schema": 2,
+    "feature": "account",
+    "name": "sign_in",
+    "kind": "happy",
+    "steps": [
+      {
+        "name": "home",
+        "image": "01_home.png"
+      }
+    ]
+  },
+  "problems": [
+    {
+      "path": "$",
+      "message": "title is missing"
+    }
+  ]
+}

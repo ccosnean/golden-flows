@@ -1,0 +1,23 @@
+{
+  "description": "A flow that was renamed from its own address",
+  "document": {
+    "schema": 2,
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy",
+    "steps": [
+      {
+        "name": "home",
+        "image": "01_home.png"
+      }
+    ],
+    "renamedFrom": ["account/sign_in"]
+  },
+  "problems": [
+    {
+      "path": "$.renamedFrom",
+      "message": "has the flow's own address"
+    }
+  ]
+}

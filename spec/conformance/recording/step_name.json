@@ -1,0 +1,52 @@
+{
+  "description": "A step name that can't be a file name",
+  "variant": {
+    "width": 400,
+    "height": 800,
+    "density": 1
+  },
+  "flow": {
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy"
+  },
+  "targets": {
+    "button": {
+      "x": 40,
+      "y": 700,
+      "width": 320,
+      "height": 40
+    },
+    "field": {
+      "x": 40,
+      "y": 100,
+      "width": 320,
+      "height": 50
+    },
+    "cut": {
+      "x": 300,
+      "y": 780,
+      "width": 160,
+      "height": 30
+    },
+    "outside": {
+      "x": 40,
+      "y": 900,
+      "width": 320,
+      "height": 40
+    }
+  },
+  "commands": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "step",
+      "name": "Empty form"
+    }
+  ],
+  "expected": {
+    "error": "invalid_name"
+  }
+}

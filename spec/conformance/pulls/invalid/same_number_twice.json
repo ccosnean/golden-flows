@@ -1,0 +1,38 @@
+{
+  "description": "A pull request that is there twice",
+  "document": {
+    "schema": 2,
+    "pulls": [
+      {
+        "number": 21,
+        "title": "Show the total",
+        "state": "open",
+        "author": "Robin",
+        "url": "https://example.com/pull/21",
+        "updated": "2026-12-23T10:00:00Z",
+        "changes": {
+          "changed": 2,
+          "new": 1,
+          "removed": 0
+        }
+      },
+      {
+        "number": 21,
+        "title": "A green shop",
+        "state": "merged",
+        "updated": "2026-12-20T10:00:00Z",
+        "changes": {
+          "changed": 4,
+          "new": 0,
+          "removed": 1
+        }
+      }
+    ]
+  },
+  "problems": [
+    {
+      "path": "$.pulls[1].number",
+      "message": "21 is there twice"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "description": "Pictures that are committed to git",
+  "document": {
+    "project": "corner-shop",
+    "title": "Corner Shop",
+    "url": "https://example.com/shop",
+    "live": ["production/*", "v*-live"],
+    "committed": {
+      "folder": "test/flows",
+      "renderer": "macos/flutter-test",
+      "variant": {
+        "width": 393,
+        "height": 852,
+        "density": 1
+      }
+    },
+    "site": "https://flows.example.com/shop/",
+    "screens": ["lib/*"],
+    "guarded": ["test/support/*"],
+    "record": "flutter test --tags flow",
+    "setup": "flutter pub get"
+  }
+}

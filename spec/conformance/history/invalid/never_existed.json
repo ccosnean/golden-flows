@@ -1,0 +1,20 @@
+{
+  "description": "A flow that was only ever removed",
+  "document": {
+    "schema": 2,
+    "id": "account/sign_in",
+    "variant": "phone",
+    "entries": [
+      {
+        "version": 0,
+        "removed": true
+      }
+    ]
+  },
+  "problems": [
+    {
+      "path": "$.entries",
+      "message": "the flow never exists"
+    }
+  ]
+}

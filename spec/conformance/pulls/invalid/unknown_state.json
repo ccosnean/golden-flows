@@ -1,0 +1,27 @@
+{
+  "description": "A state that is none of the three",
+  "document": {
+    "schema": 2,
+    "pulls": [
+      {
+        "number": 21,
+        "title": "Show the total",
+        "state": "draft",
+        "author": "Robin",
+        "url": "https://example.com/pull/21",
+        "updated": "2026-12-23T10:00:00Z",
+        "changes": {
+          "changed": 2,
+          "new": 1,
+          "removed": 0
+        }
+      }
+    ]
+  },
+  "problems": [
+    {
+      "path": "$.pulls[0].state",
+      "message": "must be one of open, merged, closed"
+    }
+  ]
+}

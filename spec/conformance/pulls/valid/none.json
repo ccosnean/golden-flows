@@ -1,0 +1,7 @@
+{
+  "description": "A project without pull requests",
+  "document": {
+    "schema": 2,
+    "pulls": []
+  }
+}

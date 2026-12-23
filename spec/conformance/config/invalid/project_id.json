@@ -1,0 +1,13 @@
+{
+  "description": "An id with a space",
+  "document": {
+    "project": "Corner Shop",
+    "title": "Corner Shop"
+  },
+  "problems": [
+    {
+      "path": "$.project",
+      "message": "must match ^[a-z0-9]+(-[a-z0-9]+)*$"
+    }
+  ]
+}

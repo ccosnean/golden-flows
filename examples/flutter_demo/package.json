@@ -1,0 +1,25 @@
+{
+  "name": "@golden-flows/flutter-demo",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "deps": "node ../../scripts/flutter.ts pub get --enforce-lockfile",
+    "format": "node ../../scripts/flutter.ts --dart format lib test",
+    "history": "node tool/history.ts",
+    "lint": "node ../../scripts/flutter.ts --dart format --output=none --set-exit-if-changed lib test && node ../../scripts/flutter.ts --dart analyze --fatal-infos && node tool/history.ts --check",
+    "practice": "node tool/practice.ts",
+    "practice:record": "node tool/practice.ts --record",
+    "record": "node tool/record.ts",
+    "serve": "golden-flows serve",
+    "test": "node ../../scripts/flutter.ts test --timeout 60s && node tool/record.ts --check",
+    "typecheck": "tsc -p tool"
+  },
+  "devDependencies": {
+    "@golden-flows/cli": "workspace:*",
+    "@golden-flows/sdk-flutter": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "description": "Another tool's file",
+  "document": {
+    "bundles": []
+  },
+  "problems": [
+    {
+      "path": "$.schema",
+      "message": "is missing, so this is not a Golden Flows document"
+    }
+  ]
+}

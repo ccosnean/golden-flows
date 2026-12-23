@@ -1,0 +1,77 @@
+import { paths, type Ref, type Report } from "@golden-flows/core";
+import {
+  computePull,
+  mainRef,
+  pullRefs,
+  putRef,
+  putReport,
+  refBytes,
+  updateMain,
+  writeLine,
+  writePullList,
+} from "@golden-flows/store";
+import { Failure } from "./failure.ts";
+import type { Git } from "./git.ts";
+import { identity, type Project } from "./project.ts";
+
+/** Moves the main line to a commit, never back: a build of an older commit only fills its place. */
+export async function moveMain(
+  project: Project,
+  git: Git,
+  to: { commit: string; build: string; updated: string },
+): Promise<void> {
+  const moved = refBytes({ schema: 2, type: "main", name: "main", ...to });
+  await project.store.update(paths.main, async () => {
+    const now = await mainRef(project.store);
+    if (now === undefined || now.commit === to.commit) return moved;
+    if (await git.contains(now.commit, to.commit)) return undefined;
+    if (!(await git.contains(to.commit, now.commit))) {
+      throw new Failure(
+        `${to.commit.slice(0, 7)} doesn't follow ${now.commit.slice(0, 7)}, where the main line is. ` +
+          "Build from the main branch. If its history was rewritten, delete refs/main.json in the store.",
+      );
+    }
+    return moved;
+  });
+}
+
+/** Computes the index of the main line again and says what is in it. */
+export async function reindex(project: Project): Promise<string> {
+  const made = await updateMain(project.store, identity(project));
+  if (made === undefined) throw new Failure("The store has no builds yet. Run: golden-flows build");
+  for (const ref of await pullRefs(project.store)) {
+    if (ref.state !== "open" || !made.merged.has(Number(ref.name))) continue;
+    await putRef(project.store, paths.pull(Number(ref.name)), { ...ref, state: "merged" });
+  }
+  await writePullList(project.store);
+  const { flows, versions } = made.index;
+  const left =
+    made.outside > 0 ? ` ${made.outside} builds are not on the main line and are left out.` : "";
+  const present = flows.filter((flow) => !flow.removed).length;
+  return `${count(present, "flow")} in ${count(versions.length, "version")}.${left}`;
+}
+
+/** Shows a pull request where it is now. Its place in the list comes last. */
+export async function publishPull(project: Project, ref: Ref): Promise<Report> {
+  const { line, changes, report } = await computePull(project.store, {
+    project: identity(project),
+    ref,
+    settings: project.config,
+  });
+  await putReport(project.store, Number(ref.name), report);
+  await writeLine(project.store, line);
+  await putRef(project.store, paths.pull(Number(ref.name)), { ...ref, changes });
+  await writePullList(project.store);
+  return report;
+}
+
+/** Computes everything the viewer reads again, from builds and refs. */
+export async function reindexAll(project: Project): Promise<string> {
+  const summary = await reindex(project);
+  const refs = await pullRefs(project.store);
+  for (const ref of refs) await publishPull(project, ref);
+  return refs.length === 0 ? summary : `${summary} ${count(refs.length, "pull request")}.`;
+}
+
+export const count = (number: number, word: string): string =>
+  `${number} ${word}${number === 1 ? "" : "s"}`;

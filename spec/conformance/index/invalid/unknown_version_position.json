@@ -1,0 +1,121 @@
+{
+  "description": "A change at a version that doesn't exist",
+  "document": {
+    "schema": 2,
+    "project": {
+      "id": "corner-shop",
+      "title": "Corner Shop"
+    },
+    "line": "main",
+    "updated": "2026-12-23T10:00:00Z",
+    "axes": [
+      {
+        "id": "theme",
+        "title": "Theme",
+        "options": [
+          {
+            "id": "light",
+            "theme": "light"
+          },
+          {
+            "id": "dark",
+            "title": "Dark",
+            "theme": "dark"
+          }
+        ]
+      }
+    ],
+    "variants": {
+      "phone": {
+        "width": 393,
+        "height": 852,
+        "density": 2,
+        "theme": "light",
+        "locale": "en",
+        "options": {
+          "theme": "light"
+        }
+      },
+      "phone-dark": {
+        "width": 393,
+        "height": 852,
+        "density": 2,
+        "theme": "dark",
+        "locale": "en",
+        "options": {
+          "theme": "dark"
+        }
+      }
+    },
+    "defaultVariant": "phone",
+    "versions": [
+      {
+        "build": "7777777777777777777777777777777777777777777777777777777777777777",
+        "commit": "7777777777777777777777777777777777777777",
+        "label": "v1.0.0",
+        "date": "2026-12-23T10:00:00Z",
+        "renderer": {
+          "family": "linux/flutter-test",
+          "versions": {
+            "flutter": "3.47.9"
+          }
+        }
+      },
+      {
+        "build": "8888888888888888888888888888888888888888888888888888888888888888",
+        "commit": "8888888888888888888888888888888888888888",
+        "label": "#12",
+        "date": "2026-12-23T10:00:00Z",
+        "renderer": {
+          "family": "linux/flutter-test",
+          "versions": {
+            "flutter": "3.47.9"
+          }
+        }
+      }
+    ],
+    "flows": [
+      {
+        "id": "account/sign_in",
+        "title": "Sign in",
+        "kind": "happy",
+        "conditions": {
+          "account": "new"
+        },
+        "variants": {
+          "phone": {
+            "document": "1111111111111111111111111111111111111111111111111111111111111111",
+            "versions": [0, 2],
+            "steps": 3,
+            "problems": 0,
+            "cover": ["6666666666666666666666666666666666666666666666666666666666666666.png"],
+            "history": "5555555555555555555555555555555555555555555555555555555555555555"
+          }
+        }
+      },
+      {
+        "id": "checkout/payment_declined",
+        "title": "Pay: the card is declined",
+        "kind": "unhappy",
+        "removed": true,
+        "variants": {
+          "phone": {
+            "document": "1111111111111111111111111111111111111111111111111111111111111111",
+            "versions": [0],
+            "steps": 3,
+            "problems": 0,
+            "cover": ["6666666666666666666666666666666666666666666666666666666666666666.png"],
+            "history": "5555555555555555555555555555555555555555555555555555555555555555"
+          }
+        }
+      }
+    ],
+    "search": "9999999999999999999999999999999999999999999999999999999999999999"
+  },
+  "problems": [
+    {
+      "path": "$.flows[0].variants[\"phone\"].versions",
+      "message": "2 is not a version"
+    }
+  ]
+}

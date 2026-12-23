@@ -1,0 +1,14 @@
+{
+  "description": "A setting that doesn't exist",
+  "document": {
+    "project": "shop",
+    "title": "Shop",
+    "stor": "x"
+  },
+  "problems": [
+    {
+      "path": "$.stor",
+      "message": "is not part of the format"
+    }
+  ]
+}

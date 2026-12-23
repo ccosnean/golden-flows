@@ -1,0 +1,56 @@
+{
+  "description": "A default variant and a second one",
+  "document": {
+    "schema": 2,
+    "sdk": {
+      "name": "golden_flows (Flutter)",
+      "version": "0.0.0"
+    },
+    "renderer": {
+      "family": "linux/flutter-test",
+      "versions": {
+        "flutter": "3.47.9"
+      }
+    },
+    "axes": [
+      {
+        "id": "theme",
+        "title": "Theme",
+        "options": [
+          {
+            "id": "light",
+            "theme": "light"
+          },
+          {
+            "id": "dark",
+            "title": "Dark",
+            "theme": "dark"
+          }
+        ]
+      }
+    ],
+    "variants": {
+      "phone": {
+        "width": 393,
+        "height": 852,
+        "density": 2,
+        "theme": "light",
+        "locale": "en",
+        "options": {
+          "theme": "light"
+        }
+      },
+      "phone-dark": {
+        "width": 393,
+        "height": 852,
+        "density": 2,
+        "theme": "dark",
+        "locale": "en",
+        "options": {
+          "theme": "dark"
+        }
+      }
+    },
+    "defaultVariant": "phone"
+  }
+}

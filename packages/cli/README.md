@@ -1,0 +1,45 @@
+# golden-flows
+
+The command line of Golden Flows. It works on a project: a folder with a `golden-flows.json`.
+
+```json
+{ "project": "corner-shop", "title": "Corner Shop", "url": "https://github.com/<owner>/<repo>" }
+```
+
+- `url`: where the project lives. On GitHub, pull requests and commits are linked.
+- `live`: which tags customers use, such as `["production/*"]`. Without it, say it with `--live`.
+- `record`: the command that records every flow. `setup`: what a fresh copy needs before that.
+- `screens`: the files that draw screens. `guarded`: the files that decide what is recorded.
+- `store`: where builds are kept, a folder or `gs://<bucket>/<project>`. `--store` and
+  `GOLDEN_FLOWS_STORE` go before it. A bucket needs a token in `GOLDEN_FLOWS_TOKEN`, or gcloud.
+- `site`: where people look at them. Reports link to it, and a publish checks that it asks for a login.
+
+| Command                          | What it does                                                                             |
+| -------------------------------- | ---------------------------------------------------------------------------------------- |
+| `serve`                          | Opens the flows on this computer. A new recording shows as a draft, without being stored |
+| `init [--tool <repo>]`           | Sets up a project, with workflows for GitHub                                             |
+| `check --scope "<flows>: <why>"` | What your work changes, before you say it is done                                        |
+| `stable [--times <n>]`           | Records the same code again and names the flows that differ                              |
+| `instructions`                   | For agents: how to work with flows                                                       |
+| `validate [folder]`              | Checks a recording and names everything that is wrong with it                            |
+| `build [folder] --complete`      | Stores a recording as the build of a commit                                              |
+| `build --pull <n> [folder]`      | Stores a recording as what pull request `n` would make of the product, next to main      |
+| `report <n>`                     | What a pull request changes, held against what it said. `--json` as data                 |
+| `describe <n>`                   | Judges it again after its description was edited                                         |
+| `merged [commit]`                | What a merge changed that no pull request had shown                                      |
+| `close <n>`                      | Marks a pull request that was given up                                                   |
+| `release <tag> [--live]`         | Marks what a tag shipped                                                                 |
+| `diff <from> [to]`               | What changed between two versions, as Markdown                                           |
+| `diff --pull <n>`                | What a pull request changes, as Markdown                                                 |
+| `import-git [--last <n>]`        | Makes builds from pictures that are committed to git                                     |
+| `reindex`                        | Computes the index again                                                                 |
+
+- `--complete` says that every flow was recorded. Only then does a missing flow count as removed.
+- Builds may arrive late or twice. Their place comes from the commits.
+- A pull request is compared with the main build from where it left main, so what others merged since
+  never looks like its work. It counts as merged once main has a build with its number.
+- Exit codes: `0` all is well, `1` something was found (a change nobody announced, a wrong recording, a
+  missing build), `2` it was called or set up wrong.
+- `serve` listens on this computer only.
+
+`test/` covers the commands; `e2e/` opens the viewer in a real browser, with accessibility checks.

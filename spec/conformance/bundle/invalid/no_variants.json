@@ -1,0 +1,24 @@
+{
+  "description": "No variant at all",
+  "document": {
+    "schema": 2,
+    "sdk": {
+      "name": "golden_flows (Flutter)",
+      "version": "0.0.0"
+    },
+    "renderer": {
+      "family": "linux/flutter-test",
+      "versions": {
+        "flutter": "3.47.9"
+      }
+    },
+    "variants": {},
+    "defaultVariant": "phone"
+  },
+  "problems": [
+    {
+      "path": "$.variants",
+      "message": "needs at least 1"
+    }
+  ]
+}

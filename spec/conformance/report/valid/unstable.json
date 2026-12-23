@@ -1,0 +1,26 @@
+{
+  "description": "Work checked on a computer, with a flow that also differs by itself",
+  "document": {
+    "schema": 2,
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "verdict": "unchanged",
+    "flows": [
+      {
+        "id": "home/live_map",
+        "title": "Live map",
+        "status": "changed",
+        "judgement": "unstable",
+        "variants": ["phone"],
+        "steps": {
+          "screen": 1,
+          "action": 0,
+          "added": 0,
+          "removed": 0
+        }
+      }
+    ],
+    "reduced": [],
+    "unchanged": [],
+    "blind": []
+  }
+}

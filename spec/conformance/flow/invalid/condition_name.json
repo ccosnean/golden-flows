@@ -1,0 +1,25 @@
+{
+  "description": "A condition name with a space",
+  "document": {
+    "schema": 2,
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy",
+    "steps": [
+      {
+        "name": "home",
+        "image": "01_home.png"
+      }
+    ],
+    "conditions": {
+      "Face ID": "fails"
+    }
+  },
+  "problems": [
+    {
+      "path": "$.conditions[\"Face ID\"]",
+      "message": "must match ^[a-z0-9_]+$"
+    }
+  ]
+}

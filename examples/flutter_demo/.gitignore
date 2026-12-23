@@ -1,0 +1,9 @@
+.dart_tool/
+.flutter-plugins-dependencies
+.golden-flows/
+.golden-flows-store/
+.practice/
+.idea/
+*.iml
+build/
+coverage/

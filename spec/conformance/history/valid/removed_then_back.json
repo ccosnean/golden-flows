@@ -1,0 +1,22 @@
+{
+  "description": "A flow that was removed and came back",
+  "document": {
+    "schema": 2,
+    "id": "account/sign_in",
+    "variant": "phone",
+    "entries": [
+      {
+        "version": 0,
+        "document": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      {
+        "version": 3,
+        "removed": true
+      },
+      {
+        "version": 5,
+        "document": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    ]
+  }
+}

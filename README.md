@@ -1,0 +1,48 @@
+# Golden Flows
+
+Records what an app looks like, journey by journey, and shows what changed: what an agent did, what
+broke, and how the product works now. [PLAN.md](PLAN.md) has the why, the design and the order of work.
+
+**Status: phases 1 and 2 are done.** Flows are recorded from Flutter, stored with their history and shown
+by the viewer. A pull request is held against what it said it would change, in CI and on your own
+computer. A shared site can be hosted on Firebase. The workflows and the site are tested here, and
+haven't run on GitHub or in the cloud yet. Next is phase 3: the view for product owners.
+
+To use it in a project, see the [quick start](docs/quick-start.md), and then
+[reading a report](docs/reading-a-report.md).
+
+## Start
+
+You need Node 24, and [FVM](https://fvm.app) or the Flutter version in `.fvmrc`.
+
+```bash
+corepack enable     # once: makes pnpm available at the version this repo uses
+pnpm install
+pnpm demo           # records a small shop at six versions and opens it (a minute the first time)
+pnpm check          # everything CI checks
+pnpm practice       # judges pull requests that do right and wrong things to the demo
+pnpm emulators      # runs the shared site on Firebase's emulators and tests it (needs Java)
+pnpm binary         # makes the CLI as one file that needs no Node
+pnpm record         # records the demo as it is now: a running `pnpm demo` shows it as a draft
+```
+
+The viewer's tests need a browser once:
+`pnpm --filter @golden-flows/cli exec playwright install --only-shell chromium`.
+
+`node scripts/version.ts 0.2.0` sets the version everywhere. A tag `v0.2.0` then makes a release.
+
+## What is where
+
+| Folder                                                     | What it is                                                          |
+| ---------------------------------------------------------- | ------------------------------------------------------------------- |
+| [`spec/`](spec/README.md)                                  | The format: schemas, and samples every SDK and tool has to agree on |
+| `packages/core`                                            | Reads, checks and upgrades documents of the format. No file access  |
+| `packages/store`                                           | Keeps builds in a folder or a bucket                                |
+| [`packages/cli`](packages/cli/README.md)                   | `golden-flows`: check, build, compare and open flows                |
+| [`apps/viewer`](apps/viewer/README.md)                     | The site people look at                                             |
+| `apps/gateway`                                             | Hands the site out to colleagues only                               |
+| [`deploy/firebase`](deploy/firebase/README.md)             | Hosts it: Firebase Hosting, one function and a bucket               |
+| `integrations/`                                            | Workflows for GitHub, and instructions for agents                   |
+| [`sdks/flutter`](sdks/flutter/README.md)                   | Records flows inside `flutter test`                                 |
+| [`examples/flutter_demo`](examples/flutter_demo/README.md) | A small shop that uses the SDK like any project would               |
+| `docs/decisions/`                                          | Why things are the way they are                                     |

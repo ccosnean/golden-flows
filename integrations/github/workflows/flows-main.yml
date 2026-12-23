@@ -1,0 +1,57 @@
+# On a merge: records the main branch, publishes it, and says when it became something that no pull
+# request had shown. Start it by hand once, for the first version.
+name: flows-main
+
+on:
+  push:
+    branches: [__BRANCH__]
+    paths-ignore: ["**/*.md", "docs/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    uses: ./.github/workflows/flows-recording.yml
+    with:
+      commit: ${{ github.sha }}
+
+  publish:
+    needs: record
+    if: "!cancelled()"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GOLDEN_FLOWS_STORE: ${{ vars.FLOWS_STORE }}
+      COMPLETE: ${{ needs.record.result == 'success' && '--complete' || '' }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: __FOLDER__
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: flows
+          path: ${{ runner.temp }}/recording
+      - uses: __TOOL__
+      - id: account
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.FLOWS_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.FLOWS_PUBLISH_ACCOUNT }}
+          token_format: access_token
+      - name: Publish
+        env:
+          GOLDEN_FLOWS_TOKEN: ${{ steps.account.outputs.access_token }}
+        run: golden-flows build "$RUNNER_TEMP/recording" --commit "$GITHUB_SHA" ${COMPLETE:+"$COMPLETE"}
+      - name: Did it become what the pull requests showed?
+        env:
+          GOLDEN_FLOWS_TOKEN: ${{ steps.account.outputs.access_token }}
+        run: golden-flows merged "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"

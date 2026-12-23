@@ -1,0 +1,34 @@
+{
+  "description": "More than one action on a screen",
+  "document": {
+    "schema": 2,
+    "feature": "account",
+    "name": "sign_in",
+    "title": "Sign in",
+    "kind": "happy",
+    "steps": [
+      {
+        "name": "form",
+        "image": "01_form.png",
+        "actions": [
+          {
+            "text": "Type"
+          },
+          {
+            "text": "Tap"
+          }
+        ]
+      },
+      {
+        "name": "home",
+        "image": "02_home.png"
+      }
+    ]
+  },
+  "problems": [
+    {
+      "path": "$.steps[0].actions",
+      "message": "is not part of the format"
+    }
+  ]
+}
