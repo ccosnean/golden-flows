@@ -19,7 +19,7 @@ flutter pub add 'dev:golden_flows:{"git":{"url":"https://github.com/ccosnean/gol
 and get the command, one file that needs nothing else:
 
 ```bash
-platform=macos-arm64     # or macos-x64, linux-x64, linux-arm64
+platform=macos-arm64     # or linux-x64, linux-arm64
 mkdir -p ~/.local/bin
 curl -fsSL https://github.com/ccosnean/golden-flows/releases/latest/download/golden-flows-$platform.tar.gz |
   tar -xz -C ~/.local/bin

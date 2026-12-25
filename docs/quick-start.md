@@ -8,7 +8,7 @@ Linux.
 ## 1. Get the command
 
 ```bash
-platform=macos-arm64     # or macos-x64 (Intel), linux-x64, linux-arm64
+platform=macos-arm64     # or linux-x64, linux-arm64
 mkdir -p ~/.local/bin
 curl -fsSL https://github.com/ccosnean/golden-flows/releases/latest/download/golden-flows-$platform.tar.gz |
   tar -xz -C ~/.local/bin
@@ -17,6 +17,14 @@ golden-flows --version
 
 Not found? Then `~/.local/bin` isn't on your `PATH`: add `export PATH="$HOME/.local/bin:$PATH"` to
 `~/.zshrc` or `~/.bashrc`. The command is one file and needs no Node.
+
+On a Mac with an Intel processor there is no such file yet. With Node 24, make the command from the source:
+
+```bash
+git clone --branch v0.1.0 https://github.com/ccosnean/golden-flows.git ~/golden-flows
+cd ~/golden-flows && corepack enable && pnpm install && pnpm --filter "@golden-flows/cli..." build
+mkdir -p ~/.local/bin && ln -s ~/golden-flows/packages/cli/bin/golden-flows.js ~/.local/bin/golden-flows
+```
 
 ## 2. Name the project
 
@@ -41,7 +49,6 @@ flutter pub add 'dev:golden_flows:{"git":{"url":"https://github.com/ccosnean/gol
 Write a first flow, in `test/flows/home/open_flow_test.dart`. Put your own package and widget in it:
 
 ```dart
-import 'package:flutter_test/flutter_test.dart';
 import 'package:golden_flows/golden_flows.dart';
 import 'package:my_app/main.dart';
 
@@ -49,11 +56,12 @@ void main() {
   flowTest('open', title: 'Open the app', kind: FlowKind.happy, (tester, flow) async {
     await flow.start(const MyApp(), entry: 'Open the app');
     await flow.step('home');
-    // await flow.tap(find.text('Settings'), 'Settings');
-    // await flow.step('settings');
   });
 }
 ```
+
+To go on to the next screen, import `package:flutter_test/flutter_test.dart` for `find`, and add
+`await flow.tap(find.text('Settings'), 'Settings');` and `await flow.step('settings');`.
 
 Then record:
 

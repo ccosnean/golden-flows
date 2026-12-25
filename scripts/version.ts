@@ -16,7 +16,7 @@ const patterns: Record<string, RegExp> = {
   "version.dart": new RegExp(`^(const String goldenFlowsVersion = ')(${VERSION})`, "m"),
   // The version that the instructions install.
   "README.md": new RegExp(`(golden-flows\\.git(?:"[^}]*?"ref":"|\\n.*\\n +ref: )v)(${VERSION})`),
-  "quick-start.md": new RegExp(`(golden-flows\\.git"[^}]*?"ref":"v)(${VERSION})`),
+  "quick-start.md": new RegExp(`(golden-flows\\.git"[^}]*?"ref":"v|--branch v)(${VERSION})`),
   "version.ts": new RegExp(`^(export const version = ")(${VERSION})`, "m"),
 };
 
@@ -37,19 +37,23 @@ const files = listed
 const said = new Map<string, string[]>();
 for (const path of files) {
   const text = readFileSync(root + path, "utf8");
-  const pattern = patterns[basename(path)] as RegExp;
-  const found = pattern.exec(text)?.[2];
-  if (found === undefined) {
+  // Every place: a guide can say it more than once.
+  const { source, flags } = patterns[basename(path)] as RegExp;
+  const pattern = new RegExp(source, `${flags}g`);
+  const found = new Set([...text.matchAll(pattern)].map((match) => match[2] as string));
+  if (found.size === 0) {
     // Other lock files and guides don't name it.
     if (path.endsWith(".lock") || path.endsWith("README.md")) continue;
     console.error(`${path} says no version.`);
     process.exit(1);
   }
-  if (wanted !== undefined && found !== wanted) {
-    writeFileSync(root + path, text.replace(pattern, `$1${wanted}`));
+  if (wanted !== undefined) {
+    const changed = text.replace(pattern, `$1${wanted}`);
+    if (changed !== text) writeFileSync(root + path, changed);
   }
-  const now = wanted ?? found;
-  said.set(now, [...(said.get(now) ?? []), path]);
+  for (const now of wanted === undefined ? found : [wanted]) {
+    said.set(now, [...(said.get(now) ?? []), path]);
+  }
 }
 if (said.size !== 1) {
   console.error("The versions differ. Set one with: node scripts/version.ts <version>");
