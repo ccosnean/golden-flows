@@ -38,7 +38,7 @@ pnpm install
 pnpm demo           # records a small shop at six versions and opens it (a minute the first time)
 pnpm check          # everything CI checks
 pnpm practice       # judges pull requests that do right and wrong things to the demo
-pnpm emulators      # runs the shared site on Firebase's emulators and tests it (needs Java)
+pnpm emulators      # runs the shared site on Firebase's emulators and tests it (needs Java 25)
 pnpm binary         # makes the CLI as one file that needs no Node
 pnpm record         # records the demo as it is now: a running `pnpm demo` shows it as a draft
 ```

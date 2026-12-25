@@ -6,7 +6,7 @@ Accounts of the domains you name see every flow of every project in the bucket. 
 page to sign in, at any address, and nothing more. There is no database and nothing else to run.
 
 The tests run all of it on Firebase's emulators, on your own computer: `pnpm emulators` from the top of
-the repo. It needs Java 21. **It hasn't been deployed to a real project yet**, so read the output of the
+the repo. It needs Java 25. **It hasn't been deployed to a real project yet**, so read the output of the
 commands below the first time.
 
 ## Set it up once
