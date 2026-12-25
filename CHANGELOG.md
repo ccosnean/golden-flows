@@ -4,6 +4,8 @@ One version covers the whole repo. The format is numbered separately, in every d
 
 ## Next
 
+- The shared site: `set-up` makes everything a Firebase project needs, except the billing account. Without
+  `--yes` it only says what is missing.
 - The shared site: who may sign in is set by rules in Firestore, such as `*@example.com` or
   `robin@example.org`, and a change works within a minute. **`domains` in `site.json` is gone:** make each
   one a rule before you deploy.

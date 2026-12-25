@@ -11,47 +11,64 @@ commands below the first time.
 
 ## Set it up once
 
-1. In a Firebase project on the Blaze plan, turn on **Authentication** with **Google**, add a **web app**
-   and a **Hosting site**.
-2. Make the bucket, close to the people who use it, and closed to everybody else:
+You need [gcloud](https://cloud.google.com/sdk/docs/install), Node 24 and this repo with `pnpm install` done.
+
+1. Make a project in the [Firebase console](https://console.firebase.google.com) and put it on the **Blaze**
+   plan. That is the one thing no script does here, because it can cost money. A project only for this site
+   is safest.
+2. Sign in on your computer, as an owner of that project:
 
    ```bash
-   gcloud storage buckets create gs://my-flows --project my-firebase-project --location europe-west1 \
-     --uniform-bucket-level-access --public-access-prevention
+   gcloud auth login
+   pnpm --filter @golden-flows/deploy-firebase exec firebase login
    ```
 
-3. Copy `site.example.json` to `site.json` and fill it in. Git ignores it. Nothing in it is a secret.
-4. Let the function read the bucket and the rules, and make sessions. It runs as the default compute account:
+3. See what is missing. This changes nothing:
 
    ```bash
-   account="$(gcloud projects describe my-firebase-project --format 'value(projectNumber)')-compute@developer.gserviceaccount.com"
-   gcloud storage buckets add-iam-policy-binding gs://my-flows \
-     --member "serviceAccount:$account" --role roles/storage.objectViewer
-   gcloud projects add-iam-policy-binding my-firebase-project \
-     --member "serviceAccount:$account" --role roles/firebaseauth.admin
-   gcloud projects add-iam-policy-binding my-firebase-project \
-     --member "serviceAccount:$account" --role roles/datastore.viewer
+   pnpm --filter @golden-flows/deploy-firebase set-up my-firebase-project \
+     --support-email you@example.com --allow '*@example.com' --allow robin@gmail.com
    ```
 
-5. Say who may sign in, as [below](#who-may-sign-in).
-6. Deploy. Do it again when this repo has a new version; new flows need no deploy.
+   `--support-email` is shown by Google to whoever signs in, and has to be your own address or that of a group
+   you manage. `--allow` is [who may sign in](#who-may-sign-in). Without arguments it lists the other options,
+   such as `--region`: **the database can't move to another region later.**
+
+4. Run it again with `--yes`. It makes what is missing, and nothing that is there is replaced. If it stops, it
+   says where: run it again to go on.
+5. Deploy. Do it again when this repo has a new version; new flows need no deploy.
 
    ```bash
    pnpm build
    pnpm --filter @golden-flows/deploy-firebase prepare-site
-   cd deploy/firebase/out && firebase deploy --project my-firebase-project --only hosting,functions
+   cd deploy/firebase/out
+   pnpm --filter @golden-flows/deploy-firebase exec firebase deploy --config "$PWD/firebase.json" \
+     --project my-firebase-project --only hosting,functions,firestore
    ```
 
-   Is the bucket one that Firebase knows? Then add `,storage`: its rules refuse everybody. Is Firestore used
-   only for this? Then add `,firestore`, for the same reason.
+   Leave out `,firestore` when an app uses the same database: this would replace its rules.
 
-7. Open the address without signing in, and again in a private window. Both have to ask for a login.
+6. Open the address without signing in, and again in a private window. Both have to ask for a login. Then sign
+   in, once with an account that a `*` lets in and once with one that has a rule of its own.
+
+### What the script makes
+
+| What                         | Why                                                                                           |
+| ---------------------------- | --------------------------------------------------------------------------------------------- |
+| Services of Google Cloud     | Firebase, Compute, Firestore, Identity Toolkit and Storage                                    |
+| A web app and a Hosting site | The sign-in page, and the address                                                             |
+| A private bucket             | The flows. Nobody can make it public by accident                                              |
+| A Firestore database         | The rules of who may sign in                                                                  |
+| Three roles for the function | It reads the bucket and the rules, and makes sessions. It runs as the default compute account |
+| Sign-in with Google          | Switched on, and allowed at the address of the site                                           |
+| `site.json`                  | The settings. Git ignores it, and nothing in it is a secret                                   |
+
+To do it by hand, make the same in the console and copy `site.example.json` to `site.json`.
 
 ## Who may sign in
 
-In the Firebase console, under **Firestore Database**, create the database `(default)` in production mode
-and start a collection called `access`. Add a document for each rule. Its **document ID is the rule**, and it
-needs no fields:
+In the Firebase console, under **Firestore Database**, the collection `access` has a document for each rule.
+Its **document ID is the rule**, and it needs no fields. `set-up … --allow <rule> --yes` adds one too.
 
 | Document ID       | Who gets in                                               |
 | ----------------- | --------------------------------------------------------- |
@@ -110,6 +127,7 @@ Then, in the project's repository:
 
 ## What is where
 
+- `scripts/steps.ts`: every step of `set-up`, and how it knows that one is done.
 - `scripts/site.ts`: makes `out/` from `site.json`, with the function built in `apps/gateway`.
 - `apps/gateway/src/app.ts`: every rule about who gets what. It knows nothing of Firebase.
 - `apps/gateway/src/rules.ts`: what a rule is.

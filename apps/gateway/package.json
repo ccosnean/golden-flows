@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./package.json": "./package.json",
+    "./rules": "./src/rules.ts",
     "./settings": "./src/settings.ts"
   },
   "files": [

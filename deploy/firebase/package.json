@@ -5,6 +5,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "set-up": "node scripts/set_up.ts",
     "prepare-site": "node scripts/prepare.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
