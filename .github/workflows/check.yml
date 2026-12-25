@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 20
     env:
       TURBO_TELEMETRY_DISABLED: "1"
+      # The browser and the emulators need the few processors there are: with everything at once they time out.
+      TURBO_CONCURRENCY: "2"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
