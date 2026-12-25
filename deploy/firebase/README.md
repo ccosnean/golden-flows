@@ -2,8 +2,8 @@
 
 `browser → Firebase Hosting → one function → a private bucket`
 
-Accounts of the domains you name see every flow of every project in the bucket. Everybody else gets a
-page to sign in, at any address, and nothing more. There is no database and nothing else to run.
+Whoever your rules let in sees every flow of every project in the bucket. Everybody else gets a page to sign
+in, at any address, and nothing more. The only thing in a database is those rules, and nothing else has to run.
 
 The tests run all of it on Firebase's emulators, on your own computer: `pnpm emulators` from the top of
 the repo. It needs Java 25. **It hasn't been deployed to a real project yet**, so read the output of the
@@ -21,7 +21,7 @@ commands below the first time.
    ```
 
 3. Copy `site.example.json` to `site.json` and fill it in. Git ignores it. Nothing in it is a secret.
-4. Let the function read the bucket and make sessions. It runs as the default compute account:
+4. Let the function read the bucket and the rules, and make sessions. It runs as the default compute account:
 
    ```bash
    account="$(gcloud projects describe my-firebase-project --format 'value(projectNumber)')-compute@developer.gserviceaccount.com"
@@ -29,9 +29,12 @@ commands below the first time.
      --member "serviceAccount:$account" --role roles/storage.objectViewer
    gcloud projects add-iam-policy-binding my-firebase-project \
      --member "serviceAccount:$account" --role roles/firebaseauth.admin
+   gcloud projects add-iam-policy-binding my-firebase-project \
+     --member "serviceAccount:$account" --role roles/datastore.viewer
    ```
 
-5. Deploy. Do it again when this repo has a new version; new flows need no deploy.
+5. Say who may sign in, as [below](#who-may-sign-in).
+6. Deploy. Do it again when this repo has a new version; new flows need no deploy.
 
    ```bash
    pnpm build
@@ -39,9 +42,31 @@ commands below the first time.
    cd deploy/firebase/out && firebase deploy --project my-firebase-project --only hosting,functions
    ```
 
-   Is the bucket one that Firebase knows? Then add `,storage`: its rules refuse everybody.
+   Is the bucket one that Firebase knows? Then add `,storage`: its rules refuse everybody. Is Firestore used
+   only for this? Then add `,firestore`, for the same reason.
 
-6. Open the address without signing in, and again in a private window. Both have to ask for a login.
+7. Open the address without signing in, and again in a private window. Both have to ask for a login.
+
+## Who may sign in
+
+In the Firebase console, under **Firestore Database**, create the database `(default)` in production mode
+and start a collection called `access`. Add a document for each rule. Its **document ID is the rule**, and it
+needs no fields:
+
+| Document ID       | Who gets in                                               |
+| ----------------- | --------------------------------------------------------- |
+| `*@example.com`   | Everyone at a company whose mail is with Google Workspace |
+| `robin@gmail.com` | One person, with the Google account that has this address |
+
+- A change works within a minute, without a deploy. Deleting a document also ends the sessions of those it
+  let in.
+- **Is the company's mail somewhere else than with Google?** Then a `*` lets nobody in, because nobody can
+  say who has left. Name each person. They make a Google account with their work address.
+- Without a rule nobody gets in. The function's log names documents that aren't rules.
+- **Is Firestore also used by an app?** Then make sure its own rules let nobody read or write `access`:
+  who can write there can let themselves in. A Firebase project only for this site is safer.
+
+[Decision 14](../../docs/decisions/0014-who-may-sign-in.md) has the reasons.
 
 ## Let a project publish
 
@@ -87,4 +112,5 @@ Then, in the project's repository:
 
 - `scripts/site.ts`: makes `out/` from `site.json`, with the function built in `apps/gateway`.
 - `apps/gateway/src/app.ts`: every rule about who gets what. It knows nothing of Firebase.
-- `e2e/`: a visitor, a stranger and a colleague on the running site.
+- `apps/gateway/src/rules.ts`: what a rule is.
+- `e2e/`: a visitor, a stranger, a guest and a colleague on the running site.

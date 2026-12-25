@@ -2,6 +2,14 @@
 
 One version covers the whole repo. The format is numbered separately, in every document's `schema`.
 
+## Next
+
+- The shared site: who may sign in is set by rules in Firestore, such as `*@example.com` or
+  `robin@example.org`, and a change works within a minute. **`domains` in `site.json` is gone:** make each
+  one a rule before you deploy.
+- The shared site: a rule for a whole company only lets in accounts that its Google Workspace manages.
+  Before, someone could get in with a private Google account that has a work address they had lost.
+
 ## 0.1.0
 
 The first release.

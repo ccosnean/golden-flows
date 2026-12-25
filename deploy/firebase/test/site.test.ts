@@ -21,16 +21,13 @@ it("reads the settings, and names everything that is wrong with them", () => {
   expect(readSite(saved(site))).toEqual(site);
   expect(() => readSite(join(folder, "none.json"))).toThrow("Copy site.example.json");
   expect(() => readSite(saved({}))).toThrow(
-    "title, project, site, region, bucket, domains, web.apiKey, web.authDomain",
+    "title, project, site, region, bucket, web.apiKey, web.authDomain",
   );
 });
 
-it.each([[], ["gmail.com"], ["example.com", "*"], "example.com"])(
-  "refuses the domains %j, which would let nobody or everybody in",
-  (domains) => {
-    expect(() => readSite(saved({ ...site, domains }))).toThrow("is not right: domains");
-  },
-);
+it("says where the domains of an older version went", () => {
+  expect(() => readSite(saved({ ...site, domains: ["example.com"] }))).toThrow("*@example.com");
+});
 
 it("makes everything firebase deploy needs", () => {
   prepare({ ...site, title: "Q&A flows" }, folder);
@@ -39,11 +36,12 @@ it("makes everything firebase deploy needs", () => {
   expect(config.hosting.rewrites).toEqual([
     { source: "**", function: { functionId: "site", region: site.region } },
   ]);
+  expect(read("firestore.rules")).toContain("allow read, write: if false;");
   expect(read("storage.rules")).toContain("allow read, write: if false;");
   expect(read("functions/login/page.html")).toContain("<h1>Q&amp;A flows</h1>");
   expect(read("functions/login/page.html")).not.toContain("__");
   const settings = JSON.parse(read("functions/settings.json"));
-  expect(settings).toMatchObject({ bucket: site.bucket, domains: site.domains });
+  expect(settings).toMatchObject({ bucket: site.bucket, project: site.project });
   expect(settings.loginPolicy).not.toContain("unsafe");
   expect(JSON.parse(read("functions/package.json")).dependencies).toEqual({
     "firebase-admin": expect.stringMatching(/^\d+\.\d+\.\d+$/),

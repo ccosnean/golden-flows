@@ -31,7 +31,7 @@ const { status } = spawnSync(
     "--project",
     site.project,
     "--only",
-    "hosting,functions,auth,storage",
+    "hosting,functions,auth,storage,firestore",
   ],
   {
     cwd: out,
