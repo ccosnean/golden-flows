@@ -9,6 +9,24 @@ The tests run all of it on Firebase's emulators, on your own computer: `pnpm emu
 the repo. It needs Java 25. **It hasn't been deployed to a real project yet**, so read the output of the
 commands below the first time.
 
+## How it works
+
+1. Someone opens a link. Without a session, the function answers any address with the page to sign in.
+2. They sign in with Google. The page sends two tokens to `/_auth/session`: Firebase's, which says who it is,
+   and Google's, which says whether a company manages the account.
+3. The function checks both, looks for a [rule](#who-may-sign-in) that lets them in, and answers with a
+   session: a cookie for 12 hours that no script can read. The page loads again, at the link they opened.
+4. On every request after that it checks the session and the rules again. Then it hands out one of these:
+
+   | Address               | What it is                                           |
+   | --------------------- | ---------------------------------------------------- |
+   | `/`                   | The projects, or the only one there is               |
+   | `/corner-shop/`       | The viewer. It is the same for every project         |
+   | `/corner-shop/data/…` | A file from the folder of that project in the bucket |
+
+It only reads. New flows get into the bucket from [a project's own workflows](#let-a-project-publish), so they
+need no deploy. On your own computer, `golden-flows serve` shows flows without any of this.
+
 ## Set it up once
 
 You need [gcloud](https://cloud.google.com/sdk/docs/install), Node 24 and this repo with `pnpm install` done.
@@ -63,7 +81,8 @@ You need [gcloud](https://cloud.google.com/sdk/docs/install), Node 24 and this r
 | Sign-in with Google          | Switched on, and allowed at the address of the site                                           |
 | `site.json`                  | The settings. Git ignores it, and nothing in it is a secret                                   |
 
-To do it by hand, make the same in the console and copy `site.example.json` to `site.json`.
+To do it by hand, make the same in the console, start the collection `access` in the database, and copy
+`site.example.json` to `site.json`.
 
 ## Who may sign in
 
@@ -83,7 +102,23 @@ Its **document ID is the rule**, and it needs no fields. `set-up … --allow <ru
 - **Is Firestore also used by an app?** Then make sure its own rules let nobody read or write `access`:
   who can write there can let themselves in. A Firebase project only for this site is safer.
 
+- A company that closes someone's Google account keeps them from signing in again. A session they have already
+  ends after 12 hours at most.
+- Pictures that a browser has loaded stay in it, also after someone is taken off.
+
 [Decision 14](../../docs/decisions/0014-who-may-sign-in.md) has the reasons.
+
+### When someone can't get in
+
+| What they see                                     | What to do                                                                         |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| "This account may not see the flows."             | No rule has their address. Add one, or let them choose another account             |
+| "No Google Workspace manages this account, …"     | Only a rule with a `*` has it. Add a rule with their whole address                 |
+| "The site has a problem. Its log says which."     | Often the rules can't be read: is there a database, and has the function its role? |
+| The page to sign in again, though they were in    | Their rule is gone, or the 12 hours are over                                       |
+| A Google page that says the address isn't allowed | Run `set-up` again: it allows sign-in at the address of the site                   |
+
+`firebase functions:log --project my-firebase-project` shows the log.
 
 ## Let a project publish
 

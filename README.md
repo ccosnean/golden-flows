@@ -57,8 +57,8 @@ The viewer's tests need a browser once:
 | `packages/store`                                           | Keeps builds in a folder or a bucket                                |
 | [`packages/cli`](packages/cli/README.md)                   | `golden-flows`: check, build, compare and open flows                |
 | [`apps/viewer`](apps/viewer/README.md)                     | The site people look at                                             |
-| `apps/gateway`                                             | Hands the site out to colleagues only                               |
-| [`deploy/firebase`](deploy/firebase/README.md)             | Hosts it: Firebase Hosting, one function and a bucket               |
+| `apps/gateway`                                             | Hands the site out only to who has a rule                           |
+| [`deploy/firebase`](deploy/firebase/README.md)             | Hosts it on Firebase, for the people you let in                     |
 | `integrations/`                                            | Workflows for GitHub, and instructions for agents                   |
 | [`sdks/flutter`](sdks/flutter/README.md)                   | Records flows inside `flutter test`                                 |
 | [`examples/flutter_demo`](examples/flutter_demo/README.md) | A small shop that uses the SDK like any project would               |

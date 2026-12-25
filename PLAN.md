@@ -36,7 +36,7 @@ In this order. When two ideas compete, the higher goal wins.
 `test + SDK → flow folder → CLI → store (folder or bucket) → viewer`
 
 - **Local:** `golden-flows serve`, for a person or an agent on a laptop.
-- **Shared site, hosted entirely on Firebase:** a static viewer, a small sign-in gateway and a private bucket. One site shows several projects, and every pull request gets a preview. **This covers all three goals, with no database.**
+- **Shared site, hosted entirely on Firebase:** a static viewer, a small sign-in gateway and a private bucket. One site shows several projects, and every pull request gets a preview. **This covers all three goals. The only thing in a database is who may sign in.**
 - **Server:** only if we later need comments or sign-off inside the tool (section 13).
 
 ### The store
