@@ -1,6 +1,6 @@
 # Golden Flows
 
-An internal tool that records what an app looks like, journey by journey, and shows what changed. **"Today"** marks behaviour the current tool already has and that must not get lost. **"New"** marks additions.
+A tool that records what an app looks like, journey by journey, and shows what changed. **"Today"** marks behaviour the current tool already has and that must not get lost. **"New"** marks additions.
 
 ## 1. Why we are building it
 
@@ -28,7 +28,7 @@ In this order. When two ideas compete, the higher goal wins.
 
 ### Not in scope
 
-- Hosted SaaS, billing, public packages, running apps on real devices, and replacing Figma or Maestro.
+- Hosted SaaS, billing, packages on pub.dev or npm, running apps on real devices, and replacing Figma or Maestro.
 - Business logic with no visible effect. Unit tests still own that.
 
 ## 2. Architecture

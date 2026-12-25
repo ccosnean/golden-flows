@@ -21,7 +21,7 @@ final class CommittedPictures {
 ///
 /// ```dart
 /// Future<void> testExecutable(FutureOr<void> Function() testMain) async {
-///   GoldenFlows.configure(const GoldenFlowsConfig(systemFont: 'Inter'));
+///   GoldenFlows.configure(const GoldenFlowsConfig(size: Size(360, 800)));
 ///   await testMain();
 /// }
 /// ```
@@ -73,7 +73,8 @@ final class GoldenFlowsConfig {
   final List<ImageProvider> Function()? preload;
 
   /// The family from `pubspec.yaml` to use where the app leaves the font to the
-  /// device. A test has no device fonts and draws blocks instead.
+  /// device, because a test has no device fonts. Left out, that is the Roboto
+  /// that comes with Flutter.
   final String? systemFont;
 
   /// Whether shadows are drawn as on a device. Flutter's own tests draw them as
