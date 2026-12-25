@@ -2,23 +2,9 @@
 
 One version covers the whole repo. The format is numbered separately, in every document's `schema`.
 
-## Next
-
-- A pull request says which flows it means to change. The report sorts every difference by that, worst
-  first, and names what is checked less than before.
-- `golden-flows check` gives the same report for work that isn't committed, with pictures before and after,
-  and the error when a flow failed.
-- `golden-flows stable` names flows that differ from themselves; reports set them apart.
-- `golden-flows init` sets up a project and writes the workflows for GitHub. `golden-flows instructions` is
-  for agents.
-- `golden-flows merged` says when main became something no pull request had shown.
-- Builds can be kept in a Google Cloud Storage bucket, and shown to colleagues on Firebase.
-- Viewer: a pull request shows its scope, its report and the reasons, groups flows with the same change,
-  and keeps which ones someone has seen.
-- Flutter SDK: `masks` cover what can't be drawn the same twice, with a reason. `GOLDEN_FLOWS_ONLY`
-  records some flows.
-
 ## 0.1.0
+
+The first release.
 
 - Format version 2: flows with variants, conditions and one structured action per
   screen, plus
@@ -35,3 +21,19 @@ One version covers the whole repo. The format is numbered separately, in every d
 - The CLI as one file that needs no Node.
 - `live` in `golden-flows.json` says which tags are releases that customers use.
 - Variants are made of axes that a project names, such as screen and theme, and checked against them.
+- A pull request says which flows it means to change. The report sorts every difference by that, worst
+  first, and names what is checked less than before.
+- `golden-flows check` gives the same report for work that isn't committed, with pictures before and after,
+  and the error when a flow failed.
+- `golden-flows stable` names flows that differ from themselves; reports set them apart.
+- `golden-flows init` sets up a project and writes the workflows for GitHub. `golden-flows instructions` is
+  for agents.
+- `golden-flows merged` says when main became something no pull request had shown.
+- Builds can be kept in a Google Cloud Storage bucket, and shown to colleagues on Firebase.
+- Viewer: a pull request shows its scope, its report and the reasons, groups flows with the same change,
+  and keeps which ones someone has seen.
+- Flutter SDK: `masks` cover what can't be drawn the same twice, with a reason. `GOLDEN_FLOWS_ONLY`
+  records some flows.
+- Flutter SDK: works from Flutter 3.35 on. An app without a font of its own is drawn in the Roboto that
+  comes with Flutter, instead of in blocks.
+- Released under the MIT licence.

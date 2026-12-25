@@ -5,23 +5,36 @@ tapped and typed through with made-up data, with a picture of each screen.
 
 ## Set up
 
+It works with Flutter 3.35 and newer:
+
 ```yaml
 dev_dependencies:
   golden_flows:
     git:
-      url: <address of this repo>
+      url: https://github.com/ccosnean/golden-flows.git
       path: sdks/flutter
-      ref: <version>
+      ref: v0.1.0
 ```
 
-Say once how your app is recorded, in `test/flutter_test_config.dart`:
+That is enough for a first flow. The [quick start](../../docs/quick-start.md) has one, and the command that
+shows it.
+
+To change how your app is recorded, say it once in `test/flutter_test_config.dart`:
 
 ```dart
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:golden_flows/golden_flows.dart';
+
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
-  GoldenFlows.configure(const GoldenFlowsConfig(systemFont: 'Inter'));
+  GoldenFlows.configure(const GoldenFlowsConfig(size: Size(360, 800)));
   await testMain();
 }
 ```
+
+Fonts in your `pubspec.yaml` are drawn as they are. Where the app leaves the font to the device, it is the
+Roboto that comes with Flutter; `systemFont: 'Inter'` uses one of yours instead.
 
 `GoldenFlowsConfig` also takes `size`, `wrap`, `beforeFlow`, `afterFlow` and `preload` (pictures the
 app shows).
@@ -78,6 +91,8 @@ flowTest('sign_in', title: 'Sign in', kind: FlowKind.happy, (tester, flow) async
 - `note:` says what the picture doesn't show, `problem:` what is wrong on the screen.
 - `flow.action('Scroll to the total', type: FlowActionType.scroll)` before anything done directly on
   `tester`.
+- Give the app fakes instead of its server, in `beforeFlow` or in the widget you start with. Plugins have no
+  phone behind them in a test either.
 - `settle: false` on a screen that never stops moving.
 - `masks: {find.byType(LiveMap): 'The map loads its own pictures'}` covers what can't be drawn the
   same twice. Nobody sees a change behind it, so fixed data is better. The report names each new one.

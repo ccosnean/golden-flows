@@ -2,15 +2,25 @@
 
 From a Flutter project to its flows in a browser, on your own computer. Nothing is uploaded.
 
+You need Flutter 3.35 or newer, on macOS or Linux, and a project in git. Windows isn't tested yet; WSL is
+Linux.
+
 ## 1. Get the command
 
-Download `golden-flows` for your computer from the releases of this repo, and put it on your `PATH`. It
-is one file and needs no Node. From a checkout of this repo, `pnpm install && pnpm binary` makes it at
-`packages/cli/binary/golden-flows`.
+```bash
+platform=macos-arm64     # or macos-x64 (Intel), linux-x64, linux-arm64
+mkdir -p ~/.local/bin
+curl -fsSL https://github.com/ccosnean/golden-flows/releases/latest/download/golden-flows-$platform.tar.gz |
+  tar -xz -C ~/.local/bin
+golden-flows --version
+```
+
+Not found? Then `~/.local/bin` isn't on your `PATH`: add `export PATH="$HOME/.local/bin:$PATH"` to
+`~/.zshrc` or `~/.bashrc`. The command is one file and needs no Node.
 
 ## 2. Name the project
 
-In its folder:
+In the folder with your `pubspec.yaml`:
 
 ```bash
 golden-flows init
@@ -22,7 +32,29 @@ recorded to `.gitignore`. Look through the file, and add
 
 ## 3. Record a journey
 
-Add the SDK, configure it once and write the first flow, as in [its guide](../sdks/flutter/README.md).
+Add the SDK:
+
+```bash
+flutter pub add 'dev:golden_flows:{"git":{"url":"https://github.com/ccosnean/golden-flows.git","path":"sdks/flutter","ref":"v0.1.0"}}'
+```
+
+Write a first flow, in `test/flows/home/open_flow_test.dart`. Put your own package and widget in it:
+
+```dart
+import 'package:flutter_test/flutter_test.dart';
+import 'package:golden_flows/golden_flows.dart';
+import 'package:my_app/main.dart';
+
+void main() {
+  flowTest('open', title: 'Open the app', kind: FlowKind.happy, (tester, flow) async {
+    await flow.start(const MyApp(), entry: 'Open the app');
+    await flow.step('home');
+    // await flow.tap(find.text('Settings'), 'Settings');
+    // await flow.step('settings');
+  });
+}
+```
+
 Then record:
 
 ```bash
@@ -30,6 +62,11 @@ rm -rf .golden-flows
 GOLDEN_FLOWS_OUT=$PWD/.golden-flows flutter test --tags flow
 golden-flows validate     # says what is wrong with the recording, if anything is
 ```
+
+With FVM, write `fvm flutter` here and in `record` and `setup` of `golden-flows.json`.
+
+An app that talks to a server, or needs a sign-in, has to be given made-up data: see
+[the guide of the SDK](../sdks/flutter/README.md). It also has screens, themes and languages.
 
 ## 4. Look at it
 
@@ -63,7 +100,7 @@ follow them" in `AGENTS.md` or `CLAUDE.md`.
 ## 7. Share it
 
 [`deploy/firebase`](../deploy/firebase/README.md) hosts the flows for your colleagues, and
-`golden-flows init --tool <owner>/<this repo>` writes the workflows that record and judge every pull
+`golden-flows init --tool ccosnean/golden-flows` writes the workflows that record and judge every pull
 request. [Reading a report](reading-a-report.md) is for whoever looks at one.
 
 ## Pictures that are already in git

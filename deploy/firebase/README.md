@@ -69,7 +69,7 @@ gives the id.
 
 Then, in the project's repository:
 
-1. `golden-flows init --tool <owner>/<this repo>` writes the workflows. Commit them.
+1. `golden-flows init --tool ccosnean/golden-flows` writes the workflows. Commit them.
 2. Set these variables. None of them is a secret:
 
    | Variable                  | For example                                                                        |

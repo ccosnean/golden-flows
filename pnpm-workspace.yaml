@@ -6,10 +6,12 @@ packages:
   - examples/*
   - deploy/*
 
-# Install scripts nobody needs: they look for settings, or for a newer version.
+# Install scripts nobody needs: they look for settings or for a newer version, or build something optional.
 allowBuilds:
   "@firebase/util": false
   protobufjs: false
+  # Only a faster way to read patterns, for the emulators. Without it they use what Node has.
+  re2: false
 
 catalog:
   "@types/node": 26.6.12

@@ -5,13 +5,30 @@ broke, and how the product works now. [PLAN.md](PLAN.md) has the why, the design
 
 **Status: phases 1 and 2 are done.** Flows are recorded from Flutter, stored with their history and shown
 by the viewer. A pull request is held against what it said it would change, in CI and on your own
-computer. A shared site can be hosted on Firebase. The workflows and the site are tested here, and
-haven't run on GitHub or in the cloud yet. Next is phase 3: the view for product owners.
+computer. A shared site can be hosted on Firebase. The workflows that a project gets and the site are
+tested here, and haven't run on GitHub or in the cloud yet. Next is phase 3: the view for product owners.
 
-To use it in a project, see the [quick start](docs/quick-start.md), and then
-[reading a report](docs/reading-a-report.md).
+## Use it in a Flutter app
 
-## Start
+You need Flutter 3.35 or newer, on macOS or Linux. Add the SDK:
+
+```bash
+flutter pub add 'dev:golden_flows:{"git":{"url":"https://github.com/ccosnean/golden-flows.git","path":"sdks/flutter","ref":"v0.1.0"}}'
+```
+
+and get the command, one file that needs nothing else:
+
+```bash
+platform=macos-arm64     # or macos-x64, linux-x64, linux-arm64
+mkdir -p ~/.local/bin
+curl -fsSL https://github.com/ccosnean/golden-flows/releases/latest/download/golden-flows-$platform.tar.gz |
+  tar -xz -C ~/.local/bin
+```
+
+The [quick start](docs/quick-start.md) goes on from here to your first flow in a browser. Then there are
+[the guide of the SDK](sdks/flutter/README.md) and [reading a report](docs/reading-a-report.md).
+
+## Work on it
 
 You need Node 24, and [FVM](https://fvm.app) or the Flutter version in `.fvmrc`.
 
@@ -46,3 +63,5 @@ The viewer's tests need a browser once:
 | [`sdks/flutter`](sdks/flutter/README.md)                   | Records flows inside `flutter test`                                 |
 | [`examples/flutter_demo`](examples/flutter_demo/README.md) | A small shop that uses the SDK like any project would               |
 | `docs/decisions/`                                          | Why things are the way they are                                     |
+
+[MIT licence](LICENSE).
