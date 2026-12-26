@@ -31,7 +31,10 @@ interface Workflow {
   readonly permissions: object;
   readonly env?: Record<string, string>;
   readonly on: Record<string, unknown>;
-  readonly jobs: Record<string, { readonly steps?: Step[]; readonly permissions?: object }>;
+  readonly jobs: Record<
+    string,
+    { readonly steps?: Step[]; readonly env?: object; readonly permissions?: object }
+  >;
 }
 
 const read = (path: string): string => readFileSync(join(here.project.root, path), "utf8");
@@ -110,7 +113,23 @@ describe("the workflows", () => {
       const { permissions, jobs, on } = workflow(name.replace(".yml", ""));
       expect(permissions).toEqual({ contents: "read" });
       const text = read(`.github/workflows/${name}`);
-      expect(text).not.toContain("secrets.");
+      // Only the steps that publish get a key, and none of these runs code of a pull request.
+      const keys = new Set(text.match(/secrets\.\w+/g));
+      const key = {
+        "flows-main.yml": "secrets.FLOWS_PUBLISH_KEY",
+        "flows-release.yml": "secrets.FLOWS_PUBLISH_KEY",
+        "flows-stable.yml": "secrets.FLOWS_PUBLISH_KEY",
+        "flows-judge.yml": "secrets.FLOWS_PREVIEW_KEY",
+      }[name];
+      expect([...keys]).toEqual(key === undefined ? [] : [key]);
+      expect(text).not.toContain("secrets: inherit");
+      for (const { env = {}, steps = [] } of Object.values(jobs)) {
+        expect(JSON.stringify(env)).not.toContain("secrets.");
+        for (const step of steps) {
+          if (JSON.stringify(step).includes("secrets."))
+            expect(step.run).toContain("golden-flows ");
+        }
+      }
       if ("pull_request" in on || "workflow_call" in on) {
         for (const job of Object.values(jobs)) expect(job.permissions).toBeUndefined();
       }

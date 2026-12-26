@@ -65,9 +65,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      id-token: write
     env:
-      GOLDEN_FLOWS_STORE: ${{ vars.FLOWS_STORE }}
       COMPLETE: ${{ needs.record.result == 'success' && '--complete' || '' }}
     outputs:
       published: ${{ steps.publish.outputs.published }}
@@ -85,23 +83,17 @@ jobs:
           name: flows
           path: ${{ runner.temp }}/recording
       - uses: __TOOL__
-      - id: account
-        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
-        with:
-          workload_identity_provider: ${{ vars.FLOWS_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.FLOWS_PUBLISH_ACCOUNT }}
-          token_format: access_token
       - id: publish
         name: Publish
         env:
-          GOLDEN_FLOWS_TOKEN: ${{ steps.account.outputs.access_token }}
+          GOLDEN_FLOWS_KEY: ${{ secrets.FLOWS_PUBLISH_KEY }}
         run: |
           golden-flows build "$RUNNER_TEMP/recording" --commit "$GITHUB_SHA" ${COMPLETE:+"$COMPLETE"}
           echo "published=yes" >> "$GITHUB_OUTPUT"
           echo "site=$(jq -r '.site // empty' golden-flows.json)" >> "$GITHUB_OUTPUT"
       - name: Did it become what the pull requests showed?
         env:
-          GOLDEN_FLOWS_TOKEN: ${{ steps.account.outputs.access_token }}
+          GOLDEN_FLOWS_KEY: ${{ secrets.FLOWS_PUBLISH_KEY }}
         run: golden-flows merged "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
 
   tell:

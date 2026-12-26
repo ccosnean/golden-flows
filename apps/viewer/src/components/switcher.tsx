@@ -8,10 +8,11 @@ import { useIndex, usePull, usePulls } from "../line.ts";
 import { lineParam } from "../pull.ts";
 import { useShortcuts } from "../shortcuts.ts";
 import { Chip } from "./chips.tsx";
-import { CheckIcon, CloseIcon, DownIcon, PullIcon } from "./icons.tsx";
+import { CloseIcon, DownIcon, PullIcon } from "./icons.tsx";
 import { Key } from "./key.tsx";
 import { Modal } from "./modal.tsx";
 import { ReviewLink } from "./outside.tsx";
+import { RowTitle } from "./row_title.tsx";
 
 /** How many pull requests that are done with stay in the list. */
 const DONE = 20;
@@ -154,7 +155,6 @@ function PullList({ onClose, onPick }: PullListProps) {
             if (number !== current) void onPick(number);
           }}
         >
-          <span className="w-4 shrink-0">{number === current && <CheckIcon />}</span>
           {children}
         </Link>
         {pull?.url && <ReviewLink url={pull.url} short />}
@@ -166,7 +166,7 @@ function PullList({ onClose, onPick }: PullListProps) {
       pull,
       <>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{pull.title}</span>
+          <RowTitle current={pull.number === current}>{pull.title}</RowTitle>
           <span className="block text-quiet text-sm">
             #{pull.number}
             {pull.author && ` by ${pull.author}`}, {dateOf(pull.updated)}
@@ -190,7 +190,7 @@ function PullList({ onClose, onPick }: PullListProps) {
         {row(
           undefined,
           <span className="min-w-0 flex-1">
-            <span className="block font-medium">Main</span>
+            <RowTitle current={current === undefined}>Main</RowTitle>
             <span className="block text-quiet text-sm">
               The product as it is{newest && `, at ${newest.label} from ${dateOf(newest.date)}`}
             </span>

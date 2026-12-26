@@ -1,4 +1,4 @@
-import type { Index, Listed, Pull, Report } from "@golden-flows/core";
+import type { Index, Projects, Pull, Report } from "@golden-flows/core";
 import { useLoaderData, useRouterState } from "@tanstack/react-router";
 import { pullOf } from "./pull.ts";
 
@@ -13,7 +13,7 @@ export const useReport = (): Report | undefined =>
 export const usePulls = (): readonly Pull[] =>
   useLoaderData({ from: "__root__", select: ({ pulls }) => pulls });
 
-export const useProjects = (): readonly Listed[] =>
+export const useProjects = (): Projects =>
   useLoaderData({ from: "__root__", select: ({ projects }) => projects });
 
 /**

@@ -3,7 +3,7 @@ import {
   formatProblem,
   type History,
   type Index,
-  type Listed,
+  type Projects,
   type Pull,
   paths,
   type Read,
@@ -131,12 +131,12 @@ export async function loadPulls(): Promise<readonly Pull[]> {
 }
 
 /** Every project of the site, by title. Only a site that several share has a list. */
-export async function loadProjects(): Promise<readonly Listed[]> {
+export async function loadProjects(): Promise<Projects> {
   try {
-    return (await load(paths.projectList, readProjects)).projects;
+    return await load(paths.projectList, readProjects);
   } catch {
     // This one can be read without it.
-    return [];
+    return { schema: 2, projects: [] };
   }
 }
 

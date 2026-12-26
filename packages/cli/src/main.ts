@@ -62,8 +62,10 @@ const help = `Golden Flows: what an app looks like, journey by journey, and what
 
 Every command works on the project in this folder, which has a golden-flows.json.
 Use --project <folder> for another one.
-Builds are kept in the store that file names. --store or GOLDEN_FLOWS_STORE names another: a folder,
-or gs://<bucket>/<project>, with an access token in GOLDEN_FLOWS_TOKEN or a gcloud that is signed in.
+Builds are kept in a folder of the project. With a key in GOLDEN_FLOWS_KEY they go to the shared site
+that file names in "site". An owner of the site generates keys in the settings of the project there.
+--store or GOLDEN_FLOWS_STORE names another place: a folder, https://<site>/<project>, or
+gs://<bucket>/<project> with an access token in GOLDEN_FLOWS_TOKEN or a gcloud that is signed in.
 
 It ends with 0 when all is well, 1 when something was found (check: a change nobody said would
 happen, less that is checked, or a flow that failed; merged and stable the same way), and 2 when it was called wrong.

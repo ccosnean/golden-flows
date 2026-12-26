@@ -10,7 +10,8 @@ rule that lets them in. A rule is an address, in which a `*` in front of the @ s
 | `robin@gmail.com`      | One person, with any Google account                    |
 
 Each rule is a document in the collection `access` of Firestore. The name of the document is the rule, and
-the gateway reads nothing else of it. An owner adds and deletes them in the Firebase console.
+a field `projects` can limit it to some of them. An owner adds and deletes them on the settings page of a
+project, or in the Firebase console.
 
 **Why:** some companies have a domain, others only have people. Whoever runs the site can change this without
 the repo, a terminal or a deploy, and what publishes flows can't touch it.
@@ -18,7 +19,7 @@ the repo, a terminal or a deploy, and what publishes flows can't touch it.
 | Where else                            | Why not                                                                                            |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `site.json`                           | Taking someone out needs a deploy, from the computer that has the file                             |
-| The bucket                            | CI may write there, so a workflow could let people in                                              |
+| The bucket                            | It holds what programs publish. Who may see that should not lie next to it                         |
 | The users of Firebase Authentication  | Anyone who tries to sign in is added                                                               |
 | A mark on those users (custom claims) | Only documented for code, not for the console                                                      |
 | Remote Config, for servers            | It has a console and a history, but is a preview, and its guides don't say that apps can't read it |
@@ -36,4 +37,5 @@ the repo, a terminal or a deploy, and what publishes flows can't touch it.
 - That is checked when someone signs in, not again in the 12 hours of their session.
 
 **The cost:** Firestore is one more thing to switch on. A company with mail elsewhere has to name its people
-one by one, and take them off when they leave. No roles: whoever gets in sees every project.
+one by one, and take them off when they leave. The only role is
+[owner](0015-programs-publish-with-a-key.md).

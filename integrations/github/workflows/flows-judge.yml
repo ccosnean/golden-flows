@@ -16,7 +16,6 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
-  GOLDEN_FLOWS_STORE: ${{ vars.FLOWS_STORE }}
 
 jobs:
   # A check called "flows" on the pull request: the workflow that runs here isn't shown there.
@@ -56,7 +55,6 @@ jobs:
     permissions:
       actions: read
       contents: read
-      id-token: write
       pull-requests: write
       statuses: write
     env:
@@ -100,17 +98,10 @@ jobs:
             [ "$busy" = true ] || break
             sleep 15
           done
-      # After waiting: what it gives is good for an hour.
-      - id: account
-        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
-        with:
-          workload_identity_provider: ${{ vars.FLOWS_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.FLOWS_PREVIEW_ACCOUNT }}
-          token_format: access_token
       - id: judge
         name: Judge
         env:
-          GOLDEN_FLOWS_TOKEN: ${{ steps.account.outputs.access_token }}
+          GOLDEN_FLOWS_KEY: ${{ secrets.FLOWS_PREVIEW_KEY }}
         run: |
           pull="repos/$GH_REPO/pulls/$NUMBER"
           if [ "$(gh api "$pull" --jq .head.sha)" != "$COMMIT" ]; then
@@ -174,7 +165,6 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-      id-token: write
       pull-requests: write
       statuses: write
     env:
@@ -190,15 +180,9 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
       - uses: __TOOL__
-      - id: account
-        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
-        with:
-          workload_identity_provider: ${{ vars.FLOWS_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.FLOWS_PREVIEW_ACCOUNT }}
-          token_format: access_token
       - name: Judge again
         env:
-          GOLDEN_FLOWS_TOKEN: ${{ steps.account.outputs.access_token }}
+          GOLDEN_FLOWS_KEY: ${{ secrets.FLOWS_PREVIEW_KEY }}
         run: |
           pull="repos/$GH_REPO/pulls/$NUMBER"
           body="$(gh api "$pull" --jq '.body // ""')"
@@ -230,7 +214,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      id-token: write
     env:
       NUMBER: ${{ github.event.pull_request.number }}
     defaults:
@@ -242,13 +225,7 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
       - uses: __TOOL__
-      - id: account
-        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
-        with:
-          workload_identity_provider: ${{ vars.FLOWS_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.FLOWS_PREVIEW_ACCOUNT }}
-          token_format: access_token
       - name: Close it
         env:
-          GOLDEN_FLOWS_TOKEN: ${{ steps.account.outputs.access_token }}
+          GOLDEN_FLOWS_KEY: ${{ secrets.FLOWS_PREVIEW_KEY }}
         run: golden-flows close "$NUMBER" || echo "It was never recorded."

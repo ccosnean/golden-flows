@@ -1,5 +1,5 @@
 import { paths } from "@golden-flows/core";
-import { BucketStore } from "@golden-flows/store";
+import { FolderStore } from "@golden-flows/store";
 import { Failure } from "./failure.ts";
 import type { Project } from "./project.ts";
 
@@ -10,7 +10,7 @@ const TIMEOUT_MS = 20_000;
  * it. A site that is open shows up as a publish that failed, not as a surprise months later.
  */
 export async function checkClosed({ config, store }: Project): Promise<void> {
-  if (config.site === undefined || !(store instanceof BucketStore)) return;
+  if (config.site === undefined || store instanceof FolderStore) return;
   const site = config.site.endsWith("/") ? config.site : `${config.site}/`;
   for (const path of ["", `data/${paths.index("main")}`]) {
     const address = new URL(path, site).href;

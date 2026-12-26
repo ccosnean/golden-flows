@@ -1,7 +1,6 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Help } from "./components/help.tsx";
-import { BrandIcon } from "./components/icons.tsx";
 import { Key } from "./components/key.tsx";
 import { ProjectSwitcher } from "./components/project_switcher.tsx";
 import { SearchBox } from "./components/search_box.tsx";
@@ -47,11 +46,7 @@ export function Shell() {
       </button>
       <header className="sticky top-0 z-10 border-line border-b bg-sheet">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 sm:px-6">
-          <Link to="/{-$line}" className="flex items-center gap-2.5 rounded font-semibold">
-            <BrandIcon />
-            {index.project.title}
-          </Link>
-          <ProjectSwitcher />
+          <ProjectSwitcher title={index.project.title} />
           <Tabs />
           <SearchBox searchId={index.search} />
           <div className="ml-auto flex min-w-0 items-center gap-4 max-sm:order-last max-sm:ml-0 max-sm:w-full">

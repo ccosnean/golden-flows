@@ -2,8 +2,8 @@
 
 `browser → Firebase Hosting → one function → a private bucket`
 
-Whoever your rules let in sees every flow of every project in the bucket. Everybody else gets a page to sign
-in, at any address, and nothing more. The only thing in a database is those rules, and nothing else has to run.
+Whoever your rules let in sees the flows, of every project or only of some. Everybody else gets a page to sign
+in, at any address, and nothing more. A small database has those rules and the keys, and nothing else has to run.
 
 The tests run all of it on Firebase's emulators, on your own computer: `pnpm emulators` from the top of
 the repo. It needs Java 25.
@@ -17,13 +17,14 @@ the repo. It needs Java 25.
    session: a cookie for 12 hours that no script can read. The page loads again, at the link they opened.
 4. On every request after that it checks the session and the rules again. Then it hands out one of these:
 
-   | Address               | What it is                                           |
-   | --------------------- | ---------------------------------------------------- |
-   | `/`                   | The projects, or the only one there is               |
-   | `/corner-shop/`       | The viewer. It is the same for every project         |
-   | `/corner-shop/data/…` | A file from the folder of that project in the bucket |
+   | Address                 | What it is                                           |
+   | ----------------------- | ---------------------------------------------------- |
+   | `/`                     | The projects, or the only one there is               |
+   | `/corner-shop/`         | The viewer. It is the same for every project         |
+   | `/corner-shop/data/…`   | A file from the folder of that project in the bucket |
+   | `/corner-shop/settings` | Who may see it, and its keys. Only for owners        |
 
-It only reads. New flows get into the bucket from [a project's own workflows](#let-a-project-publish), so they
+New flows come in through [its API](#the-api), from [a project's own workflows](#let-a-project-publish), so they
 need no deploy. On your own computer, `golden-flows serve` shows flows without any of this.
 
 ## Set it up once
@@ -48,11 +49,11 @@ You need [gcloud](https://cloud.google.com/sdk/docs/install), Node 24 and this r
 
    ```bash
    pnpm --filter @golden-flows/deploy-firebase set-up my-firebase-project \
-     --support-email you@example.com --allow '*@example.com' --allow robin@gmail.com
+     --support-email you@example.com --owner you@example.com --allow '*@example.com'
    ```
 
    `--support-email` is shown by Google to whoever signs in, and has to be your own address or that of a group
-   you manage. `--allow` is [who may sign in](#who-may-sign-in). Without arguments it lists the other options,
+   you manage. `--owner` is [who changes settings](#owners), and `--allow` is [who may sign in](#who-may-sign-in). Without arguments it lists the other options,
    such as `--region`: **the database can't move to another region later.**
 
 4. Run it again with `--yes`. It makes what is missing, and nothing that is there is replaced. If it stops, it
@@ -82,40 +83,48 @@ You need [gcloud](https://cloud.google.com/sdk/docs/install), Node 24 and this r
 
 ### What the script makes
 
-| What                         | Why                                                                                           |
-| ---------------------------- | --------------------------------------------------------------------------------------------- |
-| Services of Google Cloud     | Firebase, Compute, Firestore, Identity Toolkit and Storage                                    |
-| A web app and a Hosting site | The sign-in page, and the address                                                             |
-| A private bucket             | The flows. Nobody can make it public by accident                                              |
-| A Firestore database         | The rules of who may sign in                                                                  |
-| Three roles for the function | It reads the bucket and the rules, and makes sessions. It runs as the default compute account |
-| Sign-in with Google          | Switched on, and allowed at the address of the site                                           |
-| `site.json`                  | The settings. Git ignores it, and nothing in it is a secret                                   |
+| What                         | Why                                                                                                         |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Services of Google Cloud     | Firebase, Compute, Firestore, Identity Toolkit and Storage                                                  |
+| A web app and a Hosting site | The sign-in page, and the address                                                                           |
+| A private bucket             | The flows. Nobody can make it public by accident                                                            |
+| A Firestore database         | Who may sign in, the owners and the keys                                                                    |
+| Three roles for the function | It reads and writes the bucket and the database, and makes sessions. It runs as the default compute account |
+| Sign-in with Google          | Switched on, and allowed at the address of the site                                                         |
+| `site.json`                  | The settings. Git ignores it, and nothing in it is a secret                                                 |
 
-To do it by hand, make the same in the console, start the collection `access` in the database, and copy
+To do it by hand, make the same in the console, start the collection `owners` in the database, and copy
 `site.example.json` to `site.json`.
 
 ## Who may sign in
 
-In the Firebase console, under **Firestore Database**, the collection `access` has a document for each rule.
-Its **document ID is the rule**, and it needs no fields. `set-up … --allow <rule> --yes` adds one too.
+An owner sets this on the settings page of a project, for that project or for all of them. Each line is a rule:
 
-| Document ID       | Who gets in                                               |
+| Rule              | Who gets in                                               |
 | ----------------- | --------------------------------------------------------- |
 | `*@example.com`   | Everyone at a company whose mail is with Google Workspace |
 | `robin@gmail.com` | One person, with the Google account that has this address |
 
-- A change works within a minute, without a deploy. Deleting a document also ends the sessions of those it
-  let in.
+- A change works within a minute, without a deploy. Removing a rule also ends the sessions of those it let
+  in.
 - **Is the company's mail somewhere else than with Google?** Then a `*` lets nobody in, because nobody can
   say who has left. Name each person. They make a Google account with their work address.
 - Without a rule nobody gets in. The function's log names documents that aren't rules.
-- **Is Firestore also used by an app?** Then make sure its own rules let nobody read or write `access`:
-  who can write there can let themselves in. A Firebase project only for this site is safer.
+- **Is Firestore also used by an app?** Then make sure its own rules let nobody read or write `access`, `owners`,
+  `keys`, `people` and `projects`: who can write there can let themselves in. A Firebase project only for this site is safer.
 
 - A company that closes someone's Google account keeps them from signing in again. A session they have already
   ends after 12 hours at most.
 - Pictures that a browser has loaded stay in it, also after someone is taken off.
+
+- The rules are in Firestore, in the collection `access`. The **document ID is the rule**. Without fields it is
+  about every project, and with `projects`, a list, about those.
+
+### Owners
+
+An owner sees every project, adds projects, changes who may see them, and makes keys. `set-up … --owner
+<address> --yes` adds one. So does a document in the collection `owners`, in the Firebase console, with the
+address as its ID and no fields. Deleting it takes that away. The site itself can't change owners yet.
 
 [Decision 14](../../docs/decisions/0014-who-may-sign-in.md) has the reasons.
 
@@ -133,51 +142,71 @@ Its **document ID is the rule**, and it needs no fields. `set-up … --allow <ru
 
 ## Let a project publish
 
-Every project has a folder of its own in the bucket, and a card on the first page of the site. Connect its
-repository to it, with [gh](https://cli.github.com) signed in as someone who may change its settings:
+1. Open the site as an [owner](#owners) and choose **Add a project**. Its address is made from its name, such as
+   `/corner-shop/`.
+2. On its settings page, generate two keys, one of each kind. **A key is shown once**, so put it where it goes
+   before you make the next:
+
+   | Kind    | What it may write                | Secret of the repository |
+   | ------- | -------------------------------- | ------------------------ |
+   | Publish | Everything of this project       | `FLOWS_PUBLISH_KEY`      |
+   | Preview | Only what is about pull requests | `FLOWS_PREVIEW_KEY`      |
+
+   On GitHub they go under **Settings → Secrets and variables → Actions**, or `gh secret set FLOWS_PUBLISH_KEY`.
+
+3. In the repository of the project, put its address in `golden-flows.json`:
+   `"site": "https://my-flows.web.app/corner-shop/"`.
+4. `golden-flows init --tool ccosnean/golden-flows` writes the workflows. Commit them.
+5. Start `flows-main` once by hand. It records the first version, which pull requests are compared with.
+
+**Somewhere else than GitHub**, or from your own computer, the command does the same. With a key it sends the build
+to the site, and without one it keeps it in a folder:
 
 ```bash
-pnpm --filter @golden-flows/deploy-firebase connect my-company/corner-shop          # says what is missing
-pnpm --filter @golden-flows/deploy-firebase connect my-company/corner-shop --yes    # does it
+GOLDEN_FLOWS_KEY=gfk_… golden-flows build --complete
 ```
 
-The folder gets the name of the repository. Choose another with `--folder`, of at most 22 characters. Don't
-call it `counter`, `analytics`, `ads` or the like: it is a part of the address, and blockers of ads and
-trackers stop such addresses.
+### When a key isn't accepted
 
-Then, in the repository of the project:
+The command and the workflow show what the site says:
 
-1. `golden-flows init --tool ccosnean/golden-flows` writes the workflows. Commit them.
-2. Put the address of the project in its `golden-flows.json`:
-   `"site": "https://my-flows.web.app/corner-shop/"`. Reports link to it, and every publish checks that it
-   asks for a login.
-3. Start `flows-main` once by hand. It records the first version, which pull requests are compared with.
+| What it says                               | What to do                                                       |
+| ------------------------------------------ | ---------------------------------------------------------------- |
+| "GOLDEN_FLOWS_KEY is empty."               | The repository has no secret with that name                      |
+| "This key isn't valid."                    | It was copied in part, or is of another site. Generate a new one |
+| "The key … was retracted on …"             | Someone ended it. Generate a new one                             |
+| "The key … is for corner-shop, not for …"  | `site` in `golden-flows.json` is the address of another project  |
+| "The key … is for previews, so it can't …" | The two secrets are the wrong way round                          |
 
-### What a project may do
+### Keep keys safe
 
-GitHub proves who it is by itself, so there is no key to keep, and none of the variables that `connect` sets
-is a secret. Each project gets two accounts, so that what judges a pull request can't touch the main line:
+- **Did one leak?** Retract it on the settings page. It stops working at once and can't come back. Then
+  generate another.
+- **Whoever may push a branch to the repository can get its keys**, because GitHub gives secrets to every
+  workflow there. With a key they can change the flows of that project, and nothing else. Pull requests from
+  forks get none.
+- The workflows only give a key to the steps that publish, never to those that run the code of the app.
 
-| Account            | Which workflows may use it                                | What it may do in the folder of the project                                                    |
-| ------------------ | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `publish-<folder>` | `flows-main.yml`, `flows-release.yml`, `flows-stable.yml` | Read and write                                                                                 |
-| `preview-<folder>` | `flows-judge.yml`                                         | Read, and write except for `builds/`, `refs/main.json`, `refs/releases/` and `index/main.json` |
+[Decision 15](../../docs/decisions/0015-programs-publish-with-a-key.md) has the reasons.
 
-- **Nothing in the folders of others**, not even reading. The permissions are on the folder, never on the
-  bucket. People are another matter: whoever may sign in sees every project.
-- **Only workflows as they are on the main branch.** A pull request could change a workflow, and publish what
-  it likes.
-- **Only that repository**, by its number. Its name could belong to someone else one day.
+### The API
 
-**Did you connect a repository by hand, as this guide said before?** Then its accounts, `flows-publish` and
-`flows-preview`, may write in every folder. Run `connect` for it, then delete those two accounts and the
-provider `github`.
+The command does this for you. For other programs: files are at `/_api/v1/<project>/files/<path>`, with the header
+`Authorization: Bearer <key>`.
+
+| Request               | Answer                                                                         |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `GET …/files?prefix=` | `{ "files": […] }`                                                             |
+| `GET …/files/<path>`  | The file. With `?about`, `{ "version": "…" }`, which is `0` when there is none |
+| `PUT …/files/<path>`  | `204`. With `?version=…`, only if the file still is that version: else `412`   |
+
+Problems are `{ "error": "…" }`: `400` for what isn't right in the file, `401` for the key, `403` for what this
+key may not do, `404`, and `413` for more than 20 MB.
 
 ## What is where
 
 - `scripts/steps.ts`: every step of `set-up`, and how it knows that one is done.
-- `scripts/connection.ts`: the same for `connect`.
 - `scripts/site.ts`: makes `out/` from `site.json`, with the function built in `apps/gateway`.
 - `apps/gateway/src/app.ts`: every rule about who gets what. It knows nothing of Firebase.
-- `apps/gateway/src/rules.ts`: what a rule is.
+- `apps/gateway/src/access.ts`: who may see which project. `keys.ts`: what a key is. `api.ts`: what may come in.
 - `e2e/`: a visitor, a stranger, a guest and a colleague on the running site.

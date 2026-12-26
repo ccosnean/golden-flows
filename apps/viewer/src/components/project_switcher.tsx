@@ -1,22 +1,37 @@
 import type { Listed } from "@golden-flows/core";
-import { useRouter } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { projectHere } from "../data.ts";
 import { focusItem, moveFocus } from "../focus.ts";
 import { dateOf, plural } from "../format.ts";
 import { useProjects } from "../line.ts";
 import { useShortcuts } from "../shortcuts.ts";
-import { CheckIcon, DownIcon } from "./icons.tsx";
+import { BrandIcon, DownIcon } from "./icons.tsx";
 import { Key } from "./key.tsx";
 import { Modal } from "./modal.tsx";
+import { RowTitle } from "./row_title.tsx";
 
-/** Goes to another project of the same site. With only one there is nothing to choose. */
-export function ProjectSwitcher() {
-  const several = useProjects().length > 1;
-  return several ? <Choice /> : null;
+interface Props {
+  /** The title of the project that is shown. */
+  readonly title: string;
 }
 
-function Choice() {
+/**
+ * Which project this is. When there are others, or settings to change, its name opens the list. Else
+ * it leads to the first page.
+ */
+export function ProjectSwitcher({ title }: Props) {
+  const { projects, owner } = useProjects();
+  if (projects.length > 1 || (owner && projects.length > 0)) return <Choice title={title} />;
+  return (
+    <Link to="/{-$line}" className="flex items-center gap-2.5 rounded font-semibold">
+      <BrandIcon />
+      {title}
+    </Link>
+  );
+}
+
+function Choice({ title }: Props) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const show = (): void => {
@@ -30,11 +45,12 @@ function Choice() {
       <button
         type="button"
         aria-haspopup="dialog"
-        aria-label="Another project"
         title="Another project"
-        className="control -ml-3"
+        className="control min-w-0 font-semibold"
         onClick={show}
       >
+        <BrandIcon />
+        <span className="truncate">{title}</span>
         <DownIcon />
         <Key name="o" />
       </button>
@@ -44,7 +60,7 @@ function Choice() {
 }
 
 function ProjectList({ onClose }: { readonly onClose: () => void }) {
-  const projects = useProjects();
+  const { projects, owner } = useProjects();
   const here = projectHere();
   useShortcuts(
     "Projects",
@@ -75,18 +91,24 @@ function ProjectList({ onClose }: { readonly onClose: () => void }) {
               aria-current={project.id === here ? "true" : undefined}
               className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-well focus-visible:bg-well focus-visible:-outline-offset-2"
             >
-              <span className="w-4 shrink-0">{project.id === here && <CheckIcon />}</span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{project.title}</span>
+                <RowTitle current={project.id === here}>{project.title}</RowTitle>
                 <span className="block text-quiet text-sm">{factsOf(project)}</span>
               </span>
             </a>
           </li>
         ))}
       </ul>
-      <a href="../" className="mt-1 block rounded-lg px-3 py-2.5 text-quiet text-sm hover:text-ink">
-        All projects
-      </a>
+      <p className="mt-1 flex text-quiet text-sm">
+        <a href="../" className="rounded-lg px-3 py-2.5 hover:text-ink">
+          All projects
+        </a>
+        {owner && here !== undefined && (
+          <a href="settings" className="rounded-lg px-3 py-2.5 hover:text-ink">
+            Settings of this project
+          </a>
+        )}
+      </p>
     </Modal>
   );
 }

@@ -12,6 +12,10 @@ export interface Projects {
    * By title.
    */
   projects: Listed[];
+  /**
+   * Whether who asks may change settings. Missing when they may not.
+   */
+  owner?: true;
 }
 export interface Listed {
   /**

@@ -38,8 +38,10 @@ export async function init(folder: string, { tool, force }: InitOptions): Promis
       "`golden-flows instructions` and follow them.",
     tool === undefined
       ? "For pull requests on GitHub, run this again with --tool <owner>/<repo of this tool>."
-      : "Set the variables FLOWS_STORE, FLOWS_IDENTITY_PROVIDER, FLOWS_PUBLISH_ACCOUNT and " +
-        "FLOWS_PREVIEW_ACCOUNT of the repository, then start flows-main once by hand.",
+      : `Add the address of the project on your site to ${CONFIG_FILE}: ` +
+        '"site": "https://<site>/<project>/". Generate two keys in its settings there, and keep them as ' +
+        "secrets of the repository: FLOWS_PUBLISH_KEY, and FLOWS_PREVIEW_KEY for the one that is only " +
+        "for previews. Then start flows-main once by hand.",
   ];
   return [...said, "", "Next:", ...next.map((line) => `  - ${line}`)].join("\n");
 }

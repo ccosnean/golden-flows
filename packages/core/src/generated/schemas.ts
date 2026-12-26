@@ -1665,6 +1665,10 @@ export const projectsSchema: Schema = {
       "items": {
         "$ref": "#/$defs/listed"
       }
+    },
+    "owner": {
+      "description": "Whether who asks may change settings. Missing when they may not.",
+      "const": true
     }
   },
   "$defs": {

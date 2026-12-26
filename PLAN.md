@@ -36,7 +36,7 @@ In this order. When two ideas compete, the higher goal wins.
 `test + SDK → flow folder → CLI → store (folder or bucket) → viewer`
 
 - **Local:** `golden-flows serve`, for a person or an agent on a laptop.
-- **Shared site, hosted entirely on Firebase:** a static viewer, a small sign-in gateway and a private bucket. One site shows several projects, and every pull request gets a preview. **This covers all three goals. The only thing in a database is who may sign in.**
+- **Shared site, hosted entirely on Firebase:** a static viewer, a small sign-in gateway and a private bucket. One site shows several projects, and every pull request gets a preview. **This covers all three goals. The only thing in a database is the keys, and who may sign in.**
 - **Server:** only if we later need comments or sign-off inside the tool (section 13).
 
 ### The store
@@ -63,10 +63,10 @@ Everything is an object named by the SHA-256 of its content, like git:
 
 `browser → Firebase Hosting → gateway function (Firebase Auth) → private Firebase Storage bucket`
 
-- `deploy/firebase` holds the config, rules, setup steps and deploy script. **Everything needed to host it yourself is in the repo;** the Firebase project and bucket are values you fill in, and who may sign in is set in its console.
+- `deploy/firebase` holds the config, rules, setup steps and deploy script. **Everything needed to host it yourself is in the repo;** the Firebase project and bucket are values you fill in, and who may sign in is set on the site.
 - **The Firebase Emulator Suite runs the whole thing locally** (Hosting, Functions, Auth, Storage). Our own tests use it, so no cloud project is needed until the first real deploy.
 - The bucket's rules refuse every direct read. Files are reachable only through the gateway.
-- Two separate deploys: the **site** when its code changes, and the **flows** on every merge and pull request, uploaded by each project to its own folder.
+- Two separate deploys: the **site** when its code changes, and the **flows** on every merge and pull request, sent by each project to the API of the site.
 
 ### Repo
 
@@ -379,10 +379,10 @@ This serves goals 1 and 2. It is the biggest addition to today's tool.
 ## 8. Access and security
 
 - Everyone a rule lets in can view everything; no roles are needed for the three goals.
-- Google sign-in, then a rule: a whole company (`*@example.com`) or one person. Owners change the rules in the Firebase console ([decision 14](docs/decisions/0014-who-may-sign-in.md)). The session cookie is HttpOnly, Secure and SameSite, 12 hours, and you land on the address you asked for (today).
+- Google sign-in, then a rule: a whole company (`*@example.com`) or one person. An owner changes the rules on the settings page, for one project or all ([decision 14](docs/decisions/0014-who-may-sign-in.md)). The session cookie is HttpOnly, Secure and SameSite, 12 hours, and you land on the address you asked for (today).
 - Pictures and data go through the same check as pages, and only private caching is used (today).
 - Every publish checks that the address refuses visitors without a login, and fails if it doesn't (today).
-- **Publishing rights:** main and previews use separate credentials. Only the judge and the main workflow hold them, through GitHub OIDC limited to the main branch, so no stored key is needed. Each project has its own two accounts, which can only reach its own folder.
+- **Publishing rights:** programs publish through the API of the site, with a key that an owner generates on the settings page of a project. It is for that project only, shown once, and refused as soon as it is retracted. Main and previews have separate kinds of keys ([decision 15](docs/decisions/0015-programs-publish-with-a-key.md)).
 - The judge treats the recording as untrusted: it never runs code from it, accepts only PNG, WebP and JSON that match the format, and limits sizes and counts.
 - Pull request number and commit come from GitHub, never from the recording. Forks are not supported.
 - Strict content security policy, no third-party scripts, path-climbing refused, all text escaped, only http(s) links followed.
@@ -432,7 +432,7 @@ Each phase ends with something that runs in the demo. No existing project is cha
 
 ## 13. Server: only if needed
 
-- Build it when one of these is real: comments or sign-off inside the tool, projects that some colleagues may not see, or a store too big for static files.
+- Build it when one of these is real: comments or sign-off inside the tool, or a store too big for static files.
 - It would be one Docker image with Postgres, the same objects and the same viewer, plus roles (admin, project admin, reviewer, viewer), tokens, an audit log and an API.
 - Until then, review happens in GitHub, where the code review already is.
 

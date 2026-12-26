@@ -27,6 +27,8 @@ export interface Wanted {
   readonly supportEmail: string;
   /** Who may sign in: `*@example.com`, `robin@example.org`. */
   readonly allow: readonly string[];
+  /** Who changes settings and makes keys, by address. */
+  readonly owners: readonly string[];
 }
 
 const services = ["firebase", "compute", "firestore", "identitytoolkit", "storage"].map(
@@ -35,11 +37,17 @@ const services = ["firebase", "compute", "firestore", "identitytoolkit", "storag
 
 /** Does what is missing, or only says what that is. Returns how many steps were missing. */
 export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Promise<number> {
-  const { project, region, bucket, site, title, allow } = wanted;
+  const { project, region, bucket, site, title, allow, owners } = wanted;
   const { run, ask, say } = tools;
   const wrong = allow.filter((rule) => readRule(rule) === undefined);
   if (wrong.length > 0) {
     throw new Error(`Not a rule: ${wrong.join(", ")}. Write *@example.com or robin@example.com.`);
+  }
+  const notOne = owners.filter((owner) => readRule(owner)?.isWide !== false);
+  if (notOne.length > 0) {
+    throw new Error(
+      `Not an owner: ${notOne.join(", ")}. Write one whole address: robin@example.com.`,
+    );
   }
   const before = tools.readSite();
   if (before !== undefined && before.project !== project) {
@@ -75,9 +83,18 @@ export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Prom
     ((await ask("GET", `${identity}/config`)) as { authorizedDomains?: string[] })
       .authorizedDomains ?? [];
   const address = `${site}.web.app`;
-  const rules = `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/access`;
+  const documents = `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents`;
   const account = `serviceAccount:${number}-compute@developer.gserviceaccount.com`;
 
+  const entry = (collection: string, what: string, text: string): Step => {
+    const id = readRule(text)?.text ?? text;
+    const document = `${documents}/${collection}/${encodeURIComponent(id)}`;
+    return {
+      title: `The ${what} ${id}`,
+      isDone: () => works(ask("GET", document)),
+      make: () => ask("PATCH", document, {}),
+    };
+  };
   const mayDo = (role: string): Step => ({
     title: `The function has ${role}`,
     isDone: async () => {
@@ -155,7 +172,7 @@ export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Prom
         ),
     },
     {
-      title: `The function reads gs://${bucket}`,
+      title: `The function reads and writes gs://${bucket}`,
       isDone: async () => {
         const policy = JSON.parse(
           await run(
@@ -164,7 +181,7 @@ export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Prom
           ),
         ) as { bindings?: { role: string; members: string[] }[] };
         return (policy.bindings ?? []).some(
-          (one) => one.role === "roles/storage.objectViewer" && one.members.includes(account),
+          (one) => one.role === "roles/storage.objectUser" && one.members.includes(account),
         );
       },
       make: () =>
@@ -176,11 +193,11 @@ export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Prom
             "add-iam-policy-binding",
             `gs://${bucket}`,
           ] as const),
-          ...["--member", account, "--role", "roles/storage.objectViewer", "--format=none"],
+          ...["--member", account, "--role", "roles/storage.objectUser", "--format=none"],
         ),
     },
     mayDo("roles/firebaseauth.admin"),
-    mayDo("roles/datastore.viewer"),
+    mayDo("roles/datastore.user"),
     {
       title: "Sign-in with Google",
       isDone: async () => {
@@ -211,15 +228,8 @@ export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Prom
         tools.writeSite({ title, project, site, region, bucket, web: { apiKey, authDomain } });
       },
     },
-    ...allow.map((text): Step => {
-      const rule = readRule(text)?.text ?? text;
-      const document = `${rules}/${encodeURIComponent(rule)}`;
-      return {
-        title: `The rule ${rule}`,
-        isDone: () => works(ask("GET", document)),
-        make: () => ask("PATCH", document, {}),
-      };
-    }),
+    ...allow.map((rule) => entry("access", "rule", rule)),
+    ...owners.map((owner) => entry("owners", "owner", owner)),
   ];
 
   return follow(steps, say, change);

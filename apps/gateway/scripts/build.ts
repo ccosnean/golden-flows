@@ -24,19 +24,21 @@ await Promise.all([
     output: { file: join(out, "index.js"), format: "esm", codeSplitting: false },
     logLevel: "warn",
   }),
-  build({
-    input: join(root, "src/login/login.ts"),
-    platform: "browser",
-    output: {
-      file: join(out, "login/login.js"),
-      format: "esm",
-      codeSplitting: false,
-      minify: true,
-    },
-    logLevel: "warn",
-  }),
+  ...["login", "home", "settings"].map((name) =>
+    build({
+      input: join(root, `src/login/${name}.ts`),
+      platform: "browser",
+      output: {
+        file: join(out, `login/${name}.js`),
+        format: "esm",
+        codeSplitting: false,
+        minify: true,
+      },
+      logLevel: "warn",
+    }),
+  ),
 ]);
-for (const file of ["page.html", "login.css", "home.css"]) {
+for (const file of ["page.html", "login.css", "site.css"]) {
   cpSync(join(root, "src/login", file), join(out, "login", file));
 }
 cpSync(viewer, join(out, "viewer"), { recursive: true, filter: (path) => !path.endsWith(".map") });

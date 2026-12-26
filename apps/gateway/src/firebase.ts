@@ -6,10 +6,8 @@ import { getAuth } from "firebase-admin/auth";
 import { onRequest } from "firebase-functions/v2/https";
 import { createGateway, type GoogleAccount } from "./app.ts";
 import { files } from "./files.ts";
-import { readRules } from "./firestore.ts";
+import { Firestore } from "./firestore.ts";
 import { readGoogleToken } from "./google.ts";
-import { listProjects } from "./projects.ts";
-import { remember } from "./remember.ts";
 import type { Settings } from "./settings.ts";
 
 // `deploy/firebase` writes this next to the function.
@@ -28,28 +26,22 @@ const bucket = new BucketStore({
   ...(emulator && { server: emulator }),
 });
 
-/** How long an answer is kept. Tests don't wait a minute for a rule or a project. */
-const WHILE = firestoreEmulator ? 500 : 60_000;
-
 const handle = createGateway({
   auth: getAuth(),
   // The Auth emulator signs nothing: its tokens are what they say.
   google: process.env["FIREBASE_AUTH_EMULATOR_HOST"]
     ? async (token) => JSON.parse(token) as GoogleAccount
     : (token) => readGoogleToken(token),
-  rules: remember(WHILE, () =>
-    readRules({
-      project: settings.project,
-      // The emulator lets this one past the rules of the database, as Google does the function.
-      token: async () => (firestoreEmulator ? "owner" : accessToken()),
-      ...(firestoreEmulator && { server: `http://${firestoreEmulator}` }),
-    }),
-  ),
-  read: (path) => bucket.read(path),
+  documents: new Firestore({
+    project: settings.project,
+    // The emulator lets this one past the rules of the database, as Google does the function.
+    token: async () => (firestoreEmulator ? "owner" : accessToken()),
+    ...(firestoreEmulator && { server: `http://${firestoreEmulator}` }),
+  }),
+  files: bucket,
+  // Tests don't wait a minute for a rule or a project.
+  keepMs: firestoreEmulator ? 500 : 60_000,
   title: settings.title,
-  projects: remember(WHILE, async () =>
-    listProjects(await bucket.folders(), (path) => bucket.read(path)),
-  ),
   viewer: files(join(import.meta.dirname, "viewer")),
   login: files(join(import.meta.dirname, "login")),
   loginPolicy: settings.loginPolicy,

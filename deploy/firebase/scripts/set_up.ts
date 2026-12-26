@@ -11,6 +11,7 @@ import { setUp, type Tools } from "./steps.ts";
 
 const usage = `Usage: pnpm --filter @golden-flows/deploy-firebase set-up <project> --support-email <address>
   --allow <rule>       who may sign in: '*@example.com' or robin@example.com. As often as you like
+  --owner <address>    who changes settings and makes keys: you, to begin with. As often as you like
   --region <region>    where everything is (europe-west1). The database can't move later
   --bucket <name>      (<project>-flows)
   --site <name>        the address: <name>.web.app (<project>)
@@ -56,6 +57,7 @@ try {
     options: {
       "support-email": { type: "string" },
       allow: { type: "string", multiple: true, default: [] },
+      owner: { type: "string", multiple: true, default: [] },
       region: { type: "string", default: "europe-west1" },
       bucket: { type: "string" },
       site: { type: "string" },
@@ -68,9 +70,17 @@ try {
   if (project === undefined || positionals.length > 1 || supportEmail === undefined) {
     throw new Error(usage);
   }
-  const { region, title, allow, yes, bucket = `${project}-flows`, site = project } = values;
+  const {
+    region,
+    title,
+    allow,
+    owner: owners,
+    yes,
+    bucket = `${project}-flows`,
+    site = project,
+  } = values;
   const missing = await setUp(
-    { project, region, bucket, site, title, supportEmail, allow },
+    { project, region, bucket, site, title, supportEmail, allow, owners },
     tools(project),
     yes,
   );
@@ -78,7 +88,9 @@ try {
     console.log(`\n${missing} missing (+). Nothing was changed. Add --yes to do it.`);
   } else {
     console.log("\nReady. Next, deploy it: see README.md.");
-    if (allow.length === 0) console.log("Without a rule nobody can sign in: add one with --allow.");
+    if (allow.length + owners.length === 0) {
+      console.log("Nobody can sign in without a rule or being an owner: add --owner, --allow.");
+    }
   }
 } catch (error) {
   console.error((error as Error).message);

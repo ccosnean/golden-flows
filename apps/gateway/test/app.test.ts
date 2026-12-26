@@ -1,25 +1,22 @@
 import { gunzipSync } from "node:zlib";
-import type { Projects } from "@golden-flows/core";
 import { describe, expect, it } from "vitest";
 import { createGateway, type Gateway, type Identity, SESSION_COOKIE } from "../src/app.ts";
-import { readRule } from "../src/rules.ts";
+import { bytes, MemoryDocuments, MemoryFiles } from "./memory.ts";
 
-const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
 const picture = `objects/${"a".repeat(64)}.png`;
 const now = () => Math.floor(Date.now() / 1000);
 const member: Identity = {
+  uid: "robin",
   email: "Robin@Example.com",
   email_verified: true,
   firebase: { sign_in_provider: "google.com", identities: { "google.com": ["7"] } },
 };
-/** The rules with these texts. */
-const rules =
-  (...texts: string[]) =>
-  async () =>
-    texts.flatMap((text) => {
-      const rule = readRule(text);
-      return rule === undefined ? [] : [rule];
-    });
+/** A database with these rules, where Robin's company was known to manage the account. */
+const allowing = (...rules: string[]): MemoryDocuments =>
+  new MemoryDocuments({
+    "people/robin": { managed: true },
+    ...Object.fromEntries(rules.map((rule) => [`access/${rule}`, {}])),
+  });
 
 const bucket: Record<string, string> = {
   "shop/index/main.json": JSON.stringify({ flows: "x".repeat(4000) }),
@@ -32,12 +29,15 @@ const login: Record<string, string> = {
   "page.html": "<title>sign in</title>",
   "login.js": "sign()",
   "login.css": "p{}",
-  "home.css": "ul{}",
+  "site.css": "ul{}",
 };
 
-const listed = (...ids: string[]): Projects => ({
+/** A bucket with a main line in each of these. */
+const holding = (...ids: string[]): MemoryFiles =>
+  new MemoryFiles(Object.fromEntries(ids.map((id) => [`${id}/refs/main.json`, "{}"])));
+const listed = (...ids: string[]): object => ({
   schema: 2,
-  projects: ids.map((id) => ({ id, title: `<${id}>`, flows: 2, pulls: 1, cover: [] })),
+  projects: ids.map((id) => ({ id, title: id, flows: 0, pulls: 0, cover: [] })),
 });
 
 const from = (files: Record<string, string>) => async (path: string) =>
@@ -66,10 +66,10 @@ function ask(path: string, { who, method = "GET", cookie, body, headers, change 
     },
     // A token is what it says here, except one that isn't JSON.
     google: async (token) => JSON.parse(token),
-    rules: rules("*@example.com", "kit@example.org"),
-    read: from(bucket),
+    documents: allowing("*@example.com", "kit@example.org"),
+    files: new MemoryFiles(bucket),
+    keepMs: 0,
     title: "Our flows",
-    projects: async () => listed("shop"),
     viewer: from(viewer),
     login: from(login),
     loginPolicy: "default-src 'none'",
@@ -115,7 +115,7 @@ describe("without a session", () => {
     ["a domain that starts the same", { ...member, email: "robin@example.com.evil.io" }],
     ["two domains", { ...member, email: "robin@example.com@evil.io" }],
     ["an address nobody verified", { ...member, email_verified: false }],
-    ["no address", { email_verified: true }],
+    ["no address", { uid: "robin", email_verified: true }],
   ])("a session of %s is none", async (_, who) => {
     for (const path of everything)
       expect((await ask(path, { who, cookie: "good" })).status).toBe(401);
@@ -182,24 +182,42 @@ describe("signing in", () => {
   });
 
   it("a rule with a whole address lets in any Google account that has it", async () => {
-    const kit = { ...member, auth_time: now(), email: "kit@example.org" };
+    const kit = { ...member, uid: "kit", auth_time: now(), email: "kit@example.org" };
     expect((await signIn(kit, '{"idToken":"good"}')).status).toBe(204);
-    const both = { rules: rules("*@example.com", "robin@example.com") };
+    const both = { documents: allowing("*@example.com", "robin@example.com") };
     const robin = { ...member, auth_time: now() };
     expect((await signIn(robin, '{"idToken":"good"}', both)).status).toBe(204);
   });
 
   it("without rules nobody gets in, and neither when they can't be read", async () => {
     const who = { ...member, auth_time: now() };
-    expect((await signIn(who, tokens(), { rules: rules() })).status).toBe(403);
-    const down = { rules: () => Promise.reject(new Error("down")) };
+    expect((await signIn(who, tokens(), { documents: allowing() })).status).toBe(403);
+    const documents = allowing("*@example.com");
+    documents.list = () => Promise.reject(new Error("down"));
+    const down = { documents };
     await expect(signIn(who, tokens(), down)).rejects.toThrow("down");
     await expect(askSignedIn("/shop/", { change: down })).rejects.toThrow("down");
   });
 
+  it("remembers whether a company manages the account, for the requests after it", async () => {
+    const documents = new MemoryDocuments({ "access/*@example.com": {} });
+    const see = () => askSignedIn("/shop/", { change: { documents } });
+    // A session from before this was remembered.
+    expect((await see()).status).toBe(401);
+    expect((await signIn({ ...member, auth_time: now() }, tokens(), { documents })).status).toBe(
+      204,
+    );
+    expect((await see()).status).toBe(200);
+    // They sign in again with an account that isn't managed anymore, by a rule of their own.
+    await documents.create("access", "robin@example.com", {});
+    await signIn({ ...member, auth_time: now() }, '{"idToken":"good"}', { documents });
+    await documents.remove("access", "robin@example.com");
+    expect((await see()).status).toBe(401);
+  });
+
   it("who is taken off the rules is out at once", async () => {
     expect((await askSignedIn("/shop/")).status).toBe(200);
-    const change = { rules: rules("kit@example.org") };
+    const change = { documents: allowing("kit@example.org") };
     expect((await askSignedIn("/shop/", { change })).status).toBe(401);
   });
 });
@@ -221,14 +239,11 @@ describe("with a session", () => {
     expect([one.status, one.headers.get("Location")]).toEqual([303, "/shop/"]);
     expect((await askSignedIn("/shop")).headers.get("Location")).toBe("/shop/");
     const several = await askSignedIn("/", {
-      change: { projects: async () => listed("shop", "web") },
+      change: { files: holding("shop", "web") },
     });
     const page = await several.text();
     expect(page).toContain('<a href="/web/">');
-    // A title is text, whatever is in it.
-    expect(page).toContain("&#60;web&#62;");
-    expect(page).not.toContain("<web>");
-    const none = await askSignedIn("/", { change: { projects: async () => listed() } });
+    const none = await askSignedIn("/", { change: { files: holding() } });
     expect(await none.text()).toContain("Nothing has been published yet");
   });
 
