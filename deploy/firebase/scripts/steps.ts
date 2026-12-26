@@ -1,13 +1,15 @@
-// Everything a Firebase project needs before the site can be deployed to it. Every step first looks
-// whether it is done, so running it again does only what is missing. It never deletes or replaces.
+// Everything a Firebase project needs before the site can be deployed to it. It never deletes or
+// replaces anything.
 import { readRule } from "@golden-flows/gateway/rules";
+import type { Ask } from "./ask.ts";
+import { follow, type Step, Stop } from "./follow.ts";
 import type { Site } from "./site.ts";
 
 export interface Tools {
   /** Runs `gcloud` or `firebase` and returns what it prints, or throws with what went wrong. */
   readonly run: (tool: "gcloud" | "firebase", ...args: string[]) => Promise<string>;
   /** Asks one of Google's own addresses, as whoever is signed in to gcloud. */
-  readonly ask: (method: "GET" | "PATCH", url: string, body?: object) => Promise<unknown>;
+  readonly ask: Ask;
   /** Turns on sign-in with Google, whose window shows the title and the address. */
   readonly turnOnGoogle: (wanted: Wanted) => Promise<void>;
   readonly readSite: () => Site | undefined;
@@ -25,14 +27,6 @@ export interface Wanted {
   readonly supportEmail: string;
   /** Who may sign in: `*@example.com`, `robin@example.org`. */
   readonly allow: readonly string[];
-}
-
-class WrongDatabase extends Error {}
-
-interface Step {
-  readonly title: string;
-  readonly isDone: () => Promise<boolean>;
-  readonly make: () => Promise<unknown>;
 }
 
 const services = ["firebase", "compute", "firestore", "identitytoolkit", "storage"].map(
@@ -147,7 +141,7 @@ export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Prom
           ...["--database=(default)", "--project", project, "--format=value(type)"],
         ).catch(() => undefined);
         if (type !== undefined && type.trim() !== "FIRESTORE_NATIVE") {
-          throw new WrongDatabase(
+          throw new Stop(
             `The database (default) of ${project} is ${type.trim()}, and rules need FIRESTORE_NATIVE. ` +
               "Use another project.",
           );
@@ -228,28 +222,5 @@ export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Prom
     }),
   ];
 
-  let missing = 0;
-  for (const { title: what, isDone, make } of steps) {
-    // A question about what isn't there yet can fail: then it is missing.
-    if (await isDone().catch(isMissing)) {
-      say(`✓ ${what}`);
-      continue;
-    }
-    missing++;
-    if (!change) {
-      say(`+ ${what}`);
-      continue;
-    }
-    say(`… ${what}`);
-    await make().catch((error: Error) => {
-      throw new Error(`${what}: ${error.message}\nWhat is done stays. Run this again to go on.`);
-    });
-  }
-  return missing;
-}
-
-/** A database of the wrong kind stops everything. Any other failure means that it isn't there. */
-function isMissing(error: Error): false {
-  if (error instanceof WrongDatabase) throw error;
-  return false;
+  return follow(steps, say, change);
 }

@@ -133,49 +133,50 @@ Its **document ID is the rule**, and it needs no fields. `set-up … --allow <ru
 
 ## Let a project publish
 
-Every project has a folder of its own in the bucket, and a card on the first page of the site. Don't call
-the folder `counter`, `analytics`, `ads` or the like: the folder is part of the address, and blockers of ads
-and trackers stop such addresses. GitHub proves who it is by itself, so there is no
-key to keep. Two accounts, so that what judges a pull request can't touch the main line:
+Every project has a folder of its own in the bucket, and a card on the first page of the site. Connect its
+repository to it, with [gh](https://cli.github.com) signed in as someone who may change its settings:
 
 ```bash
-gcloud iam workload-identity-pools create github --location global
-gcloud iam workload-identity-pools providers create-oidc github --location global \
-  --workload-identity-pool github --issuer-uri https://token.actions.githubusercontent.com \
-  --attribute-mapping "google.subject=assertion.sub,attribute.workflow=assertion.workflow_ref" \
-  --attribute-condition "assertion.repository_id == '<id of the repository>' && assertion.workflow_ref.endsWith('@refs/heads/main')"
-gcloud iam service-accounts create flows-publish
-gcloud iam service-accounts create flows-preview
+pnpm --filter @golden-flows/deploy-firebase connect my-company/corner-shop          # says what is missing
+pnpm --filter @golden-flows/deploy-firebase connect my-company/corner-shop --yes    # does it
 ```
 
-**The condition matters.** With it, only workflows as they are on the main branch get in. Without it, a
-pull request could change a workflow and publish what it likes. `gh api repos/<owner>/<repo> --jq .id`
-gives the id.
+The folder gets the name of the repository. Choose another with `--folder`, of at most 22 characters. Don't
+call it `counter`, `analytics`, `ads` or the like: it is a part of the address, and blockers of ads and
+trackers stop such addresses.
 
-| Account         | Who may use it: `roles/iam.workloadIdentityUser`, by `attribute.workflow` | What it may do in the bucket                                                                                                                 |
-| --------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `flows-publish` | `flows-main.yml`, `flows-release.yml`, `flows-stable.yml`                 | `roles/storage.objectUser`                                                                                                                   |
-| `flows-preview` | `flows-judge.yml`                                                         | `roles/storage.objectViewer`, and `objectUser` except for `builds/`, `refs/main.json`, `refs/releases/` and `index/main.json` of the project |
-
-Then, in the project's repository:
+Then, in the repository of the project:
 
 1. `golden-flows init --tool ccosnean/golden-flows` writes the workflows. Commit them.
-2. Set these variables. None of them is a secret:
+2. Put the address of the project in its `golden-flows.json`:
+   `"site": "https://my-flows.web.app/corner-shop/"`. Reports link to it, and every publish checks that it
+   asks for a login.
+3. Start `flows-main` once by hand. It records the first version, which pull requests are compared with.
 
-   | Variable                  | For example                                                                        |
-   | ------------------------- | ---------------------------------------------------------------------------------- |
-   | `FLOWS_STORE`             | `gs://my-flows/corner-shop`                                                        |
-   | `FLOWS_IDENTITY_PROVIDER` | `projects/<number>/locations/global/workloadIdentityPools/github/providers/github` |
-   | `FLOWS_PUBLISH_ACCOUNT`   | `flows-publish@my-firebase-project.iam.gserviceaccount.com`                        |
-   | `FLOWS_PREVIEW_ACCOUNT`   | `flows-preview@my-firebase-project.iam.gserviceaccount.com`                        |
+### What a project may do
 
-3. Put the project's address in its `golden-flows.json`: `"site": "https://my-flows.web.app/corner-shop/"`.
-   Reports link to it, and every publish checks that it asks for a login.
-4. Start `flows-main` once by hand. It records the first version, which pull requests are compared with.
+GitHub proves who it is by itself, so there is no key to keep, and none of the variables that `connect` sets
+is a secret. Each project gets two accounts, so that what judges a pull request can't touch the main line:
+
+| Account            | Which workflows may use it                                | What it may do in the folder of the project                                                    |
+| ------------------ | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `publish-<folder>` | `flows-main.yml`, `flows-release.yml`, `flows-stable.yml` | Read and write                                                                                 |
+| `preview-<folder>` | `flows-judge.yml`                                         | Read, and write except for `builds/`, `refs/main.json`, `refs/releases/` and `index/main.json` |
+
+- **Nothing in the folders of others**, not even reading. The permissions are on the folder, never on the
+  bucket. People are another matter: whoever may sign in sees every project.
+- **Only workflows as they are on the main branch.** A pull request could change a workflow, and publish what
+  it likes.
+- **Only that repository**, by its number. Its name could belong to someone else one day.
+
+**Did you connect a repository by hand, as this guide said before?** Then its accounts, `flows-publish` and
+`flows-preview`, may write in every folder. Run `connect` for it, then delete those two accounts and the
+provider `github`.
 
 ## What is where
 
 - `scripts/steps.ts`: every step of `set-up`, and how it knows that one is done.
+- `scripts/connection.ts`: the same for `connect`.
 - `scripts/site.ts`: makes `out/` from `site.json`, with the function built in `apps/gateway`.
 - `apps/gateway/src/app.ts`: every rule about who gets what. It knows nothing of Firebase.
 - `apps/gateway/src/rules.ts`: what a rule is.

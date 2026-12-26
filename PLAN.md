@@ -382,7 +382,7 @@ This serves goals 1 and 2. It is the biggest addition to today's tool.
 - Google sign-in, then a rule: a whole company (`*@example.com`) or one person. Owners change the rules in the Firebase console ([decision 14](docs/decisions/0014-who-may-sign-in.md)). The session cookie is HttpOnly, Secure and SameSite, 12 hours, and you land on the address you asked for (today).
 - Pictures and data go through the same check as pages, and only private caching is used (today).
 - Every publish checks that the address refuses visitors without a login, and fails if it doesn't (today).
-- **Publishing rights:** main and previews use separate credentials. Only the judge and the main workflow hold them, through GitHub OIDC limited to the main branch, so no stored key is needed.
+- **Publishing rights:** main and previews use separate credentials. Only the judge and the main workflow hold them, through GitHub OIDC limited to the main branch, so no stored key is needed. Each project has its own two accounts, which can only reach its own folder.
 - The judge treats the recording as untrusted: it never runs code from it, accepts only PNG, WebP and JSON that match the format, and limits sizes and counts.
 - Pull request number and commit come from GitHub, never from the recording. Forks are not supported.
 - Strict content security policy, no third-party scripts, path-climbing refused, all text escaped, only http(s) links followed.

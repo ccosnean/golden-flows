@@ -1,11 +1,12 @@
 // Usage: node scripts/set_up.ts <project> --support-email <you@…> [--allow <rule>]… [--yes]
-import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArgs, promisify } from "node:util";
+import { parseArgs } from "node:util";
+import { asker } from "./ask.ts";
 import { readSite } from "./site.ts";
+import { start } from "./start.ts";
 import { setUp, type Tools } from "./steps.ts";
 
 const usage = `Usage: pnpm --filter @golden-flows/deploy-firebase set-up <project> --support-email <address>
@@ -22,51 +23,14 @@ const manifest = createRequire(import.meta.url).resolve("firebase-tools/package.
 const { bin } = JSON.parse(readFileSync(manifest, "utf8")) as { bin: { firebase: string } };
 const firebase = join(dirname(manifest), bin.firebase);
 
-/** Runs a program, and says what it said when it fails. */
-async function start(program: string, args: string[], cwd = root): Promise<string> {
-  try {
-    const options = { cwd, maxBuffer: 64 * 1024 * 1024 };
-    return (await promisify(execFile)(program, args, options)).stdout;
-  } catch (error) {
-    const {
-      code,
-      stderr = "",
-      stdout = "",
-    } = error as {
-      code?: unknown;
-      stderr?: string;
-      stdout?: string;
-    };
-    if (code === "ENOENT") {
-      throw new Error("gcloud isn't installed: https://cloud.google.com/sdk/docs/install");
-    }
-    throw new Error((stderr.trim() || stdout.trim() || (error as Error).message).slice(-2000));
-  }
-}
-
 const run: Tools["run"] = (tool, ...args) =>
   tool === "gcloud"
-    ? start("gcloud", [...args, "--quiet"])
-    : start(process.execPath, [firebase, ...args, "--non-interactive"]);
+    ? start("gcloud", [...args, "--quiet"], root)
+    : start(process.execPath, [firebase, ...args, "--non-interactive"], root);
 
 const tools = (project: string): Tools => ({
   run,
-  ask: async (method, url, body) => {
-    const token = (await run("gcloud", "auth", "print-access-token")).trim();
-    const response = await fetch(url, {
-      method,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        "X-Goog-User-Project": project,
-      },
-      ...(body !== undefined && { body: JSON.stringify(body) }),
-      signal: AbortSignal.timeout(30_000),
-    });
-    if (!response.ok)
-      throw new Error(`${response.status} ${(await response.text()).slice(0, 500)}`);
-    return response.json();
-  },
+  ask: asker(project),
   turnOnGoogle: async ({ project: id, title, supportEmail }) => {
     const folder = join(root, "out/sign-in");
     mkdirSync(folder, { recursive: true });

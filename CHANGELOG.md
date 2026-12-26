@@ -4,6 +4,11 @@ One version covers the whole repo. The format is numbered separately, in every d
 
 ## Next
 
+- Pull requests on GitHub show where they are: a check `flows` while one is recorded and compared, and a note
+  after the merge until the site has it. Run `golden-flows init --tool … --force` to get the new workflows.
+- A recording that is run again after the merge doesn't open the pull request again on the site.
+- The shared site: `connect` lets a repository publish to its own folder of the bucket, and to nothing else.
+  Before, the guide gave every project the right to write in all of them.
 - A site with several projects opens with a card for each: some of its screens, how many flows and open
   pull requests it has, and when it last changed. Inside a project, `o` goes to another one.
 - Viewer: when something in the browser stops its code, the page says so. It used to stay empty.
