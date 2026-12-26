@@ -29,6 +29,7 @@ interface Step {
 }
 interface Workflow {
   readonly permissions: object;
+  readonly env?: Record<string, string>;
   readonly on: Record<string, unknown>;
   readonly jobs: Record<string, { readonly steps?: Step[]; readonly permissions?: object }>;
 }
@@ -175,7 +176,8 @@ describe("the steps of a workflow", () => {
 
   function runJob(name: string, job: string, env: Record<string, string>): string {
     let output = "";
-    const { steps = [] } = workflow(name).jobs[job] ?? {};
+    const { jobs, env: shared = {} } = workflow(name);
+    const { steps = [] } = jobs[job] ?? {};
     for (const step of steps) {
       if (step.run === undefined || step.name?.startsWith("Get the commits")) continue;
       const { status, stdout, stderr } = spawnSync(
@@ -191,6 +193,10 @@ describe("the steps of a workflow", () => {
             GH_REPO: "someone/shop",
             RUNNER_TEMP: temp,
             GITHUB_STEP_SUMMARY: join(temp, "summary.md"),
+            GITHUB_OUTPUT: join(temp, "output"),
+            ...shared,
+            RUN_URL: "https://example.com/run",
+            JUDGE_URL: "https://example.com/judge",
             GOLDEN_FLOWS_STORE: join(here.project.root, ".golden-flows-store"),
             ...env,
           },
@@ -221,6 +227,7 @@ describe("the steps of a workflow", () => {
     COMMIT: commit,
     RUN_URL: "https://example.com/run",
     COMPLETE: "--complete",
+    JUDGED: "success",
     ...more,
   });
 
@@ -258,6 +265,8 @@ describe("the steps of a workflow", () => {
     expect(saved().body).toContain("nothing could be recorded");
     expect(saved().body).toContain("https://example.com/run");
 
+    expect(saved().checks.at(-1)).toMatch(/^failure: Nothing could be recorded, .*\/run$/);
+
     // The welcome flow failed, so the recording doesn't have it.
     download([signIn("blue")]);
     runJob("flows-judge", "judge", judging(commit, { COMPLETE: "" }));
@@ -266,6 +275,54 @@ describe("the steps of a workflow", () => {
     save({ ...saved(), head: "something newer", body: "Untouched" });
     expect(runJob("flows-judge", "judge", judging(commit))).toContain("Something newer was pushed");
     expect(saved().body).toBe("Untouched");
+    save({ ...saved(), head: commit, state: "closed" });
+    expect(runJob("flows-judge", "judge", judging(commit))).toContain("isn't open anymore");
+    expect(saved().body).toBe("Untouched");
+  });
+
+  it("show in a check what is going on", () => {
+    const commit = start();
+    runJob("flows-judge", "started", { COMMIT: commit });
+    download([signIn("green"), welcome]);
+    runJob("flows-judge", "judge", judging(commit, { SAID: "1 flow changed" }));
+    runJob("flows-judge", "describe", { NUMBER: "7", COMMIT: commit });
+    expect(saved().checks).toEqual([
+      "pending: Recording the flows, https://example.com/run",
+      "pending: Comparing with the main branch, https://example.com/judge",
+      "success: 1 flow changed, https://example.com/judge",
+      "success: 1 flow changed, https://example.com/judge",
+    ]);
+    expect(readFileSync(join(temp, "output"), "utf8")).toContain("said=1 flow changed\n");
+  });
+
+  it("say in a merged pull request where it is, in one note", () => {
+    start();
+    const report = "<!-- golden-flows:start -->\n\nReport\n\n<!-- golden-flows:end -->";
+    save({ ...saved(), body: `Why, "$HOME" \\1.\n\n${report}`, merged: 7 });
+    const sha = { GITHUB_SHA: "abcdef1234" };
+    runJob("flows-main", "merged", sha);
+    expect(readFileSync(join(temp, "output"), "utf8")).toContain("pull=7\n");
+    expect(saved().body).toMatch(/^Why, "\$HOME" \\1\.\n\n<!-- [\s\S]*⏳ \*\*Merged[\s\S]*Report/);
+    const ended = (more: object): string => {
+      const good = { RECORDED: "success", PUBLISHED: "yes", AS_SHOWN: "success", SITE: "" };
+      runJob("flows-main", "tell", { NUMBER: "7", ...sha, ...good, ...more });
+      const { body } = saved();
+      expect(body.match(/golden-flows:merged -->/g)).toHaveLength(1);
+      expect(body.endsWith(report)).toBe(true);
+      return body;
+    };
+    expect(ended({ SITE: "https://example.com/shop/" })).toContain(
+      "✅ **On the main line** as of `abcdef1`. [Look at it](https://example.com/shop/)",
+    );
+    expect(ended({ AS_SHOWN: "failure" })).toContain("what no pull request had shown");
+    expect(ended({ RECORDED: "failure" })).toContain("some flows failed");
+    expect(ended({ PUBLISHED: "", AS_SHOWN: "failure" })).toContain("the site doesn't show it");
+    // A description can be empty, and a push can come without a pull request.
+    save({ ...saved(), body: "", merged: undefined });
+    expect(runJob("flows-main", "merged", sha)).toContain("No pull request was merged");
+    save({ ...saved(), merged: 7 });
+    runJob("flows-main", "merged", sha);
+    expect(saved().body).toContain("⏳ **Merged");
   });
 
   it("raise an alarm when main becomes what nobody showed", () => {

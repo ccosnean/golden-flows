@@ -11,7 +11,48 @@ on:
 permissions:
   contents: read
 
+env:
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+  # Puts a note above the report in a description, in the place of the one before.
+  WITH_NOTE: |
+    "<!-- golden-flows:start -->" as $report
+    | "<!-- golden-flows:merged -->\n\($note)\n<!-- golden-flows:merged-end -->\n\n" as $new
+    | sub("<!-- golden-flows:merged -->[\\s\\S]*?<!-- golden-flows:merged-end -->\n*"; "")
+    | split($report)
+    | if length > 1 then .[0] + $new + $report + (.[1:] | join($report))
+      else (.[0] // "" | sub("\\s+$"; "")) + "\n\n" + $new end
+
 jobs:
+  # What was merged isn't on the site at once, and the pull request is where people look.
+  merged:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    outputs:
+      pull: ${{ steps.say.outputs.pull }}
+    steps:
+      - id: say
+        name: Say in the pull request that it is on its way
+        run: |
+          number="$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" \
+            --jq 'map(select(.merged_at != null and .merge_commit_sha == env.GITHUB_SHA)) | .[0].number // ""')"
+          if [ -z "$number" ]; then
+            echo "No pull request was merged with this."
+            exit 0
+          fi
+          echo "pull=$number" >> "$GITHUB_OUTPUT"
+          note="⏳ **Merged.** The main line is being recorded, so the site doesn't show it yet. [Follow it]($RUN_URL)"
+          pull="repos/$GH_REPO/pulls/$number"
+          body="$(gh api "$pull" --jq '.body // ""')"
+          printf '%s' "$body" | jq -Rrsj --arg note "$note" "$WITH_NOTE" > "$RUNNER_TEMP/after.md"
+          gh api --method PATCH "$pull" --field "body=@$RUNNER_TEMP/after.md" --silent
+
   record:
     uses: ./.github/workflows/flows-recording.yml
     with:
@@ -28,6 +69,9 @@ jobs:
     env:
       GOLDEN_FLOWS_STORE: ${{ vars.FLOWS_STORE }}
       COMPLETE: ${{ needs.record.result == 'success' && '--complete' || '' }}
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
+      site: ${{ steps.publish.outputs.site }}
     defaults:
       run:
         shell: bash
@@ -47,11 +91,50 @@ jobs:
           workload_identity_provider: ${{ vars.FLOWS_IDENTITY_PROVIDER }}
           service_account: ${{ vars.FLOWS_PUBLISH_ACCOUNT }}
           token_format: access_token
-      - name: Publish
+      - id: publish
+        name: Publish
         env:
           GOLDEN_FLOWS_TOKEN: ${{ steps.account.outputs.access_token }}
-        run: golden-flows build "$RUNNER_TEMP/recording" --commit "$GITHUB_SHA" ${COMPLETE:+"$COMPLETE"}
+        run: |
+          golden-flows build "$RUNNER_TEMP/recording" --commit "$GITHUB_SHA" ${COMPLETE:+"$COMPLETE"}
+          echo "published=yes" >> "$GITHUB_OUTPUT"
+          echo "site=$(jq -r '.site // empty' golden-flows.json)" >> "$GITHUB_OUTPUT"
       - name: Did it become what the pull requests showed?
         env:
           GOLDEN_FLOWS_TOKEN: ${{ steps.account.outputs.access_token }}
         run: golden-flows merged "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  tell:
+    needs: [merged, record, publish]
+    if: always() && needs.merged.outputs.pull
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUMBER: ${{ needs.merged.outputs.pull }}
+      RECORDED: ${{ needs.record.result }}
+      PUBLISHED: ${{ needs.publish.outputs.published }}
+      AS_SHOWN: ${{ needs.publish.result }}
+      SITE: ${{ needs.publish.outputs.site }}
+    steps:
+      - name: Say in the pull request how it ended
+        run: |
+          at="as of \`${GITHUB_SHA:0:7}\`"
+          look="${SITE:+ [Look at it]($SITE)}"
+          if [ "$PUBLISHED" != yes ]; then
+            note="❌ **Merged, but the site doesn't show it:** it could not be recorded or published. [See why]($RUN_URL)"
+          elif [ "$RECORDED" != success ]; then
+            note="⚠️ **On the main line** $at, but some flows failed, so nobody knows how they look now. [Which ones]($RUN_URL)$look"
+          elif [ "$AS_SHOWN" != success ]; then
+            note="⚠️ **On the main line** $at, but some flows became what no pull request had shown. [Which ones]($RUN_URL)$look"
+          else
+            note="✅ **On the main line** $at.$look"
+          fi
+          pull="repos/$GH_REPO/pulls/$NUMBER"
+          body="$(gh api "$pull" --jq '.body // ""')"
+          printf '%s' "$body" | jq -Rrsj --arg note "$note" "$WITH_NOTE" > "$RUNNER_TEMP/after.md"
+          gh api --method PATCH "$pull" --field "body=@$RUNNER_TEMP/after.md" --silent
