@@ -1,6 +1,8 @@
 import { gunzipSync } from "node:zlib";
+import type { Projects } from "@golden-flows/core";
 import { describe, expect, it } from "vitest";
 import { createGateway, type Gateway, type Identity, SESSION_COOKIE } from "../src/app.ts";
+import { readRule } from "../src/rules.ts";
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
 const picture = `objects/${"a".repeat(64)}.png`;
@@ -8,8 +10,16 @@ const now = () => Math.floor(Date.now() / 1000);
 const member: Identity = {
   email: "Robin@Example.com",
   email_verified: true,
-  firebase: { sign_in_provider: "google.com" },
+  firebase: { sign_in_provider: "google.com", identities: { "google.com": ["7"] } },
 };
+/** The rules with these texts. */
+const rules =
+  (...texts: string[]) =>
+  async () =>
+    texts.flatMap((text) => {
+      const rule = readRule(text);
+      return rule === undefined ? [] : [rule];
+    });
 
 const bucket: Record<string, string> = {
   "shop/index/main.json": JSON.stringify({ flows: "x".repeat(4000) }),
@@ -22,7 +32,13 @@ const login: Record<string, string> = {
   "page.html": "<title>sign in</title>",
   "login.js": "sign()",
   "login.css": "p{}",
+  "home.css": "ul{}",
 };
+
+const listed = (...ids: string[]): Projects => ({
+  schema: 2,
+  projects: ids.map((id) => ({ id, title: `<${id}>`, flows: 2, pulls: 1, cover: [] })),
+});
 
 const from = (files: Record<string, string>) => async (path: string) =>
   Object.hasOwn(files, path) ? bytes(files[path] ?? "") : undefined;
@@ -48,9 +64,12 @@ function ask(path: string, { who, method = "GET", cookie, body, headers, change 
       verifySessionCookie: known,
       createSessionCookie: async (_, { expiresIn }) => `session-${expiresIn}`,
     },
-    domains: ["example.com"],
+    // A token is what it says here, except one that isn't JSON.
+    google: async (token) => JSON.parse(token),
+    rules: rules("*@example.com", "kit@example.org"),
     read: from(bucket),
-    projects: async () => ["shop"],
+    title: "Our flows",
+    projects: async () => listed("shop"),
     viewer: from(viewer),
     login: from(login),
     loginPolicy: "default-src 'none'",
@@ -108,8 +127,14 @@ describe("without a session", () => {
 });
 
 describe("signing in", () => {
-  const signIn = (who: Identity | undefined, body = '{"idToken":"good"}') =>
-    ask("/_auth/session", { ...(who && { who }), method: "POST", body });
+  const managed = { sub: "7", email: "robin@example.com", hd: "example.com" };
+  const tokens = (google: object | string = managed): string =>
+    JSON.stringify({
+      idToken: "good",
+      googleToken: typeof google === "string" ? google : JSON.stringify(google),
+    });
+  const signIn = (who: Identity | undefined, body = tokens(), change: Partial<Gateway> = {}) =>
+    ask("/_auth/session", { ...(who && { who }), method: "POST", body, change });
 
   it("gives a session of 12 hours that no script can read", async () => {
     const response = await signIn({ ...member, auth_time: now() });
@@ -143,8 +168,39 @@ describe("signing in", () => {
     expect(out.headers.get("Set-Cookie")).toContain("__session=; Max-Age=0");
   });
 
-  it("can't be set up without a domain", async () => {
-    expect(() => ask("/", { change: { domains: [" "] } })).toThrow("name the domains");
+  it.each<[string, string]>([
+    ["no Workspace manages", tokens({ sub: "7", email: "robin@example.com" })],
+    ["another person's token vouches for", tokens({ ...managed, sub: "8" })],
+    ["a token of another address vouches for", tokens({ ...managed, email: "kit@example.com" })],
+    ["a token that isn't valid vouches for", tokens("forged")],
+    ["nothing vouches for", '{"idToken":"good"}'],
+  ])("a rule with a * doesn't let in an account that %s", async (_, body) => {
+    const response = await signIn({ ...member, auth_time: now() }, body);
+    expect(response.status).toBe(403);
+    expect(await response.text()).toContain("a rule with its whole address");
+    expect(response.headers.get("Set-Cookie")).toBeNull();
+  });
+
+  it("a rule with a whole address lets in any Google account that has it", async () => {
+    const kit = { ...member, auth_time: now(), email: "kit@example.org" };
+    expect((await signIn(kit, '{"idToken":"good"}')).status).toBe(204);
+    const both = { rules: rules("*@example.com", "robin@example.com") };
+    const robin = { ...member, auth_time: now() };
+    expect((await signIn(robin, '{"idToken":"good"}', both)).status).toBe(204);
+  });
+
+  it("without rules nobody gets in, and neither when they can't be read", async () => {
+    const who = { ...member, auth_time: now() };
+    expect((await signIn(who, tokens(), { rules: rules() })).status).toBe(403);
+    const down = { rules: () => Promise.reject(new Error("down")) };
+    await expect(signIn(who, tokens(), down)).rejects.toThrow("down");
+    await expect(askSignedIn("/shop/", { change: down })).rejects.toThrow("down");
+  });
+
+  it("who is taken off the rules is out at once", async () => {
+    expect((await askSignedIn("/shop/")).status).toBe(200);
+    const change = { rules: rules("kit@example.org") };
+    expect((await askSignedIn("/shop/", { change })).status).toBe(401);
   });
 });
 
@@ -164,10 +220,22 @@ describe("with a session", () => {
     const one = await askSignedIn("/");
     expect([one.status, one.headers.get("Location")]).toEqual([303, "/shop/"]);
     expect((await askSignedIn("/shop")).headers.get("Location")).toBe("/shop/");
-    const several = await askSignedIn("/", { change: { projects: async () => ["shop", "web"] } });
-    expect(await several.text()).toContain('<a href="/web/">web</a>');
-    const none = await askSignedIn("/", { change: { projects: async () => [] } });
+    const several = await askSignedIn("/", {
+      change: { projects: async () => listed("shop", "web") },
+    });
+    const page = await several.text();
+    expect(page).toContain('<a href="/web/">');
+    // A title is text, whatever is in it.
+    expect(page).toContain("&#60;web&#62;");
+    expect(page).not.toContain("<web>");
+    const none = await askSignedIn("/", { change: { projects: async () => listed() } });
     expect(await none.text()).toContain("Nothing has been published yet");
+  });
+
+  it("tells every project which others there are, and nobody else", async () => {
+    const path = "/shop/data/index/projects.json";
+    expect(await (await askSignedIn(path)).json()).toEqual(listed("shop"));
+    expect((await ask(path)).status).toBe(401);
   });
 
   it.each([

@@ -214,6 +214,17 @@
   }
 }
 
+/* Something that should be gone before anyone sees it. */
+@utility late {
+  animation: late 0s 5s both;
+}
+
+@keyframes late {
+  from {
+    visibility: hidden;
+  }
+}
+
 /* Cards far from the screen cost nothing until they come close. */
 @utility skippable {
   content-visibility: auto;

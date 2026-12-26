@@ -7,6 +7,5 @@ export const site: Site = {
   site: "demo-golden-flows",
   region: "europe-west1",
   bucket: "demo-golden-flows.appspot.com",
-  domains: ["example.com"],
   web: { apiKey: "not-a-key", authDomain: "demo-golden-flows.firebaseapp.com" },
 };

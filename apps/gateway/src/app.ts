@@ -1,7 +1,17 @@
 import { createHash } from "node:crypto";
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
-import { contentType, isForever, isReadable, viewerHeaders } from "@golden-flows/core";
+import {
+  contentType,
+  isForever,
+  isReadable,
+  type Projects,
+  paths,
+  viewerHeaders,
+} from "@golden-flows/core";
+import { homePage } from "./home.ts";
+import { isProject } from "./projects.ts";
+import type { Rule } from "./rules.ts";
 
 // Every rule about who gets a file, and which. It knows nothing of Firebase: `firebase.ts` connects
 // the two, and another host needs only another one of those.
@@ -20,7 +30,18 @@ export interface Identity {
   readonly email_verified?: boolean | undefined;
   /** When they signed in, in seconds. */
   readonly auth_time?: number;
-  readonly firebase?: { readonly sign_in_provider?: string };
+  readonly firebase?: {
+    readonly sign_in_provider?: string;
+    /** The accounts behind it, by who keeps them: `google.com`. */
+    readonly identities?: Readonly<Record<string, unknown>>;
+  };
+}
+
+/** What Google's own token says. `hd` is there when a Google Workspace manages the account. */
+export interface GoogleAccount {
+  readonly sub?: unknown;
+  readonly email?: unknown;
+  readonly hd?: unknown;
 }
 
 export interface Auth {
@@ -31,12 +52,16 @@ export interface Auth {
 
 export interface Gateway {
   readonly auth: Auth;
-  /** Everyone with a verified address at one of these gets in: `example.com`. */
-  readonly domains: readonly string[];
+  /** Checks a token that Google itself made, and says what is in it. */
+  readonly google: (token: string) => Promise<GoogleAccount>;
+  /** Who gets in, as it is now. When it fails, nobody does. */
+  readonly rules: () => Promise<readonly Rule[]>;
   /** A file of the bucket, or undefined when there is none. */
   readonly read: (path: string) => Promise<Uint8Array | undefined>;
+  /** What the site is called. */
+  readonly title: string;
   /** The projects in the bucket. */
-  readonly projects: () => Promise<readonly string[]>;
+  readonly projects: () => Promise<Projects>;
   /** A file of the viewer. */
   readonly viewer: (path: string) => Promise<Uint8Array | undefined>;
   /** What anybody may load, to sign in: `page.html`, and what that needs. */
@@ -45,26 +70,46 @@ export interface Gateway {
   readonly loginPolicy: string;
 }
 
-const project = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-
 export function createGateway(gateway: Gateway): (request: Request) => Promise<Response> {
-  const domains = new Set(gateway.domains.map((domain) => domain.trim().toLowerCase()));
-  domains.delete("");
-  if (domains.size === 0) {
-    throw new Error("Nobody could sign in: name the domains whose accounts may see the flows.");
+  /** The rules that let someone in. */
+  async function rulesFor({ email, email_verified }: Identity): Promise<readonly Rule[]> {
+    if (email === undefined || email_verified !== true) return [];
+    return (await gateway.rules()).filter((rule) => rule.matches(email));
   }
 
-  const isAllowed = ({ email = "", email_verified }: Identity): boolean =>
-    email_verified === true && domains.has(email.slice(email.lastIndexOf("@") + 1).toLowerCase());
+  /**
+   * Whether the company that has the address also manages the account. Anyone can make a Google account
+   * with an address from elsewhere, and it stays verified when they have lost that address.
+   */
+  async function isManaged(who: Identity, token: unknown): Promise<boolean> {
+    if (typeof token !== "string") return false;
+    const google = await gateway.google(token).catch(() => undefined);
+    const accounts = who.firebase?.identities?.["google.com"];
+    return (
+      typeof google?.hd === "string" &&
+      google.hd !== "" &&
+      String(google.email).toLowerCase() === who.email?.toLowerCase() &&
+      Array.isArray(accounts) &&
+      accounts.includes(google.sub)
+    );
+  }
 
   async function signIn(request: Request): Promise<Response> {
-    const body = (await request.json().catch(() => undefined)) as { idToken?: unknown } | undefined;
+    const body = (await request.json().catch(() => undefined)) as
+      | { idToken?: unknown; googleToken?: unknown }
+      | undefined;
     const token = body?.idToken;
     if (typeof token !== "string" || token === "") return problem(400, "There is no token.");
     const who = await gateway.auth.verifyIdToken(token).catch(() => undefined);
     if (who === undefined) return problem(401, "The sign-in isn't valid. Try again.");
-    if (who.firebase?.sign_in_provider !== "google.com" || !isAllowed(who)) {
-      return problem(403, "This account may not see the flows.");
+    const rules = who.firebase?.sign_in_provider === "google.com" ? await rulesFor(who) : [];
+    if (rules.length === 0) return problem(403, "This account may not see the flows.");
+    if (rules.every((rule) => rule.isWide) && !(await isManaged(who, body?.googleToken))) {
+      return problem(
+        403,
+        "No Google Workspace manages this account, so it needs a rule with its whole address. " +
+          "Ask whoever runs this site.",
+      );
     }
     if (Date.now() - (who.auth_time ?? 0) * 1000 > FRESH_MS) {
       return problem(401, "The sign-in is too old. Try again.");
@@ -77,7 +122,8 @@ export function createGateway(gateway: Gateway): (request: Request) => Promise<R
     const cookie = cookieOf(request.headers.get("Cookie") ?? "");
     if (cookie === undefined) return false;
     const who = await gateway.auth.verifySessionCookie(cookie).catch(() => undefined);
-    return who !== undefined && isAllowed(who);
+    // Asked every time: who is taken off the rules is out, whatever their session says.
+    return who !== undefined && (await rulesFor(who)).length > 0;
   }
 
   /** What someone sees who isn't signed in, at any address. It comes back there afterwards. */
@@ -88,6 +134,19 @@ export function createGateway(gateway: Gateway): (request: Request) => Promise<R
     return answer(401, await gateway.login("page.html"), {
       "Content-Type": contentType("page.html"),
       "Content-Security-Policy": gateway.loginPolicy,
+    });
+  }
+
+  /** The first page: the project, or all of them when there are several. */
+  async function front(): Promise<Response> {
+    const { projects } = await gateway.projects();
+    const [only] = projects;
+    if (only !== undefined && projects.length === 1) {
+      return answer(303, null, { Location: `/${only.id}/` });
+    }
+    return answer(200, homePage(gateway.title, projects), {
+      ...viewerHeaders,
+      "Content-Type": contentType("page.html"),
     });
   }
 
@@ -104,44 +163,30 @@ export function createGateway(gateway: Gateway): (request: Request) => Promise<R
     if (path === "_auth/logout") {
       return answer(303, null, { Location: "/", "Set-Cookie": sessionCookie("", 0) });
     }
-    if (path === "_auth/login.js" || path === "_auth/login.css") {
+    if (/^_auth\/(login\.js|login\.css|home\.css)$/.test(path)) {
       const file = path.slice("_auth/".length);
       return found(request, file, await gateway.login(file));
     }
     if (!(await isSignedIn(request))) return askToSignIn(request);
-    if (path === "") return front(await gateway.projects());
+    if (path === "") return front();
 
     const [id = "", ...rest] = path.split("/");
-    if (!project.test(id)) return problem(404, "Not found.");
+    if (!isProject(id)) return problem(404, "Not found.");
     // Everything the viewer asks for is next to its page, so its address ends with a slash.
     if (rest.length === 0) return answer(308, null, { Location: `/${id}/` });
     const inside = rest.join("/");
     if (inside.startsWith("data/")) {
       const wanted = inside.slice("data/".length);
+      if (wanted === paths.projectList) {
+        const list = JSON.stringify(await gateway.projects());
+        return found(request, wanted, new TextEncoder().encode(list));
+      }
       const content = isReadable(wanted) ? await gateway.read(`${id}/${wanted}`) : undefined;
       return found(request, wanted, content);
     }
     const file = inside === "" ? "index.html" : inside;
     return found(request, file, await gateway.viewer(file));
   };
-}
-
-/** The first page: the project, or a list when there are several. */
-function front(projects: readonly string[]): Response {
-  const [only] = projects;
-  if (only !== undefined && projects.length === 1) {
-    return answer(303, null, { Location: `/${only}/` });
-  }
-  const list =
-    only === undefined
-      ? "<p>Nothing has been published yet.</p>"
-      : `<ul>${projects.map((id) => `<li><a href="/${id}/">${id}</a></li>`).join("")}</ul>`;
-  const page =
-    '<!doctype html><html lang="en"><meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-    '<title>Golden Flows</title><link rel="stylesheet" href="/_auth/login.css">' +
-    `<main><h1>Golden Flows</h1>${list}</main></html>`;
-  return answer(200, page, { ...viewerHeaders, "Content-Type": contentType("page.html") });
 }
 
 async function found(

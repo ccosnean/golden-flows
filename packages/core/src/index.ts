@@ -30,6 +30,7 @@ export type {
 } from "./generated/flow.ts";
 export type { Entry, History } from "./generated/history.ts";
 export type { Flow as FlowSummary, Index, Summary, Version } from "./generated/index.ts";
+export type { Listed, Projects } from "./generated/projects.ts";
 export type { Pull, Pulls } from "./generated/pulls.ts";
 export type { Ref } from "./generated/ref.ts";
 export type { Report } from "./generated/report.ts";
@@ -65,6 +66,7 @@ export {
   readFlow,
   readHistory,
   readIndex,
+  readProjects,
   readPulls,
   readRef,
   readReport,

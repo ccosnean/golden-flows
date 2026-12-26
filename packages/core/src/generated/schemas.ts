@@ -1643,6 +1643,80 @@ export const indexSchema: Schema = {
   }
 };
 
+export const projectsSchema: Schema = {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "projects.schema.json",
+  "title": "Projects",
+  "description": "The projects that share a site. The server of the site computes it from their indexes; it isn't in a store.",
+  "type": "object",
+  "required": [
+    "schema",
+    "projects"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "description": "Version of the format. A reader refuses a version it does not know.",
+      "const": 2
+    },
+    "projects": {
+      "description": "By title.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/listed"
+      }
+    }
+  },
+  "$defs": {
+    "listed": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "flows",
+        "pulls",
+        "cover"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Its folder in the bucket, and its address on the site.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "title": {
+          "description": "What people call it. The id when nothing is on its main line yet.",
+          "type": "string",
+          "minLength": 1
+        },
+        "flows": {
+          "description": "How many flows its main line has.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "pulls": {
+          "description": "How many open pull requests someone can look at.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "updated": {
+          "description": "When its main line last changed, ISO 8601. Missing when nothing is on it yet.",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "cover": {
+          "description": "Pictures of a few of its flows: a SHA-256 and an extension.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}\\.(png|webp)$"
+          }
+        }
+      }
+    }
+  }
+};
+
 export const pullsSchema: Schema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "pulls.schema.json",

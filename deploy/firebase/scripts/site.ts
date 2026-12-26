@@ -15,8 +15,6 @@ export interface Site {
   /** Where the function runs. Close to the bucket. */
   readonly region: string;
   readonly bucket: string;
-  /** Accounts with an address at one of these may see everything. */
-  readonly domains: readonly string[];
   readonly web: LoginSettings["web"];
 }
 
@@ -39,15 +37,13 @@ export function readSite(file: string): Site {
     const value = site[name as keyof typeof patterns];
     return typeof value === "string" && pattern.test(value) ? [] : [name];
   });
-  const { domains, web } = site;
-  // A domain that everybody can have an address at would open it to everybody.
-  const open = ["gmail.com", "googlemail.com"];
-  const works = (domain: unknown): boolean =>
-    typeof domain === "string" &&
-    /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain) &&
-    !open.includes(domain);
-  if (!Array.isArray(domains) || domains.length === 0 || !domains.every(works))
-    wrong.push("domains");
+  if ("domains" in site) {
+    throw new Error(
+      `${file} has domains, which nothing reads any more. Take them out, and add a rule such as ` +
+        "*@example.com to the collection access in Firestore: see README.md.",
+    );
+  }
+  const { web } = site;
   if (typeof web?.apiKey !== "string" || web.apiKey === "") wrong.push("web.apiKey");
   if (typeof web?.authDomain !== "string" || !host.test(web.authDomain))
     wrong.push("web.authDomain");
@@ -83,15 +79,15 @@ export function prepare(site: Site, out: string, emulator?: string): void {
   cpSync(gateway, functions, { recursive: true });
 
   const settings: Settings = {
+    title: site.title,
+    project: site.project,
     bucket: site.bucket,
     region: site.region,
-    domains: site.domains,
     loginPolicy: loginPolicy(site, emulator),
   };
   writeJson(join(functions, "settings.json"), settings);
   const login: LoginSettings = {
     web: site.web,
-    domains: site.domains,
     ...(emulator && { emulator }),
   };
   const page = join(functions, "login/page.html");
@@ -117,6 +113,19 @@ service firebase.storage {
 }
 `,
   );
+  writeFileSync(
+    join(out, "firestore.rules"),
+    `rules_version = "2";
+// Only the function reads who may sign in, and it doesn't go by these rules. Owners use the console.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+`,
+  );
   writeJson(join(out, "firebase.json"), {
     hosting: {
       site: site.site,
@@ -128,6 +137,7 @@ service firebase.storage {
     storage: emulator
       ? { rules: "storage.rules" }
       : [{ bucket: site.bucket, rules: "storage.rules" }],
+    firestore: { rules: "firestore.rules" },
     emulators: {
       hosting: { port: 5400 },
       functions: { port: 5401 },
@@ -137,6 +147,7 @@ service firebase.storage {
       logging: { port: 5405 },
       eventarc: { port: 5406 },
       tasks: { port: 5407 },
+      firestore: { port: 5408 },
       ui: { enabled: false },
       singleProjectMode: true,
     },

@@ -23,22 +23,20 @@ const auth = initializeAuth(initializeApp(settings.web), {
 if (settings.emulator) connectAuthEmulator(auth, settings.emulator, { disableWarnings: true });
 
 const provider = new GoogleAuthProvider();
-provider.setCustomParameters({
-  prompt: "select_account",
-  // Google then offers only accounts of this domain. The server checks it either way.
-  ...(settings.domains.length === 1 && { hd: settings.domains[0] ?? "" }),
-});
+provider.setCustomParameters({ prompt: "select_account" });
 
 /** Closing the window is an answer, not a problem. */
 const closed = new Set(["auth/popup-closed-by-user", "auth/cancelled-popup-request"]);
 
 async function signIn(): Promise<string> {
   try {
-    const { user } = await signInWithPopup(auth, provider);
+    const result = await signInWithPopup(auth, provider);
+    // Google's own token says whether a company manages the account. Firebase's doesn't.
+    const googleToken = GoogleAuthProvider.credentialFromResult(result)?.idToken;
     const response = await fetch("/_auth/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ idToken: await user.getIdToken() }),
+      body: JSON.stringify({ idToken: await result.user.getIdToken(), googleToken }),
     });
     if (response.ok) {
       // The same address answers with the flows now, down to the screen someone was sent.

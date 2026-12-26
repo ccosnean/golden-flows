@@ -3,6 +3,7 @@ import {
   formatProblem,
   type History,
   type Index,
+  type Listed,
   type Pull,
   paths,
   type Read,
@@ -10,6 +11,7 @@ import {
   readFlow,
   readHistory,
   readIndex,
+  readProjects,
   readPulls,
   readReport,
   readSearch,
@@ -127,6 +129,20 @@ export async function loadPulls(): Promise<readonly Pull[]> {
     return [];
   }
 }
+
+/** Every project of the site, by title. Only a site that several share has a list. */
+export async function loadProjects(): Promise<readonly Listed[]> {
+  try {
+    return (await load(paths.projectList, readProjects)).projects;
+  } catch {
+    // This one can be read without it.
+    return [];
+  }
+}
+
+/** Which of them this is: the last folder of the address. */
+export const projectHere = (): string | undefined =>
+  new URL(".", document.baseURI).pathname.split("/").at(-2);
 
 export const loadSearch = (id: string): Promise<Search> => loadObject(id, readSearch);
 export const loadHistory = (id: string): Promise<History> => loadObject(id, readHistory);

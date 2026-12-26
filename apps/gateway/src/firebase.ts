@@ -4,8 +4,12 @@ import { BucketStore } from "@golden-flows/store";
 import { applicationDefault, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { onRequest } from "firebase-functions/v2/https";
-import { createGateway } from "./app.ts";
+import { createGateway, type GoogleAccount } from "./app.ts";
 import { files } from "./files.ts";
+import { readRules } from "./firestore.ts";
+import { readGoogleToken } from "./google.ts";
+import { listProjects } from "./projects.ts";
+import { remember } from "./remember.ts";
 import type { Settings } from "./settings.ts";
 
 // `deploy/firebase` writes this next to the function.
@@ -15,30 +19,37 @@ const settings = JSON.parse(
 
 initializeApp();
 const emulator = process.env["STORAGE_EMULATOR_HOST"];
+const firestoreEmulator = process.env["FIRESTORE_EMULATOR_HOST"];
 const credential = applicationDefault();
+const accessToken = async () => (await credential.getAccessToken()).access_token;
 const bucket = new BucketStore({
   address: `gs://${settings.bucket}`,
-  token: async () => (emulator ? "emulator" : (await credential.getAccessToken()).access_token),
+  token: async () => (emulator ? "emulator" : accessToken()),
   ...(emulator && { server: emulator }),
 });
 
-/** The list of projects is read again after this long. */
-const PROJECTS_MS = 60_000;
-let known: { readonly at: number; readonly projects: Promise<string[]> } | undefined;
+/** How long an answer is kept. Tests don't wait a minute for a rule or a project. */
+const WHILE = firestoreEmulator ? 500 : 60_000;
 
 const handle = createGateway({
   auth: getAuth(),
-  domains: settings.domains,
+  // The Auth emulator signs nothing: its tokens are what they say.
+  google: process.env["FIREBASE_AUTH_EMULATOR_HOST"]
+    ? async (token) => JSON.parse(token) as GoogleAccount
+    : (token) => readGoogleToken(token),
+  rules: remember(WHILE, () =>
+    readRules({
+      project: settings.project,
+      // The emulator lets this one past the rules of the database, as Google does the function.
+      token: async () => (firestoreEmulator ? "owner" : accessToken()),
+      ...(firestoreEmulator && { server: `http://${firestoreEmulator}` }),
+    }),
+  ),
   read: (path) => bucket.read(path),
-  projects: () => {
-    if (known === undefined || Date.now() - known.at > PROJECTS_MS) {
-      known = { at: Date.now(), projects: bucket.folders() };
-      known.projects.catch(() => {
-        known = undefined;
-      });
-    }
-    return known.projects;
-  },
+  title: settings.title,
+  projects: remember(WHILE, async () =>
+    listProjects(await bucket.folders(), (path) => bucket.read(path)),
+  ),
   viewer: files(join(import.meta.dirname, "viewer")),
   login: files(join(import.meta.dirname, "login")),
   loginPolicy: settings.loginPolicy,

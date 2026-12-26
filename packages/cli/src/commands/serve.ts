@@ -89,6 +89,10 @@ async function answer(
   if (path === undefined) return send(response, 400, "answer.json", '{"error":"Not an address."}');
   if (path.startsWith("data/")) {
     const wanted = path.slice("data/".length);
+    // On this computer there is only this one.
+    if (wanted === paths.projectList) {
+      return send(response, 200, wanted, '{"schema":2,"projects":[]}');
+    }
     if (!isReadable(wanted)) return missing(response);
     const store: Store = await view.store(wanted === paths.index("main"));
     const content = await store.read(wanted);

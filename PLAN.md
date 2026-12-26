@@ -36,7 +36,7 @@ In this order. When two ideas compete, the higher goal wins.
 `test + SDK → flow folder → CLI → store (folder or bucket) → viewer`
 
 - **Local:** `golden-flows serve`, for a person or an agent on a laptop.
-- **Shared site, hosted entirely on Firebase:** a static viewer, a small sign-in gateway and a private bucket. One site shows several projects, and every pull request gets a preview. **This covers all three goals, with no database.**
+- **Shared site, hosted entirely on Firebase:** a static viewer, a small sign-in gateway and a private bucket. One site shows several projects, and every pull request gets a preview. **This covers all three goals. The only thing in a database is who may sign in.**
 - **Server:** only if we later need comments or sign-off inside the tool (section 13).
 
 ### The store
@@ -63,7 +63,7 @@ Everything is an object named by the SHA-256 of its content, like git:
 
 `browser → Firebase Hosting → gateway function (Firebase Auth) → private Firebase Storage bucket`
 
-- `deploy/firebase` holds the config, rules, setup steps and deploy script. **Everything needed to host it yourself is in the repo;** the Firebase project, bucket and allowed domains are values you fill in.
+- `deploy/firebase` holds the config, rules, setup steps and deploy script. **Everything needed to host it yourself is in the repo;** the Firebase project and bucket are values you fill in, and who may sign in is set in its console.
 - **The Firebase Emulator Suite runs the whole thing locally** (Hosting, Functions, Auth, Storage). Our own tests use it, so no cloud project is needed until the first real deploy.
 - The bucket's rules refuse every direct read. Files are reachable only through the gateway.
 - Two separate deploys: the **site** when its code changes, and the **flows** on every merge and pull request, uploaded by each project to its own folder.
@@ -378,8 +378,8 @@ This serves goals 1 and 2. It is the biggest addition to today's tool.
 
 ## 8. Access and security
 
-- Everyone with an allowed company account can view everything; no roles are needed for the three goals.
-- Google sign-in at the allowed domains with a verified email. The session cookie is HttpOnly, Secure and SameSite, 12 hours, and you land on the address you asked for (today).
+- Everyone a rule lets in can view everything; no roles are needed for the three goals.
+- Google sign-in, then a rule: a whole company (`*@example.com`) or one person. Owners change the rules in the Firebase console ([decision 14](docs/decisions/0014-who-may-sign-in.md)). The session cookie is HttpOnly, Secure and SameSite, 12 hours, and you land on the address you asked for (today).
 - Pictures and data go through the same check as pages, and only private caching is used (today).
 - Every publish checks that the address refuses visitors without a login, and fails if it doesn't (today).
 - **Publishing rights:** main and previews use separate credentials. Only the judge and the main workflow hold them, through GitHub OIDC limited to the main branch, so no stored key is needed.

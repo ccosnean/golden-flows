@@ -2,6 +2,19 @@
 
 One version covers the whole repo. The format is numbered separately, in every document's `schema`.
 
+## Next
+
+- A site with several projects opens with a card for each: some of its screens, how many flows and open
+  pull requests it has, and when it last changed. Inside a project, `o` goes to another one.
+- Viewer: when something in the browser stops its code, the page says so. It used to stay empty.
+- The shared site: `set-up` makes everything a Firebase project needs, except the billing account. Without
+  `--yes` it only says what is missing.
+- The shared site: who may sign in is set by rules in Firestore, such as `*@example.com` or
+  `robin@example.org`, and a change works within a minute. **`domains` in `site.json` is gone:** make each
+  one a rule before you deploy.
+- The shared site: a rule for a whole company only lets in accounts that its Google Workspace manages.
+  Before, someone could get in with a private Google account that has a work address they had lost.
+
 ## 0.1.0
 
 The first release.

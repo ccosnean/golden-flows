@@ -23,6 +23,8 @@ export const paths = {
   report: (number: number): string => `index/pull-${number}-report.json`,
   /** The pull requests there are. */
   pullList: "index/pulls.json",
+  /** The projects of a shared site. Its server makes it: no store has it. */
+  projectList: "index/projects.json",
 } as const;
 
 /** What the line of a pull request is called. */
