@@ -1,14 +1,23 @@
 // What the settings page of a project asks for and changes. Only owners get this far.
 import type { Allowed } from "./access.ts";
 import { allowedOf, OWNERS, RULES } from "./access.ts";
+import type { Files } from "./api.ts";
+import { contentsOf, deleteProject } from "./delete_project.ts";
 import type { Documents } from "./documents.ts";
 import { keysOf, makeKey, retractKey } from "./keys.ts";
 import { isProject } from "./projects.ts";
 import { readRule } from "./rules.ts";
-import { kinds, type ProjectSettings } from "./wire.ts";
+import { addressOf, type ProjectSettings } from "./wire.ts";
 
 export const PROJECTS = "projects";
 
+interface Site {
+  readonly documents: Documents;
+  readonly files: Files;
+}
+
+/** A request ends after 60 seconds. This leaves time for what is under way. */
+const DELETING_MS = 35_000;
 /** Tries of a change, when someone else changes the same rule. */
 const TRIES = 5;
 /** Blockers of ads and trackers stop addresses with these. */
@@ -29,34 +38,37 @@ const textOf = (value: unknown, most: number): string | undefined => {
 };
 
 /** Makes a place for a project, so it can have a key before anything is published. */
-export async function createProject(documents: Documents, request: Request): Promise<Response> {
-  const title = textOf((await bodyOf(request))["title"], 60);
-  const id = (title ?? "")
-    .normalize("NFKD")
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9\s_-]/g, "")
-    .replaceAll(/[^a-z0-9]+/g, "-")
-    .replaceAll(/^-|-$/g, "");
-  if (title === undefined || !isProject(id)) {
-    return say(400, "Give it a name of at most 60 characters, with letters a to z or digits.");
+export async function createProject(
+  { documents, files }: Site,
+  request: Request,
+): Promise<Response> {
+  const body = await bodyOf(request);
+  const title = textOf(body["title"], 60);
+  if (title === undefined) return say(400, "Give it a name of at most 60 characters.");
+  const id = textOf(body["address"], 60) ?? addressOf(title);
+  if (!isProject(id)) {
+    return say(400, "An address has only letters a to z, digits, and single dashes between them.");
   }
   if (blocked.test(id)) {
-    return say(400, `Ad blockers stop addresses such as /${id}/. Give it a longer name.`);
+    return say(400, `Ad blockers stop addresses such as /${id}/. Choose a longer one.`);
   }
-  const made = await documents.create(PROJECTS, id, { title, created: new Date().toISOString() });
-  return made
-    ? Response.json({ id }, { status: 201 })
-    : say(409, `There is a project ${id} already.`);
+  const isTaken = (await files.list(`${id}/`)).length > 0;
+  const fields = { title, created: new Date().toISOString() };
+  if (isTaken || !(await documents.create(PROJECTS, id, fields))) {
+    return say(409, `There is a project at /${id}/ already. Choose another address.`);
+  }
+  return Response.json({ id }, { status: 201 });
 }
 
 /** Answers `<project>/settings/<path>`. `changed` is called when someone may see more or less. */
 export async function answerSettings(
-  documents: Documents,
+  site: Site,
   request: Request,
   { project, path, by }: { readonly project: string; readonly path: string; readonly by: string },
   changed: () => void,
 ): Promise<Response> {
-  const [, what, name] = /^(data|people|keys)(?:\/(.+))?$/.exec(path) ?? [];
+  const { documents, files } = site;
+  const [, what, name] = /^(data|contents|people|keys|delete)(?:\/(.+))?$/.exec(path) ?? [];
   const asked = `${request.method} ${what}${name === undefined ? "" : "/"}`;
   switch (asked) {
     case "GET data":
@@ -82,19 +94,40 @@ export async function answerSettings(
     }
     case "POST keys": {
       const body = await bodyOf(request);
-      const kind = kinds.find((one) => one === body["kind"]);
       const called = textOf(body["name"], 60);
-      if (kind === undefined) return say(400, `A key is one of: ${kinds.join(", ")}.`);
       if (called === undefined) return say(400, "Give the key a name of at most 60 characters.");
-      const { text, key } = await makeKey(documents, { project, kind, name: called, by });
+      const { text, key } = await makeKey(documents, { project, name: called, by });
       return Response.json({ text, key }, { status: 201 });
     }
     case "DELETE keys/":
       return (await retractKey(documents, project, name ?? ""))
         ? done()
         : say(404, "This project has no such key.");
+    case "GET contents":
+      return Response.json(await contentsOf(files, project));
+    case "POST delete": {
+      // Said again here: this can't be undone, whoever asks for it.
+      if ((await bodyOf(request))["confirm"] !== project) {
+        return say(400, `Write the address of the project to delete it: ${project}`);
+      }
+      const deleted = await deleteProject(
+        site,
+        project,
+        () => forgetPeople(documents, project),
+        DELETING_MS,
+      );
+      changed();
+      return Response.json(deleted);
+    }
     default:
       return say(404, "There is no such setting.");
+  }
+}
+
+/** Takes a project from every rule that names it. One about every project stays. */
+async function forgetPeople(documents: Documents, project: string): Promise<void> {
+  for (const one of await documents.list(RULES)) {
+    if (allowedOf(one)?.projects?.includes(project)) await disallow(documents, one.id, project);
   }
 }
 

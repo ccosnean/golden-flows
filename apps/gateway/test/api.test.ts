@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { SiteStore } from "@golden-flows/store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createGateway, SESSION_COOKIE } from "../src/app.ts";
+import { deleteProject } from "../src/delete_project.ts";
 import type { Key, ProjectSettings } from "../src/wire.ts";
 import { bytes, MemoryDocuments, MemoryFiles } from "./memory.ts";
 
@@ -59,11 +60,8 @@ const as = (person: string, method: string, path: string, body?: object, headers
   );
 const settings = async (project = "shop"): Promise<ProjectSettings> =>
   (await as("olive", "GET", `/${project}/settings/data`)).json() as Promise<ProjectSettings>;
-async function newKey(kind = "publish", project = "shop"): Promise<{ text: string; key: Key }> {
-  const made = await as("olive", "POST", `/${project}/settings/keys`, {
-    kind,
-    name: `A ${kind} key`,
-  });
+async function newKey(project = "shop"): Promise<{ text: string; key: Key }> {
+  const made = await as("olive", "POST", `/${project}/settings/keys`, { name: "A key" });
   expect(made.status).toBe(201);
   return made.json() as Promise<{ text: string; key: Key }>;
 }
@@ -111,26 +109,6 @@ describe("a key", () => {
     expect(made).toBeGreaterThanOrEqual(5);
   });
 
-  it("for previews can't touch the main line", async () => {
-    const shop = store((await newKey("preview")).text);
-    const ref = sample("ref/valid/main");
-    for (const path of [
-      "refs/main.json",
-      "refs/releases/v1.json",
-      "refs/unstable.json",
-      "index/main.json",
-    ]) {
-      await expect(shop.write(path, ref)).rejects.toThrow("is for previews, so it can't write");
-    }
-    const build = sample("build/valid/main");
-    await expect(shop.write(`builds/abcdef0/${sha(build)}.json`, build)).rejects.toThrow(
-      "previews",
-    );
-    await shop.write(`previews/abcdef0/${sha(build)}.json`, build);
-    await shop.write("refs/pulls/7.json", ref);
-    expect(await shop.has("refs/main.json")).toBe(true);
-  });
-
   it("is of one project", async () => {
     const { text } = await newKey();
     await expect(store(text, "web").list("")).rejects.toThrow("is for shop, not for web");
@@ -144,7 +122,7 @@ describe("a key", () => {
     const shop = store(text);
     await shop.list("");
     expect((await as("olive", "DELETE", `/shop/settings/keys/${key.id}`)).status).toBe(204);
-    await expect(shop.list("")).rejects.toThrow(/The key "A publish key" was retracted on \d{4}-/);
+    await expect(shop.list("")).rejects.toThrow(/The key "A key" was retracted on \d{4}-/);
     // For good, and it stays in the list.
     const [ended] = (await settings()).keys;
     expect(ended?.retracted).toBeDefined();
@@ -249,7 +227,7 @@ describe("the settings of a project", () => {
       expect((await as("nobody", method, path)).status, path).toBe(401);
     }
     // Another site that sends a form, or whatever else, with the session of an owner.
-    const key = { kind: "publish", name: "x" };
+    const key = { name: "x" };
     for (const headers of [{ "Sec-Fetch-Site": "cross-site" }, { "Content-Type": "text/plain" }]) {
       expect((await as("olive", "POST", "/shop/settings/keys", key, headers)).status).toBe(403);
       expect((await as("olive", "POST", "/_projects", { title: "X" }, headers)).status).toBe(403);
@@ -314,34 +292,88 @@ describe("the settings of a project", () => {
       400,
       expect.stringContaining("*@example.com"),
     ]);
-    expect(await said("keys", { kind: "all", name: "x" })).toEqual([
-      400,
-      expect.stringContaining("one of"),
-    ]);
-    expect(await said("keys", { kind: "publish", name: " " })).toEqual([
-      400,
-      expect.stringContaining("name"),
-    ]);
+    expect(await said("keys", { name: " " })).toEqual([400, expect.stringContaining("name")]);
     expect(await said("other", {})).toEqual([404, "There is no such setting."]);
   });
 });
 
 it("an owner adds a project, which is there before anything is published", async () => {
-  const add = async (title: unknown) => {
-    const response = await as("olive", "POST", "/_projects", { title });
+  const add = async (body: object) => {
+    const response = await as("olive", "POST", "/_projects", body);
     return [response.status, await response.json()];
   };
-  expect(await add(" Café  Tickets! ")).toEqual([201, { id: "cafe-tickets" }]);
-  expect(await add("cafe tickets")).toEqual([409, { error: expect.stringContaining("already") }]);
-  expect(await add("???")).toEqual([400, { error: expect.stringContaining("letters") }]);
-  expect(await add("Counter")).toEqual([400, { error: expect.stringContaining("Ad blockers") }]);
+  expect(await add({ title: " Café  Tickets! " })).toEqual([201, { id: "cafe-tickets" }]);
+  expect(await add({ title: "Bus", address: "night-bus" })).toEqual([201, { id: "night-bus" }]);
+  const says = (text: string) => ({ error: expect.stringContaining(text) });
+  expect(await add({ title: "cafe tickets" })).toEqual([409, says("already")]);
+  // It has flows, but nobody made it here.
+  expect(await add({ title: "Shop" })).toEqual([409, says("already")]);
+  expect(await add({ title: " " })).toEqual([400, says("a name")]);
+  expect(await add({ title: "???" })).toEqual([400, says("letters a to z")]);
+  expect(await add({ title: "Bus", address: "../shop" })).toEqual([400, says("letters a to z")]);
+  expect(await add({ title: "Counter" })).toEqual([400, says("Ad blockers")]);
   expect((await as("olive", "GET", "/_projects")).status).toBe(405);
   const home = await (await as("olive", "GET", "/")).text();
   expect(home).toContain("Café Tickets!");
   expect(home).toContain('href="/cafe-tickets/settings"');
-  const { text } = await newKey("publish", "cafe-tickets");
+  const { text } = await newKey("cafe-tickets");
   await store(text, "cafe-tickets").write("refs/main.json", sample("ref/valid/main"));
   expect(files.all.has("cafe-tickets/refs/main.json")).toBe(true);
+});
+
+describe("deleting a project", () => {
+  const remove = (person: string, confirm: string, headers = {}) =>
+    as(person, "POST", "/shop/settings/delete", { confirm }, headers);
+
+  it("needs an owner, on the page, who writes its address", async () => {
+    expect((await remove("ed", "shop")).status).toBe(403);
+    expect((await remove("nobody", "shop")).status).toBe(401);
+    expect((await remove("olive", "shop", { "Sec-Fetch-Site": "cross-site" })).status).toBe(403);
+    for (const wrong of ["", "web", "Shop"]) {
+      expect((await remove("olive", wrong)).status).toBe(400);
+    }
+    expect(files.all.size).toBe(2);
+  });
+
+  it("leaves nothing of it, and everything of the others", async () => {
+    await files.replace("shop/builds/abcdef0/x.json", bytes("{}"));
+    await files.replace("shop/refs/pulls/7.json", bytes("{}"));
+    // Its name starts the same.
+    await files.replace("shop-two/refs/main.json", bytes("{}"));
+    await documents.create("projects", "shop", { title: "Shop" });
+    const { text } = await newKey();
+    await newKey("web");
+    await as("olive", "POST", "/shop/settings/people", { rule: "kim@example.com" });
+    await as("olive", "POST", "/shop/settings/people", { rule: "lee@example.com" });
+    await as("olive", "POST", "/web/settings/people", { rule: "lee@example.com" });
+    const contents = await as("olive", "GET", "/shop/settings/contents");
+    expect(await contents.json()).toEqual({ files: 3, versions: 1, pulls: 1 });
+    const web = JSON.stringify(await settings("web"));
+
+    const response = await remove("olive", "shop");
+    expect([response.status, await response.json()]).toEqual([200, { left: 0 }]);
+    expect([...files.all.keys()]).toEqual(["web/refs/main.json", "shop-two/refs/main.json"]);
+    // Apart from the name of who may see something else, nothing speaks of it.
+    expect(JSON.stringify([...documents.all])).not.toMatch(/"shop"/);
+    expect(JSON.stringify(await settings("web"))).toBe(web);
+    await expect(store(text).list("")).rejects.toThrow("This key isn't valid");
+    expect((await as("olive", "GET", "/shop/settings")).status).toBe(404);
+    expect(await (await as("olive", "GET", "/")).text()).not.toContain('href="/shop/');
+    expect((await as("kim", "GET", "/")).status).toBe(401);
+  });
+
+  it("says how much is left when the time is over, and goes on when it is asked again", async () => {
+    let gone = 0;
+    const site = { documents, files };
+    const forget = async () => {
+      gone++;
+    };
+    expect(await deleteProject(site, "shop", forget, 0)).toEqual({ left: 1 });
+    expect(files.all.has("shop/refs/main.json")).toBe(true);
+    expect(await deleteProject(site, "shop", forget, 1000)).toEqual({ left: 0 });
+    expect(await deleteProject(site, "shop", forget, 1000)).toEqual({ left: 0 });
+    expect(gone).toBe(3);
+  });
 });
 
 it("doesn't say whether a project is there that someone may not see", async () => {

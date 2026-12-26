@@ -2,7 +2,7 @@
 // read one again, and those that were retracted, so it can say what happened to them.
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Document, Documents } from "./documents.ts";
-import { type Key, kinds } from "./wire.ts";
+import type { Key } from "./wire.ts";
 
 export const KEYS = "keys";
 
@@ -21,7 +21,7 @@ const fingerprint = (secret: string): string => createHash("sha256").update(secr
 /** Makes a key. `text` is the only time that it is known. */
 export async function makeKey(
   documents: Documents,
-  about: Pick<Key, "project" | "kind" | "name" | "by">,
+  about: Pick<Key, "project" | "name" | "by">,
 ): Promise<{ readonly text: string; readonly key: Key }> {
   const id = randomBytes(6).toString("hex");
   const secret = randomBytes(32).toString("base64url");
@@ -92,13 +92,11 @@ export async function checkKey(
 }
 
 function keyOf({ id, fields }: Document): Key | undefined {
-  const { project, kind, name, created, by, used, retracted } = fields;
-  const known = kinds.find((one) => one === kind);
-  if (known === undefined || typeof project !== "string") return undefined;
+  const { project, name, created, by, used, retracted } = fields;
+  if (typeof project !== "string") return undefined;
   return {
     id,
     project,
-    kind: known,
     name: `${name}`,
     created: `${created}`,
     by: `${by}`,

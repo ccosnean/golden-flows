@@ -65,7 +65,14 @@ function cloud({ billing = "True", database = "FIRESTORE_NATIVE" } = {}) {
     }
     if (line.startsWith("firebase hosting:sites:get my-site")) return there("site");
     if (line.startsWith("firebase hosting:sites:create my-site")) return make("site");
+    if (line.includes("soft_delete_policy")) {
+      return there("bucket", has.has("no copies") ? "\n" : "604800\n");
+    }
     if (line.startsWith("gcloud storage buckets describe")) return there("bucket");
+    if (line.startsWith("gcloud storage buckets update")) {
+      expect(args).toContain("--clear-soft-delete");
+      return make("no copies");
+    }
     if (line.startsWith("gcloud storage buckets create")) {
       expect(args).toContain("--public-access-prevention");
       return make("bucket");
@@ -122,6 +129,7 @@ it("makes everything once, and nothing the second time", async () => {
     "app",
     "site",
     "bucket",
+    "no copies",
     "database",
     "bucket roles/storage.objectUser",
     "project roles/firebaseauth.admin",

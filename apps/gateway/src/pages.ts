@@ -1,5 +1,7 @@
 import { type Listed, paths } from "@golden-flows/core";
+import type { Person } from "./access.ts";
 
+const TOOL = "ccosnean/golden-flows";
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 const escaped = (text: string): string =>
@@ -7,23 +9,10 @@ const escaped = (text: string): string =>
 
 const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-function card({ id, title, flows, pulls, updated, cover }: Listed, isOwner: boolean): string {
-  const pictures = cover
-    .map((image) => `<img src="/${id}/data/${paths.picture(image)}" alt="" loading="lazy">`)
-    .join("");
-  const isEmpty = updated === undefined && pulls === 0;
-  const facts = [
-    updated === undefined ? "Nothing on its main line yet" : plural(flows, "flow"),
-    ...(pulls > 0 ? [plural(pulls, "open pull request")] : []),
-    ...(updated === undefined ? [] : [`updated ${day.format(new Date(updated))}`]),
-  ];
-  // Without anything to look at, the next step is a key.
-  const address = isEmpty && isOwner ? `/${id}/settings` : `/${id}/`;
-  return (
-    `<li><a href="${address}"><span class="cover">${pictures}</span>` +
-    `<strong>${escaped(title)}</strong><span class="facts">${facts.join(" · ")}</span></a></li>`
-  );
-}
+const brand =
+  '<svg class="brand" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">' +
+  '<rect x="2" y="3" width="8.5" height="14.5" rx="2.2"/><rect x="13.5" y="6.5" width="8.5" height="14.5" rx="2.2"/>' +
+  '<circle cx="6.25" cy="13" r="2.2"/></svg>';
 
 function html(title: string, body: string, script?: string): string {
   return (
@@ -36,44 +25,153 @@ function html(title: string, body: string, script?: string): string {
   );
 }
 
+/** The same on every page: where this is, and who is signed in. */
+const bar = (site: string, { email }: Pick<Person, "email">, where = ""): string =>
+  `<header class="bar"><a class="home" href="/">${brand}<span>${escaped(site)}</span></a>${where}` +
+  `<span class="who">${escaped(email)}</span><a class="quiet" href="/_auth/logout">Sign out</a></header>`;
+
+const isEmpty = ({ updated, pulls }: Pick<Listed, "updated" | "pulls">): boolean =>
+  updated === undefined && pulls === 0;
+
+function card(project: Listed, isOwner: boolean): string {
+  const { id, title, flows, pulls, updated, cover } = project;
+  const waits = isEmpty(project);
+  const pictures = waits
+    ? '<span class="waiting">Waiting for its first version</span>'
+    : cover
+        .map((image) => `<img src="/${id}/data/${paths.picture(image)}" alt="" loading="lazy">`)
+        .join("");
+  const facts = [
+    updated === undefined ? "Nothing on its main line yet" : plural(flows, "flow"),
+    ...(pulls > 0 ? [plural(pulls, "open pull request")] : []),
+    ...(updated === undefined ? [] : [`updated ${day.format(new Date(updated))}`]),
+  ];
+  // Without anything to look at, the next step is to publish.
+  const address = waits && isOwner ? `/${id}/settings` : `/${id}/`;
+  const settings = isOwner
+    ? `<a class="quiet gear" href="/${id}/settings" aria-label="Settings of ${escaped(title)}">Settings</a>`
+    : "";
+  return (
+    `<li class="card"><a class="open" href="${address}"><span class="cover">${pictures}</span>` +
+    `<strong>${escaped(title)}</strong><span class="facts">${facts.join(" · ")}</span></a>${settings}</li>`
+  );
+}
+
 /** The first page of a site with several projects: which one to look at. An owner can add one. */
-export function homePage(site: string, projects: readonly Listed[], isOwner: boolean): string {
+export function homePage(
+  site: string,
+  projects: readonly Listed[],
+  person: Pick<Person, "email" | "isOwner">,
+): string {
+  const { isOwner } = person;
+  const add = isOwner
+    ? '<button type="button" class="button main" id="new">New project</button>'
+    : "";
   const list =
     projects.length === 0
-      ? '<p class="none">Nothing has been published yet.</p>'
-      : "<p>Choose an app to see its screens, journey by journey.</p>" +
-        `<ul class="cards">${projects.map((one) => card(one, isOwner)).join("")}</ul>`;
-  const add = isOwner
-    ? '<section><h2>Add a project</h2><p>It gets a page of its own, and keys to publish with.</p><form id="add">' +
-      '<label>Name<input name="title" required maxlength="60" autocomplete="off"></label>' +
-      '<button>Add project</button></form><p class="problem" role="alert"></p></section>'
-    : "";
+      ? '<div class="nothing"><strong>Nothing has been published yet</strong>' +
+        `<p>${isOwner ? "Make a project for your first app. Its screens show up here." : "The screens of your apps show up here."}</p></div>`
+      : `<ul class="cards">${projects.map((one) => card(one, isOwner)).join("")}</ul>`;
   return html(
     site,
-    `<header><h1>${escaped(site)}</h1><a href="/_auth/logout">Sign out</a></header>` +
-      `<main>${list}${add}</main>`,
+    `${bar(site, person)}<main class="wide"><div class="head"><div><h1>Projects</h1>` +
+      `<p>Choose an app to see its screens, journey by journey.</p></div>${add}</div>${list}</main>`,
     isOwner ? "home.js" : undefined,
   );
 }
 
-/** Who may see a project, and its keys. `settings.js` fills it in. */
-export function settingsPage({ id, title }: Pick<Listed, "id" | "title">): string {
+const code = (text: string): string =>
+  `<div class="code"><code>${escaped(text)}</code><button type="button" class="button small" data-copy="${escaped(text)}">Copy</button></div>`;
+
+const panel = (id: string, title: string, about: string, body: string, action = ""): string =>
+  `<section id="${id}" aria-labelledby="${id}-title" hidden><div class="head"><div>` +
+  `<h2 id="${id}-title">${title}</h2><p>${about}</p></div>${action}</div>${body}</section>`;
+
+/** Who may see a project, its keys, and how to publish to it. `settings.js` fills it in. */
+export function settingsPage(
+  site: string,
+  project: Pick<Listed, "id" | "title" | "updated" | "pulls">,
+  person: Pick<Person, "email">,
+): string {
+  const { id, title } = project;
+  const waits = isEmpty(project);
+  const name = escaped(title);
+  const links = [
+    ["publish", waits ? "Get started" : "Publishing"],
+    ["access", "Access"],
+    ["keys", "API keys"],
+    ["delete", "Delete project"],
+  ];
+  const step = (what: string, about: string, body: string): string =>
+    `<li id="step-${what}"><div><strong>${about}</strong>${body}</div></li>`;
+  const publish =
+    '<ol class="steps">' +
+    step(
+      "key",
+      "Give the repository a key",
+      '<p>Generate one, and keep it as the secret <code>GOLDEN_FLOWS_API_KEY</code>. On GitHub: Settings, then "Secrets and variables", then Actions.</p>' +
+        '<button type="button" class="button" data-new-key>Generate key</button>',
+    ) +
+    step(
+      "config",
+      "Say where the project is",
+      "<p>In <code>golden-flows.json</code> of the app:</p>" +
+        `<div data-site-line>${code(`"site": "/${id}/"`)}</div>`,
+    ) +
+    step(
+      "workflows",
+      "Add the workflows",
+      "<p>In the folder of the app. Commit what it writes.</p>" +
+        code(`golden-flows init --tool ${TOOL}`),
+    ) +
+    step(
+      "first",
+      waits ? "Publish the first version" : "Publish",
+      `<p>Start the workflow <code>flows-main</code> once by hand on GitHub. After that, every merge publishes by itself.${waits ? "" : " This project has flows already."}</p>` +
+        "<p>Without GitHub, from any computer:</p>" +
+        code("GOLDEN_FLOWS_API_KEY=<key> golden-flows build --complete"),
+    ) +
+    "</ol>";
   return html(
     `Settings · ${title}`,
-    `<header><h1>${escaped(title)}</h1><nav><a href="/${id}/">Flows</a><a href="/">All projects</a></nav></header>` +
-      `<main class="settings" data-project="${id}"><section><h2>Who may see it</h2>` +
-      "<p>One address, or <code>*@example.com</code> for everyone with an account of a company. " +
-      "A change counts within a minute.</p>" +
-      '<ul id="people" class="rows" aria-label="Who may see it"></ul><form id="allow">' +
-      '<label>Address<input name="rule" required placeholder="robin@example.com" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' +
-      '<label class="check"><input type="checkbox" name="everywhere"> In every project of this site</label>' +
-      '<button>Allow</button></form><p class="problem" role="alert"></p></section>' +
-      "<section><h2>Keys</h2><p>A key lets a program publish to this project, and to no other.</p>" +
-      '<div id="made" role="status"></div><ul id="keys" class="rows" aria-label="Keys"></ul><form id="make">' +
-      '<label>Name<input name="name" required maxlength="60" placeholder="GitHub, main line" autocomplete="off"></label>' +
-      '<fieldset><legend>What it may do</legend><label class="check"><input type="radio" name="kind" value="publish" checked> Publish: the main line, releases and pull requests</label>' +
-      '<label class="check"><input type="radio" name="kind" value="preview"> Preview: only pull requests</label></fieldset>' +
-      '<button>Generate key</button></form><p class="problem" role="alert"></p></section></main>',
+    bar(
+      site,
+      person,
+      `<span class="slash">/</span><a class="here" href="${waits ? "settings" : `/${id}/`}">${name}</a>`,
+    ) +
+      `<main class="settings" data-project="${id}" data-title="${name}"${waits ? " data-waits" : ""}>` +
+      `<nav aria-label="Settings">${links.map(([to, text]) => `<a href="#${to}">${text}</a>`).join("")}${waits ? "" : `<a class="back" href="/${id}/">Back to the flows</a>`}</nav><div class="panels">` +
+      `<p class="problem" role="alert" id="problem"></p>` +
+      panel(
+        "publish",
+        waits ? `Get ${name} on the site` : "Publishing",
+        waits
+          ? "Four steps, once for each repository."
+          : "How the repository of this app sends its flows here.",
+        publish,
+      ) +
+      panel(
+        "access",
+        "Who may see it",
+        "People sign in with Google. A change counts within a minute.",
+        '<ul class="rows" id="people" aria-label="Who may see it"></ul>',
+        '<button type="button" class="button main" id="add-people">Add people</button>',
+      ) +
+      panel(
+        "keys",
+        "API keys",
+        "A key lets a program publish to this project, and to no other.",
+        '<ul class="rows" id="keys-now" aria-label="API keys"></ul><details id="ended" hidden><summary></summary><ul class="rows" aria-label="Retracted keys"></ul></details>',
+        '<button type="button" class="button main" data-new-key>Generate key</button>',
+      ) +
+      panel(
+        "delete",
+        "Delete project",
+        `Takes ${name} off the site for good.`,
+        '<div class="danger"><div><strong>Everything goes</strong><p>All its versions, pull requests and pictures, its keys, and who may see it. The code of the app stays as it is. Nobody can undo this.</p></div>' +
+          '<button type="button" class="button bad" id="delete-project">Delete project…</button></div>',
+      ) +
+      "</div></main>",
     "settings.js",
   );
 }
@@ -82,7 +180,7 @@ export function settingsPage({ id, title }: Pick<Listed, "id" | "title">): strin
 export function missingPage(): string {
   return html(
     "Not found",
-    "<header><h1>There is nothing here</h1></header><main><p>Either there is no such project, or this " +
-      'account may not see it.</p><p><a href="/">All projects</a> · <a href="/_auth/logout">Sign out</a></p></main>',
+    '<main class="wide"><div class="nothing"><h1>There is nothing here</h1><p>Either there is no such project, or this ' +
+      'account may not see it.</p><p><a href="/">All projects</a> · <a href="/_auth/logout">Sign out</a></p></div></main>',
   );
 }

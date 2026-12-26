@@ -151,6 +151,19 @@ export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Prom
         ),
     },
     {
+      // Google keeps deleted files for a week otherwise, and a deleted project has to be gone.
+      title: `What is deleted from gs://${bucket} is gone at once`,
+      isDone: async () => {
+        const seconds = await run(
+          ...(["gcloud", "storage", "buckets", "describe", `gs://${bucket}`] as const),
+          "--format=value(soft_delete_policy.retentionDurationSeconds)",
+        );
+        return Number(seconds.trim() || 0) === 0;
+      },
+      make: () =>
+        run("gcloud", "storage", "buckets", "update", `gs://${bucket}`, "--clear-soft-delete"),
+    },
+    {
       title: `The Firestore database (default), in ${region}`,
       isDone: async () => {
         const type = await run(

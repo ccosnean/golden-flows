@@ -119,7 +119,7 @@ describe("the workflows", () => {
         "flows-main.yml": "secrets.GOLDEN_FLOWS_API_KEY",
         "flows-release.yml": "secrets.GOLDEN_FLOWS_API_KEY",
         "flows-stable.yml": "secrets.GOLDEN_FLOWS_API_KEY",
-        "flows-judge.yml": "secrets.GOLDEN_FLOWS_PREVIEW_API_KEY",
+        "flows-judge.yml": "secrets.GOLDEN_FLOWS_API_KEY",
       }[name];
       expect([...keys]).toEqual(key === undefined ? [] : [key]);
       expect(text).not.toContain("secrets: inherit");

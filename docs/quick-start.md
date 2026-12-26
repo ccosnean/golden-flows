@@ -108,11 +108,10 @@ follow them" in `AGENTS.md` or `CLAUDE.md`.
 ## 7. Share it
 
 [`deploy/firebase`](../deploy/firebase/README.md) hosts the flows for your colleagues. Is there such a site
-already? Then ask an owner of it for a project and two keys, and:
+already? Then ask an owner of it for a project and a key, and:
 
 1. Add its address to `golden-flows.json`: `"site": "https://my-flows.web.app/corner-shop/"`.
-2. Keep the keys as secrets of the repository: `GOLDEN_FLOWS_API_KEY`, and `GOLDEN_FLOWS_PREVIEW_API_KEY` for the one that is
-   only for previews.
+2. Keep the key as the secret `GOLDEN_FLOWS_API_KEY` of the repository.
 3. `golden-flows init --tool ccosnean/golden-flows` writes the workflows that record and judge every pull
    request. Commit them, and start `flows-main` once by hand.
 

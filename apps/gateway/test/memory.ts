@@ -78,6 +78,10 @@ export class MemoryFiles {
     return true;
   }
 
+  async remove(path: string): Promise<void> {
+    this.all.delete(path);
+  }
+
   #set(path: string, content: Uint8Array): void {
     this.all.set(path, { content, version: `${++this.#version}` });
   }

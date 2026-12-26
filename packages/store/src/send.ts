@@ -8,7 +8,7 @@ const UPDATES = 20;
 const TIMEOUT_MS = 60_000;
 
 export interface Message {
-  readonly method: "GET" | "POST" | "PUT";
+  readonly method: "GET" | "POST" | "PUT" | "DELETE";
   readonly url: string;
   readonly body?: Uint8Array;
   readonly type?: string;

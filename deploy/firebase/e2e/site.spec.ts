@@ -63,7 +63,7 @@ test.beforeAll(async ({ playwright }) => {
   expect((await owner.post("/_auth/session", { data })).status()).toBe(204);
   for (const folder of ["shop", "tickets"]) {
     const made = await owner.post(`/${folder}/settings/keys`, {
-      data: { kind: "publish", name: "Tests" },
+      data: { name: "Tests" },
     });
     keys.set(folder, ((await made.json()) as { text: string }).text);
   }
@@ -219,44 +219,69 @@ test("lets an owner add a project, let someone see it, and make and retract a ke
   page.on("console", (message) => message.type() === "error" && problems.push(message.text()));
   await signInAs(page, "olive@example.com");
   await page.goto("/");
-  await page.getByLabel("Name").fill("Night Bus");
-  await page.getByRole("button", { name: "Add project" }).click();
+  const dialog = page.getByRole("dialog");
+  await page.getByRole("button", { name: "New project" }).click();
+  await dialog.getByLabel("Name").fill("Night Bus!");
+  await expect(dialog.getByLabel("Address")).toHaveValue("night-bus");
+  await dialog.getByRole("button", { name: "Create project" }).click();
   await expect(page).toHaveURL(/\/night-bus\/settings$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Night Bus");
+  await expect(page.getByRole("heading", { name: "Get Night Bus! on the site" })).toBeVisible();
+  await expect(page.getByText(`"site": "${address}/night-bus/"`)).toBeVisible();
 
+  await page.getByRole("link", { name: "Access" }).click();
   const people = page.getByRole("list", { name: "Who may see it" }).getByRole("listitem");
   await expect(people).toContainText(["olive@example.com", "*@example.com"]);
-  await page.getByLabel("Address").fill("guest@elsewhere.example");
-  await page.getByRole("button", { name: "Allow" }).click();
-  await expect(people.filter({ hasText: "guest@" })).toContainText("In this project");
-  await page.getByLabel("Address").fill("*");
-  await page.getByRole("button", { name: "Allow" }).click();
-  await expect(page.getByRole("alert").first()).toContainText("Write an address");
+  await page.getByRole("button", { name: "Add people" }).click();
+  await dialog.getByLabel("Address").fill("*");
+  await dialog.getByRole("button", { name: "Add" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Write an address");
+  await dialog.getByLabel("Address").fill("guest@elsewhere.example");
+  await dialog.getByRole("button", { name: "Add" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(people.filter({ hasText: "guest@" })).toContainText("This project");
 
-  await page.getByLabel("Name").fill("GitHub");
+  await page.getByRole("button", { name: "Add people" }).click();
+  await dialog.getByLabel("Address").fill("brief@elsewhere.example");
+  await dialog.getByRole("button", { name: "Add" }).click();
+  await page.getByRole("button", { name: "Remove brief@elsewhere.example" }).click();
+  await dialog.getByRole("button", { name: "Remove" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(people.filter({ hasText: "brief@" })).toHaveCount(0);
+
+  await page.getByRole("link", { name: "API keys" }).click();
   await page.getByRole("button", { name: "Generate key" }).click();
-  const shown = page.getByRole("status");
-  await expect(shown).toContainText("the only time it is shown");
-  const key = (await shown.locator("code").textContent()) ?? "";
-  await shown.getByRole("button", { name: "Copy and hide" }).click();
-  await expect(shown).toContainText("It can't be shown again");
+  await dialog.getByLabel("Name").fill("GitHub");
+  await dialog.getByRole("button", { name: "Generate" }).click();
+  await expect(dialog).toContainText("the only time it is shown");
+  const key = (await dialog.locator(".secret code").textContent()) ?? "";
+  // Escape is pressed by habit, and the key would be lost.
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Copy", exact: true }).click();
+  await expect(dialog).toContainText("It can't be shown again");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(key);
   expect(await page.content()).not.toContain(key);
+  await dialog.getByRole("button", { name: "Done" }).click();
   await page.reload();
-  const row = page.getByRole("list", { name: "Keys" }).getByRole("listitem");
-  await expect(row).toContainText("never used");
+  const row = page.getByRole("list", { name: "API keys" }).getByRole("listitem");
+  await expect(row).toContainText("Never used");
   expect(await page.content()).not.toContain(key);
 
   keys.set("night-bus", key);
   await publishTo("night-bus", "build", "part-1", "--complete");
-  await page.goto("/night-bus/");
-  await expect(page.getByRole("main").getByRole("heading", { level: 3 }).first()).toBeVisible();
+  await expect(async () => {
+    await page.goto("/night-bus/");
+    await expect(page.getByRole("main").getByRole("heading", { level: 3 }).first()).toBeVisible({
+      timeout: 500,
+    });
+  }).toPass();
   await page.keyboard.press("o");
   await page.getByRole("link", { name: "Settings of this project" }).click();
-  await expect(row).toContainText("last used");
+  await page.getByRole("link", { name: "API keys" }).click();
+  await expect(row).toContainText("Used");
   await row.getByRole("button", { name: "Retract GitHub" }).click();
-  await row.getByRole("button", { name: "Retract for good GitHub" }).click();
-  await expect(row).toContainText("retracted");
+  await dialog.getByRole("button", { name: "Retract key" }).click();
+  await expect(page.getByText("Retracted (1)")).toBeVisible();
   await expect(publishTo("night-bus", "build", "part-1", "--complete")).rejects.toThrow(
     'The key "GitHub" was retracted',
   );
@@ -279,7 +304,7 @@ test("lets someone choose between projects, and go from one to the other", async
   await signInAs(page, "robin@example.com", "example.com");
   await expect(async () => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: site.title })).toBeVisible({ timeout: 500 });
+    await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible({ timeout: 500 });
   }).toPass();
   const cards = page.getByRole("main").getByRole("listitem");
   await expect(cards).toHaveCount(3);
@@ -303,6 +328,35 @@ test("lets someone choose between projects, and go from one to the other", async
   await list.getByRole("link", { name: "All projects" }).click();
   await expect(cards).toHaveCount(3);
   expect(problems).toEqual([]);
+});
+
+test("lets an owner delete a project, with everything in it", async ({ page }) => {
+  await signInAs(page, "olive@example.com");
+  await page.goto("/night-bus/settings#delete");
+  await page.getByRole("button", { name: "Delete project…" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("1 version of its main line");
+  const send = dialog.getByRole("button", { name: "Delete for good" });
+  await expect(send).toBeDisabled();
+  await dialog.getByLabel("Address of the project").fill("night-bus");
+  await expect(send).toBeDisabled();
+  await dialog.getByLabel("I know that nobody can bring it back").check();
+  await dialog.getByLabel("Address of the project").fill("night");
+  await expect(send).toBeDisabled();
+  await dialog.getByLabel("Address of the project").fill("night-bus");
+  await send.click();
+  await expect(page).toHaveURL(`${address}/`);
+  await expect(page.locator('a[href^="/night-bus/"]')).toHaveCount(0);
+  await expect(page.locator('a[href="/shop/"]')).toHaveCount(1);
+  expect((await page.request.get("/night-bus/data/index/main.json")).status()).toBe(404);
+  // Nothing in the bucket, asked directly, and nothing in the database.
+  const owner = { headers: { Authorization: "Bearer owner" } };
+  const bucket = await fetch(`${storage}/storage/v1/b/${site.bucket}/o?prefix=night-bus/`, owner);
+  expect(((await bucket.json()) as { items?: object[] }).items ?? []).toEqual([]);
+  for (const collection of ["keys", "projects", "access"]) {
+    const response = await fetch(`${documents}/${collection}`, owner);
+    expect(await response.text()).not.toContain("night-bus");
+  }
 });
 
 test("says so when something in the browser stops the code of the viewer", async ({ page }) => {

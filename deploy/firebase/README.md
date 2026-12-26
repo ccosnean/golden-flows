@@ -142,22 +142,15 @@ address as its ID and no fields. Deleting it takes that away. The site itself ca
 
 ## Let a project publish
 
-1. Open the site as an [owner](#owners) and choose **Add a project**. Its address is made from its name, such as
-   `/corner-shop/`.
-2. On its settings page, generate two keys, one of each kind. **A key is shown once**, so put it where it goes
-   before you make the next:
-
-   | Kind    | What it may write                | Secret of the repository       |
-   | ------- | -------------------------------- | ------------------------------ |
-   | Publish | Everything of this project       | `GOLDEN_FLOWS_API_KEY`         |
-   | Preview | Only what is about pull requests | `GOLDEN_FLOWS_PREVIEW_API_KEY` |
-
-   On GitHub they go under **Settings → Secrets and variables → Actions**, or `gh secret set GOLDEN_FLOWS_API_KEY`.
-
-3. In the repository of the project, put its address in `golden-flows.json`:
-   `"site": "https://my-flows.web.app/corner-shop/"`.
-4. `golden-flows init --tool ccosnean/golden-flows` writes the workflows. Commit them.
-5. Start `flows-main` once by hand. It records the first version, which pull requests are compared with.
+1. Open the site as an [owner](#owners) and choose **New project**. Its address, such as `/corner-shop/`, can't be
+   changed later.
+2. It opens with the steps for this project, ready to copy. They are:
+   - **Generate a key.** It is shown once. Keep it as the secret `GOLDEN_FLOWS_API_KEY` of the repository: on
+     GitHub under **Settings → Secrets and variables → Actions**, or with `gh secret set GOLDEN_FLOWS_API_KEY`.
+   - Put the address of the project in `golden-flows.json`:
+     `"site": "https://my-flows.web.app/corner-shop/"`.
+   - `golden-flows init --tool ccosnean/golden-flows` writes the workflows. Commit them.
+   - Start `flows-main` once by hand. It records the first version, which pull requests are compared with.
 
 **Somewhere else than GitHub**, or from your own computer, the command does the same. With a key it sends the build
 to the site, and without one it keeps it in a folder:
@@ -170,13 +163,12 @@ GOLDEN_FLOWS_API_KEY=gfk_… golden-flows build --complete
 
 The command and the workflow show what the site says:
 
-| What it says                               | What to do                                                       |
-| ------------------------------------------ | ---------------------------------------------------------------- |
-| "GOLDEN_FLOWS_API_KEY is empty."           | The repository has no secret with that name                      |
-| "This key isn't valid."                    | It was copied in part, or is of another site. Generate a new one |
-| "The key … was retracted on …"             | Someone ended it. Generate a new one                             |
-| "The key … is for corner-shop, not for …"  | `site` in `golden-flows.json` is the address of another project  |
-| "The key … is for previews, so it can't …" | The two secrets are the wrong way round                          |
+| What it says                              | What to do                                                            |
+| ----------------------------------------- | --------------------------------------------------------------------- |
+| "GOLDEN_FLOWS_API_KEY is empty."          | The repository has no secret with that name                           |
+| "This key isn't valid."                   | It was copied in part, is of another site, or its project was deleted |
+| "The key … was retracted on …"            | Someone ended it. Generate a new one                                  |
+| "The key … is for corner-shop, not for …" | `site` in `golden-flows.json` is the address of another project       |
 
 ### Keep keys safe
 
@@ -189,6 +181,18 @@ The command and the workflow show what the site says:
 
 [Decision 15](../../docs/decisions/0015-programs-publish-with-a-key.md) has the reasons.
 
+### Delete a project
+
+An owner can, under **Delete project** in its settings. It says what is in the project, warns when something still
+publishes to it, and asks for the address of the project before it does anything. Then it is gone for good:
+
+- every file in its folder of the bucket. `set-up` turns off the copies that Google keeps of deleted files for a
+  week. Without that step they are still there for so long;
+- its keys, its name, and the rules that are only about it. A rule about every project stays.
+
+What stays: the database can still say for an hour what was in it, and pictures that a browser has loaded
+stay in that browser. The repository keeps its workflows, which fail from then on, so remove them too.
+
 ### The API
 
 The command does this for you. For other programs: files are at `/_api/v1/<project>/files/<path>`, with the header
@@ -200,8 +204,8 @@ The command does this for you. For other programs: files are at `/_api/v1/<proje
 | `GET …/files/<path>`  | The file. With `?about`, `{ "version": "…" }`, which is `0` when there is none |
 | `PUT …/files/<path>`  | `204`. With `?version=…`, only if the file still is that version: else `412`   |
 
-Problems are `{ "error": "…" }`: `400` for what isn't right in the file, `401` for the key, `403` for what this
-key may not do, `404`, and `413` for more than 20 MB.
+Problems are `{ "error": "…" }`: `400` for what isn't right in the file, `401` for the key, `403` for another
+project, `404`, and `413` for more than 20 MB.
 
 ## What is where
 

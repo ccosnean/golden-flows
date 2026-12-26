@@ -14,7 +14,6 @@ import {
 } from "@golden-flows/core";
 import type { Documents } from "./documents.ts";
 import { checkKey } from "./keys.ts";
-import type { Kind } from "./wire.ts";
 
 /** The files of every project, by their path in the bucket. */
 export interface Files {
@@ -24,6 +23,8 @@ export interface Files {
   version(path: string): Promise<string>;
   /** False when it isn't at that version anymore. */
   replace(path: string, content: Uint8Array, version?: string): Promise<boolean>;
+  /** Fine when it isn't there. */
+  remove(path: string): Promise<void>;
 }
 
 /** More than any screen or index, and little enough for several at once. */
@@ -39,7 +40,6 @@ const pullRef = /^refs\/pulls\/[1-9]\d{0,9}\.json$/;
 
 interface Shape {
   readonly path: RegExp;
-  readonly preview?: true;
   /** Its name is the SHA-256 of what is in it, so it never changes. */
   readonly named?: true;
   readonly read?: (document: unknown) => Read<unknown>;
@@ -47,12 +47,12 @@ interface Shape {
 
 /** Everything there can be in a store. Whatever else someone sends is refused. */
 const shapes: readonly Shape[] = [
-  { path: objects, preview: true, named: true },
-  { path: previews, preview: true, named: true, read: readBuild },
-  { path: pullRef, preview: true, read: readRef },
-  { path: pullIndex, preview: true, read: readIndex },
-  { path: pullReport, preview: true, read: readReport },
-  { path: /^index\/pulls\.json$/, preview: true, read: readPulls },
+  { path: objects, named: true },
+  { path: previews, named: true, read: readBuild },
+  { path: pullRef, read: readRef },
+  { path: pullIndex, read: readIndex },
+  { path: pullReport, read: readReport },
+  { path: /^index\/pulls\.json$/, read: readPulls },
   { path: builds, named: true, read: readBuild },
   { path: /^refs\/main\.json$/, read: readRef },
   { path: /^refs\/releases\/[A-Za-z0-9_%.-]+\.json$/, read: readRef },
@@ -89,13 +89,6 @@ export async function answerApi(
     });
   }
   if (request.method !== "PUT") return say(405, "Only GET and PUT.");
-  if (!mayWrite(key.kind, shape)) {
-    return say(
-      403,
-      `The key "${key.name}" is for previews, so it can't write ${inside}. The main line needs a ` +
-        "key that publishes.",
-    );
-  }
   const content = new Uint8Array(await request.arrayBuffer());
   if (content.length > LARGEST) return say(413, `${inside} is larger than 20 MB.`);
   const wrong = problemWith(shape, inside, content);
@@ -108,9 +101,6 @@ export async function answerApi(
   if (await files.replace(file, content, version)) return new Response(null, { status: 204 });
   return say(412, `${inside} was changed meanwhile.`);
 }
-
-const mayWrite = (kind: Kind, shape: Shape): boolean =>
-  kind === "publish" || shape.preview === true;
 
 function problemWith(shape: Shape, path: string, content: Uint8Array): string | undefined {
   if (shape.named) {

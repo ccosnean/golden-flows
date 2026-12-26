@@ -56,28 +56,34 @@ it("writes only under its conditions", async () => {
   const asked = vi.fn(async (_: string, __?: RequestInit) => Response.json({}));
   vi.stubGlobal("fetch", asked);
   const fields = { name: "a", on: true, projects: ["shop"] };
-  expect(await firestore.create("keys", "a/b", fields)).toBe(true);
-  const [url, init] = asked.mock.calls[0] ?? [];
-  expect(url).toBe(
-    `${root}/keys/a%2Fb?currentDocument.exists=false&updateMask.fieldPaths=name` +
-      "&updateMask.fieldPaths=on&updateMask.fieldPaths=projects",
-  );
-  expect(init?.method).toBe("PATCH");
-  expect(JSON.parse(`${init?.body}`)).toEqual({
-    fields: {
-      name: { stringValue: "a" },
-      on: { booleanValue: true },
-      projects: { arrayValue: { values: [{ stringValue: "shop" }] } },
-    },
-  });
+  expect(await firestore.create("keys", "a@b", fields)).toBe(true);
   await firestore.patch("keys", "a", { name: "b" });
-  expect(asked.mock.calls[1]?.[0]).toContain("currentDocument.exists=true");
   await firestore.patch("keys", "a", { name: "b" }, "2026");
-  expect(asked.mock.calls[2]?.[0]).toContain("currentDocument.updateTime=2026");
   await firestore.remove("keys", "a", "2026");
-  expect(asked.mock.calls[3]).toEqual([
-    `${root}/keys/a?currentDocument.updateTime=2026`,
-    expect.objectContaining({ method: "DELETE" }),
+  await firestore.remove("keys", "a");
+  expect(asked.mock.calls.map(([url]) => url)).toEqual(Array(5).fill(`${root}:commit`));
+  const name = "projects/flows/databases/(default)/documents/keys/a";
+  const patch = {
+    update: { name, fields: { name: { stringValue: "b" } } },
+    updateMask: { fieldPaths: ["name"] },
+  };
+  expect(asked.mock.calls.map(([, init]) => JSON.parse(`${init?.body}`).writes[0])).toEqual([
+    {
+      update: {
+        name: `${name}@b`,
+        fields: {
+          name: { stringValue: "a" },
+          on: { booleanValue: true },
+          projects: { arrayValue: { values: [{ stringValue: "shop" }] } },
+        },
+      },
+      updateMask: { fieldPaths: ["name", "on", "projects"] },
+      currentDocument: { exists: false },
+    },
+    { ...patch, currentDocument: { exists: true } },
+    { ...patch, currentDocument: { updateTime: "2026" } },
+    { delete: name, currentDocument: { updateTime: "2026" } },
+    { delete: name },
   ]);
 });
 

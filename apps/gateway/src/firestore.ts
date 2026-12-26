@@ -56,27 +56,36 @@ export class Firestore implements Documents {
   }
 
   create(collection: string, id: string, fields: Fields): Promise<boolean> {
-    return this.#write(at(collection, id), fields, { "currentDocument.exists": "false" });
+    return this.#write(collection, id, fields, { exists: false });
   }
 
   patch(collection: string, id: string, fields: Fields, version?: string): Promise<boolean> {
-    return this.#write(at(collection, id), fields, condition(version));
+    return this.#write(collection, id, fields, condition(version) ?? { exists: true });
   }
 
-  async remove(collection: string, id: string, version?: string): Promise<boolean> {
-    const query = version === undefined ? "" : `?${new URLSearchParams(condition(version))}`;
-    return (await this.#ask("DELETE", at(collection, id) + query)) !== undefined;
+  remove(collection: string, id: string, version?: string): Promise<boolean> {
+    return this.#commit({ delete: this.#name(collection, id) }, condition(version));
   }
 
-  async #write(path: string, fields: Fields, wanted: Record<string, string>): Promise<boolean> {
-    const query = new URLSearchParams(wanted);
-    for (const name of Object.keys(fields)) query.append("updateMask.fieldPaths", name);
-    const body = {
-      fields: Object.fromEntries(
-        Object.entries(fields).map(([name, value]) => [name, encoded(value)]),
-      ),
-    };
-    return (await this.#ask("PATCH", `${path}?${query}`, body)) !== undefined;
+  #write(collection: string, id: string, fields: Fields, wanted: object): Promise<boolean> {
+    const values = Object.entries(fields).map(([name, value]) => [name, encoded(value)]);
+    return this.#commit(
+      {
+        update: { name: this.#name(collection, id), fields: Object.fromEntries(values) },
+        updateMask: { fieldPaths: Object.keys(fields) },
+      },
+      wanted,
+    );
+  }
+
+  /** The condition goes in the body: Google's emulator misreads a time that is in the address. */
+  async #commit(change: object, wanted: object | undefined): Promise<boolean> {
+    const write = { ...change, ...(wanted && { currentDocument: wanted }) };
+    return (await this.#ask("POST", ":commit", { writes: [write] })) !== undefined;
+  }
+
+  #name(collection: string, id: string): string {
+    return `projects/${this.#options.project}/databases/(default)/documents/${collection}/${id}`;
   }
 
   /** Undefined when it isn't there, or a condition isn't met. */
@@ -93,7 +102,8 @@ export class Firestore implements Documents {
     if (response.ok) return response.json();
     const { error } = (await response.json().catch(() => ({}))) as { error?: { status?: string } };
     // Without a database it says NOT_FOUND too, also about a whole collection.
-    if (path.split("?")[0]?.split("/").length === 3 && refused.has(error?.status ?? "")) {
+    const isOne = path === ":commit" || path.split("/").length === 3;
+    if (isOne && refused.has(error?.status ?? "")) {
       return undefined;
     }
     throw new Error(
@@ -105,10 +115,8 @@ export class Firestore implements Documents {
 
 const at = (collection: string, id: string): string => `/${collection}/${encodeURIComponent(id)}`;
 
-const condition = (version: string | undefined): Record<string, string> =>
-  version === undefined
-    ? { "currentDocument.exists": "true" }
-    : { "currentDocument.updateTime": version };
+const condition = (version: string | undefined): object | undefined =>
+  version === undefined ? undefined : { updateTime: version };
 
 const encoded = (value: Value): Encoded =>
   typeof value === "string"

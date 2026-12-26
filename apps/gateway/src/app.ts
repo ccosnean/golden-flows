@@ -209,7 +209,7 @@ export function createGateway(gateway: Gateway): (request: Request) => Promise<R
     if (only !== undefined && projects.length === 1 && !person.isOwner) {
       return answer(303, null, { Location: `/${only.id}/` });
     }
-    return page(200, homePage(gateway.title, projects, person.isOwner));
+    return page(200, homePage(gateway.title, projects, person));
   }
 
   /** The settings of a project, for an owner: the page, and what it asks for. */
@@ -220,15 +220,20 @@ export function createGateway(gateway: Gateway): (request: Request) => Promise<R
     path: string | undefined,
   ): Promise<Response> {
     if (!person.isOwner) return problem(403, "Only an owner of this site may change settings.");
-    if (request.method !== "GET" && !isOwnScript(request)) {
+    if (request.method !== "GET" && request.method !== "HEAD" && !isOwnScript(request)) {
       return problem(403, "This can only be changed on the settings page.");
     }
     if (path !== undefined) {
-      return answerSettings(documents, request, { project, path, by: person.email }, access.forget);
+      return answerSettings(gateway, request, { project, path, by: person.email }, () => {
+        access.forget();
+        contents.forget();
+      });
     }
     const { projects } = await projectsFor(person);
     const known = projects.find(({ id }) => id === project);
-    return known === undefined ? page(404, missingPage()) : page(200, settingsPage(known));
+    return known === undefined
+      ? page(404, missingPage())
+      : page(200, settingsPage(gateway.title, known, person));
   }
 
   return async (request) => {
@@ -259,7 +264,7 @@ export function createGateway(gateway: Gateway): (request: Request) => Promise<R
       if (!person.isOwner) return problem(403, "Only an owner of this site may add a project.");
       if (request.method !== "POST") return problem(405, "Only POST.", { Allow: "POST" });
       if (!isOwnScript(request)) return problem(403, "This can only be done on the first page.");
-      return asPrivate(await createProject(documents, request));
+      return asPrivate(await createProject(gateway, request));
     }
 
     const [id = "", ...rest] = path.split("/");

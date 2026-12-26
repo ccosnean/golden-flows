@@ -242,7 +242,7 @@ describe("with a session", () => {
       change: { files: holding("shop", "web") },
     });
     const page = await several.text();
-    expect(page).toContain('<a href="/web/">');
+    expect(page).toContain('href="/web/"');
     const none = await askSignedIn("/", { change: { files: holding() } });
     expect(await none.text()).toContain("Nothing has been published yet");
   });

@@ -75,17 +75,16 @@ it("lists the projects by title, also one without a main line or that can't be r
     { id: "zebra", title: "zebra", flows: 0, pulls: 0, cover: [] },
   ]);
   expect(readProjects(list).ok).toBe(true);
-  const page = homePage("Our flows", list.projects, false);
+  const page = homePage("Our flows", list.projects, { email: "kit@example.com", isOwner: false });
   expect(page).toContain("3 flows · 1 open pull request · updated 23 Dec 2026");
   expect(page).toContain(`src="/shop/data/objects/${image("1")}"`);
   expect(page).toContain("Nothing on its main line yet");
   // A title is text, whatever is in it.
   const [one] = list.projects;
-  const odd = homePage(
-    "<b>",
-    [{ ...one, id: "a", title: "<i>", flows: 0, pulls: 0, cover: [] }],
-    true,
-  );
+  const odd = homePage("<b>", [{ ...one, id: "a", title: "<i>", flows: 0, pulls: 0, cover: [] }], {
+    email: "olive@example.com",
+    isOwner: true,
+  });
   expect(odd).toContain("&#60;b&#62;");
   expect(odd).toContain("&#60;i&#62;");
   expect(odd).not.toMatch(/<[bi]>/);

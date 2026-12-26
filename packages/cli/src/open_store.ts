@@ -23,7 +23,7 @@ export function storeAddress(
   if (key === "") {
     throw new Failure(
       "GOLDEN_FLOWS_API_KEY is empty. Generate a key in the settings of the project on the site, and keep it " +
-        "as a secret of the repository: GOLDEN_FLOWS_API_KEY or GOLDEN_FLOWS_PREVIEW_API_KEY.",
+        "as a secret of the repository with this name.",
       exit.usage,
     );
   }

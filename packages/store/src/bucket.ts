@@ -112,6 +112,12 @@ export class BucketStore implements Store {
     return response.status !== 412;
   }
 
+  /** Deletes a file. One that isn't there is fine. */
+  async remove(path: string): Promise<void> {
+    const response = await this.#send("DELETE", this.#file(path), { expected: [404] });
+    await response.body?.cancel();
+  }
+
   /** Which version of a file is there. `0` stands for none, as the bucket has it. */
   async version(path: string): Promise<string> {
     const response = await this.#send("GET", `${this.#file(path)}?fields=generation`, {

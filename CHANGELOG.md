@@ -7,14 +7,14 @@ One version covers the whole repo. The format is numbered separately, in every d
 - Pull requests on GitHub show where they are: a check `flows` while one is recorded and compared, and a note
   after the merge until the site has it. Run `golden-flows init --tool … --force` to get the new workflows.
 - A recording that is run again after the merge doesn't open the pull request again on the site.
-- **Projects publish through the site, with keys.** An owner generates them on the new settings page of a
-  project. Each is shown once, is only for that project, and stops working as soon as it is retracted. There are
-  two kinds: one publishes everything, the other only previews of pull requests.
-- The settings page also sets who may see a project. A rule can be about one project or about all.
-- An owner can add a project on the first page of the site.
-- The GitHub workflows need the secrets `GOLDEN_FLOWS_API_KEY` and `GOLDEN_FLOWS_PREVIEW_API_KEY`, and `site` in
-  `golden-flows.json`. The variables `FLOWS_STORE`, `FLOWS_IDENTITY_PROVIDER`, `FLOWS_PUBLISH_ACCOUNT` and
-  `FLOWS_PREVIEW_ACCOUNT` are gone, and so are the accounts in Google Cloud behind them.
+- **Projects publish through the site, with a key.** An owner generates it in the settings of a project. It is
+  shown once, is only for that project, and stops working as soon as it is retracted.
+- The settings of a project also say who may see it. A rule can be about one project or about all.
+- An owner can add a project on the first page of the site, with the steps to publish to it, and delete one with
+  everything in it.
+- The GitHub workflows need the secret `GOLDEN_FLOWS_API_KEY`, and `site` in `golden-flows.json`. The variables
+  `FLOWS_STORE`, `FLOWS_IDENTITY_PROVIDER`, `FLOWS_PUBLISH_ACCOUNT` and `FLOWS_PREVIEW_ACCOUNT` are gone, and so
+  are the accounts in Google Cloud behind them.
 - **For a site that runs already:** run `set-up` again with `--owner <your address>` and deploy. The function
   needs two more rights, and people whom a rule with a `*` lets in have to sign in once more.
 - Viewer: the name of the project opens the list of projects, and the lists have no empty column anymore.

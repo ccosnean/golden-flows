@@ -101,7 +101,7 @@ jobs:
       - id: judge
         name: Judge
         env:
-          GOLDEN_FLOWS_API_KEY: ${{ secrets.GOLDEN_FLOWS_PREVIEW_API_KEY }}
+          GOLDEN_FLOWS_API_KEY: ${{ secrets.GOLDEN_FLOWS_API_KEY }}
         run: |
           pull="repos/$GH_REPO/pulls/$NUMBER"
           if [ "$(gh api "$pull" --jq .head.sha)" != "$COMMIT" ]; then
@@ -182,7 +182,7 @@ jobs:
       - uses: __TOOL__
       - name: Judge again
         env:
-          GOLDEN_FLOWS_API_KEY: ${{ secrets.GOLDEN_FLOWS_PREVIEW_API_KEY }}
+          GOLDEN_FLOWS_API_KEY: ${{ secrets.GOLDEN_FLOWS_API_KEY }}
         run: |
           pull="repos/$GH_REPO/pulls/$NUMBER"
           body="$(gh api "$pull" --jq '.body // ""')"
@@ -227,5 +227,5 @@ jobs:
       - uses: __TOOL__
       - name: Close it
         env:
-          GOLDEN_FLOWS_API_KEY: ${{ secrets.GOLDEN_FLOWS_PREVIEW_API_KEY }}
+          GOLDEN_FLOWS_API_KEY: ${{ secrets.GOLDEN_FLOWS_API_KEY }}
         run: golden-flows close "$NUMBER" || echo "It was never recorded."

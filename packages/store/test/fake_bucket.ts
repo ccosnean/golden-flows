@@ -81,6 +81,10 @@ export class FakeBucket {
       decodeURIComponent(/^\/storage\/v1\/b\/flows\/o\/([^/]+)$/.exec(pathname)?.[1] ?? ""),
     );
     if (file === undefined) return void response.writeHead(404).end();
+    if (request.method === "DELETE") {
+      this.files.delete(decodeURIComponent(pathname.slice(pathname.lastIndexOf("/") + 1)));
+      return void response.writeHead(204).end();
+    }
     if (searchParams.get("alt") === "media") return void response.end(file.content);
     json({ generation: `${file.generation}` });
   }
