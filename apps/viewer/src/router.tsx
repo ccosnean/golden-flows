@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { parseQuery, textOf, writeQuery } from "./address.ts";
 import { Failed, Loading, NotFound } from "./components/states.tsx";
-import { loadIndex, loadPulls, loadReport } from "./data.ts";
+import { loadIndex, loadProjects, loadPulls, loadReport } from "./data.ts";
 import { filtersFrom, queryOf } from "./filters.ts";
 import { ChangesPage } from "./pages/changes.tsx";
 import { type ChangesQuery, loadChanges } from "./pages/changes_data.ts";
@@ -19,7 +19,10 @@ import { pullOf } from "./pull.ts";
 import { Shell } from "./shell.tsx";
 
 const rootRoute = createRootRoute({
-  loader: loadPulls,
+  loader: async () => {
+    const [pulls, projects] = await Promise.all([loadPulls(), loadProjects()]);
+    return { pulls, projects };
+  },
   component: Outlet,
   pendingComponent: Loading,
   errorComponent: Failed,

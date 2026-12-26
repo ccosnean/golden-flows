@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Help } from "./components/help.tsx";
 import { BrandIcon } from "./components/icons.tsx";
 import { Key } from "./components/key.tsx";
+import { ProjectSwitcher } from "./components/project_switcher.tsx";
 import { SearchBox } from "./components/search_box.tsx";
 import { Switcher } from "./components/switcher.tsx";
 import { dateOf } from "./format.ts";
@@ -50,6 +51,7 @@ export function Shell() {
             <BrandIcon />
             {index.project.title}
           </Link>
+          <ProjectSwitcher />
           <Tabs />
           <SearchBox searchId={index.search} />
           <div className="ml-auto flex min-w-0 items-center gap-4 max-sm:order-last max-sm:ml-0 max-sm:w-full">

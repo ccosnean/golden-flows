@@ -1,7 +1,16 @@
 import { createHash } from "node:crypto";
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
-import { contentType, isForever, isReadable, viewerHeaders } from "@golden-flows/core";
+import {
+  contentType,
+  isForever,
+  isReadable,
+  type Projects,
+  paths,
+  viewerHeaders,
+} from "@golden-flows/core";
+import { homePage } from "./home.ts";
+import { isProject } from "./projects.ts";
 import type { Rule } from "./rules.ts";
 
 // Every rule about who gets a file, and which. It knows nothing of Firebase: `firebase.ts` connects
@@ -49,8 +58,10 @@ export interface Gateway {
   readonly rules: () => Promise<readonly Rule[]>;
   /** A file of the bucket, or undefined when there is none. */
   readonly read: (path: string) => Promise<Uint8Array | undefined>;
+  /** What the site is called. */
+  readonly title: string;
   /** The projects in the bucket. */
-  readonly projects: () => Promise<readonly string[]>;
+  readonly projects: () => Promise<Projects>;
   /** A file of the viewer. */
   readonly viewer: (path: string) => Promise<Uint8Array | undefined>;
   /** What anybody may load, to sign in: `page.html`, and what that needs. */
@@ -58,8 +69,6 @@ export interface Gateway {
   /** What the sign-in page has to reach. */
   readonly loginPolicy: string;
 }
-
-const project = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export function createGateway(gateway: Gateway): (request: Request) => Promise<Response> {
   /** The rules that let someone in. */
@@ -128,6 +137,19 @@ export function createGateway(gateway: Gateway): (request: Request) => Promise<R
     });
   }
 
+  /** The first page: the project, or all of them when there are several. */
+  async function front(): Promise<Response> {
+    const { projects } = await gateway.projects();
+    const [only] = projects;
+    if (only !== undefined && projects.length === 1) {
+      return answer(303, null, { Location: `/${only.id}/` });
+    }
+    return answer(200, homePage(gateway.title, projects), {
+      ...viewerHeaders,
+      "Content-Type": contentType("page.html"),
+    });
+  }
+
   return async (request) => {
     const path = pathOf(request.url);
     if (path === undefined) return problem(400, "This is not an address.");
@@ -141,44 +163,30 @@ export function createGateway(gateway: Gateway): (request: Request) => Promise<R
     if (path === "_auth/logout") {
       return answer(303, null, { Location: "/", "Set-Cookie": sessionCookie("", 0) });
     }
-    if (path === "_auth/login.js" || path === "_auth/login.css") {
+    if (/^_auth\/(login\.js|login\.css|home\.css)$/.test(path)) {
       const file = path.slice("_auth/".length);
       return found(request, file, await gateway.login(file));
     }
     if (!(await isSignedIn(request))) return askToSignIn(request);
-    if (path === "") return front(await gateway.projects());
+    if (path === "") return front();
 
     const [id = "", ...rest] = path.split("/");
-    if (!project.test(id)) return problem(404, "Not found.");
+    if (!isProject(id)) return problem(404, "Not found.");
     // Everything the viewer asks for is next to its page, so its address ends with a slash.
     if (rest.length === 0) return answer(308, null, { Location: `/${id}/` });
     const inside = rest.join("/");
     if (inside.startsWith("data/")) {
       const wanted = inside.slice("data/".length);
+      if (wanted === paths.projectList) {
+        const list = JSON.stringify(await gateway.projects());
+        return found(request, wanted, new TextEncoder().encode(list));
+      }
       const content = isReadable(wanted) ? await gateway.read(`${id}/${wanted}`) : undefined;
       return found(request, wanted, content);
     }
     const file = inside === "" ? "index.html" : inside;
     return found(request, file, await gateway.viewer(file));
   };
-}
-
-/** The first page: the project, or a list when there are several. */
-function front(projects: readonly string[]): Response {
-  const [only] = projects;
-  if (only !== undefined && projects.length === 1) {
-    return answer(303, null, { Location: `/${only}/` });
-  }
-  const list =
-    only === undefined
-      ? "<p>Nothing has been published yet.</p>"
-      : `<ul>${projects.map((id) => `<li><a href="/${id}/">${id}</a></li>`).join("")}</ul>`;
-  const page =
-    '<!doctype html><html lang="en"><meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-    '<title>Golden Flows</title><link rel="stylesheet" href="/_auth/login.css">' +
-    `<main><h1>Golden Flows</h1>${list}</main></html>`;
-  return answer(200, page, { ...viewerHeaders, "Content-Type": contentType("page.html") });
 }
 
 async function found(

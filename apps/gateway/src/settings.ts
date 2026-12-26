@@ -1,5 +1,6 @@
 /** What the function has to know about where it runs. */
 export interface Settings {
+  readonly title: string;
   readonly project: string;
   readonly bucket: string;
   readonly region: string;

@@ -19,13 +19,15 @@ const command = createRequire(import.meta.url).resolve("@golden-flows/cli/bin/go
 let project: SampleProject;
 
 /** The command as a workflow runs it: it publishes to the bucket. */
-async function publish(...args: string[]): Promise<string> {
+const publish = (...args: string[]): Promise<string> => publishTo("shop", ...args);
+
+async function publishTo(folder: string, ...args: string[]): Promise<string> {
   const { stdout } = await promisify(execFile)(process.execPath, [command, ...args], {
     cwd: project.root,
     env: {
       ...process.env,
       STORAGE_EMULATOR_HOST: storage,
-      GOLDEN_FLOWS_STORE: `gs://${site.bucket}/shop`,
+      GOLDEN_FLOWS_STORE: `gs://${site.bucket}/${folder}`,
     },
   });
   return stdout;
@@ -148,6 +150,8 @@ test("shows the flows to a colleague, at the address they were sent", async ({ p
 test("signs in with the window of Google, and stays where the link led", async ({ page }) => {
   const refused: string[] = [];
   page.on("console", (message) => {
+    // Google's script sometimes reports how fast it was. That is refused on purpose: nothing needs it.
+    if (message.text().includes("https://apis.google.com/js/gen_204?")) return;
     if (/Content Security Policy/.test(message.text())) refused.push(message.text());
   });
   await page.goto("/shop/#/pull-2/changes");
@@ -181,4 +185,45 @@ test("lost no pull request that was published at the same time", async ({ page }
   const response = await page.request.get("/shop/data/index/pulls.json");
   const { pulls } = (await response.json()) as { pulls: { number: number }[] };
   expect(pulls.map(({ number }) => number).sort()).toEqual([2, 3, 4]);
+});
+
+// Last: from here on the site has two projects.
+test("lets someone choose between projects, and go from one to the other", async ({ page }) => {
+  const problems: string[] = [];
+  page.on("console", (message) => message.type() === "error" && problems.push(message.text()));
+  await publishTo("tickets", "build", "part-1", "--complete");
+  await signInAs(page, "robin@example.com", "example.com");
+  await expect(async () => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: site.title })).toBeVisible({ timeout: 500 });
+  }).toPass();
+  const cards = page.getByRole("main").getByRole("listitem");
+  await expect(cards).toHaveCount(2);
+  const picture = cards.first().locator("img").first();
+  await expect
+    .poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
+  await page.locator('a[href="/shop/"]').click();
+  await expect(page).toHaveURL(/\/shop\/$/);
+
+  await page.getByRole("button", { name: "Another project" }).click();
+  const list = page.getByRole("dialog", { name: "Projects" });
+  await expect(list.locator('[aria-current="true"]')).toHaveAttribute("href", "../shop/");
+  await page.keyboard.press("Escape");
+  await expect(list).toBeHidden();
+  await page.keyboard.press("o");
+  await list.locator('a[href="../tickets/"]').click();
+  await expect(page).toHaveURL(/\/tickets\/$/);
+  await expect(page.getByRole("main").getByRole("heading", { level: 3 }).first()).toBeVisible();
+  await page.keyboard.press("o");
+  await list.getByRole("link", { name: "All projects" }).click();
+  await expect(cards).toHaveCount(2);
+  expect(problems).toEqual([]);
+});
+
+test("says so when something in the browser stops the code of the viewer", async ({ page }) => {
+  await signInAs(page, "robin@example.com", "example.com");
+  await page.route("**/assets/*.js", (route) => route.abort());
+  await page.goto("/shop/");
+  await expect(page.getByText("The page could not load its code.")).toBeVisible({ timeout: 8000 });
 });

@@ -36,7 +36,7 @@ await Promise.all([
     logLevel: "warn",
   }),
 ]);
-for (const file of ["page.html", "login.css"]) {
+for (const file of ["page.html", "login.css", "home.css"]) {
   cpSync(join(root, "src/login", file), join(out, "login", file));
 }
 cpSync(viewer, join(out, "viewer"), { recursive: true, filter: (path) => !path.endsWith(".map") });

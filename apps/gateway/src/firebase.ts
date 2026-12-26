@@ -8,6 +8,7 @@ import { createGateway, type GoogleAccount } from "./app.ts";
 import { files } from "./files.ts";
 import { readRules } from "./firestore.ts";
 import { readGoogleToken } from "./google.ts";
+import { listProjects } from "./projects.ts";
 import { remember } from "./remember.ts";
 import type { Settings } from "./settings.ts";
 
@@ -27,7 +28,8 @@ const bucket = new BucketStore({
   ...(emulator && { server: emulator }),
 });
 
-const MINUTE = 60_000;
+/** How long an answer is kept. Tests don't wait a minute for a rule or a project. */
+const WHILE = firestoreEmulator ? 500 : 60_000;
 
 const handle = createGateway({
   auth: getAuth(),
@@ -35,8 +37,7 @@ const handle = createGateway({
   google: process.env["FIREBASE_AUTH_EMULATOR_HOST"]
     ? async (token) => JSON.parse(token) as GoogleAccount
     : (token) => readGoogleToken(token),
-  // Tests don't wait a minute for a rule.
-  rules: remember(firestoreEmulator ? 500 : MINUTE, () =>
+  rules: remember(WHILE, () =>
     readRules({
       project: settings.project,
       // The emulator lets this one past the rules of the database, as Google does the function.
@@ -45,7 +46,10 @@ const handle = createGateway({
     }),
   ),
   read: (path) => bucket.read(path),
-  projects: remember(MINUTE, () => bucket.folders()),
+  title: settings.title,
+  projects: remember(WHILE, async () =>
+    listProjects(await bucket.folders(), (path) => bucket.read(path)),
+  ),
   viewer: files(join(import.meta.dirname, "viewer")),
   login: files(join(import.meta.dirname, "login")),
   loginPolicy: settings.loginPolicy,

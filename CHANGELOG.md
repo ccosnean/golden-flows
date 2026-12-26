@@ -4,6 +4,9 @@ One version covers the whole repo. The format is numbered separately, in every d
 
 ## Next
 
+- A site with several projects opens with a card for each: some of its screens, how many flows and open
+  pull requests it has, and when it last changed. Inside a project, `o` goes to another one.
+- Viewer: when something in the browser stops its code, the page says so. It used to stay empty.
 - The shared site: `set-up` makes everything a Firebase project needs, except the billing account. Without
   `--yes` it only says what is missing.
 - The shared site: who may sign in is set by rules in Firestore, such as `*@example.com` or

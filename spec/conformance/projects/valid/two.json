@@ -1,0 +1,23 @@
+{
+  "description": "A project, and one that only has a pull request",
+  "document": {
+    "schema": 2,
+    "projects": [
+      {
+        "id": "shop",
+        "title": "Corner Shop",
+        "flows": 8,
+        "pulls": 3,
+        "updated": "2026-12-23T10:00:00Z",
+        "cover": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png"]
+      },
+      {
+        "id": "web-shop",
+        "title": "web-shop",
+        "flows": 0,
+        "pulls": 1,
+        "cover": []
+      }
+    ]
+  }
+}

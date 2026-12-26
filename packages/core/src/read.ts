@@ -4,6 +4,7 @@ import type { Config } from "./generated/config.ts";
 import type { Flow } from "./generated/flow.ts";
 import type { History } from "./generated/history.ts";
 import type { Index } from "./generated/index.ts";
+import type { Projects } from "./generated/projects.ts";
 import type { Pulls } from "./generated/pulls.ts";
 import type { Ref } from "./generated/ref.ts";
 import type { Report } from "./generated/report.ts";
@@ -14,6 +15,7 @@ import {
   flowSchema,
   historySchema,
   indexSchema,
+  projectsSchema,
   pullsSchema,
   refSchema,
   reportSchema,
@@ -28,6 +30,7 @@ import {
   flowProblems,
   historyProblems,
   indexProblems,
+  projectsProblems,
   pullsProblems,
   reportProblems,
 } from "./rules.ts";
@@ -77,6 +80,10 @@ export function readSearch(document: unknown): Read<Search> {
 
 export function readPulls(document: unknown): Read<Pulls> {
   return readCurrent(document, pullsSchema, pullsProblems);
+}
+
+export function readProjects(document: unknown): Read<Projects> {
+  return readCurrent(document, projectsSchema, projectsProblems);
 }
 
 export function readReport(document: unknown): Read<Report> {

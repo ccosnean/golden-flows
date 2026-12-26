@@ -38,6 +38,9 @@ Objects and builds never change. Refs do. The index is computed from builds and 
 again. It names the histories and the search data by their content, so replacing this one file is what
 publishes a build: a reader sees all of it or nothing.
 
+A site that several projects share also answers `index/projects.json` in each of them. Its server makes
+that from their indexes, so no store has it.
+
 The line of a pull request has two versions: the main build it is compared with, and its own newest
 build. It is read like any other line.
 
@@ -49,6 +52,7 @@ build. It is read like any other line.
 | [`ref`](schema/ref.schema.json)                                                                                     | A name that points at a build             |
 | [`index`](schema/index.schema.json), [`history`](schema/history.schema.json), [`search`](schema/search.schema.json) | What the viewer reads                     |
 | [`pulls`](schema/pulls.schema.json)                                                                                 | The pull requests someone can look at     |
+| [`projects`](schema/projects.schema.json)                                                                           | The projects of a shared site             |
 | [`report`](schema/report.schema.json)                                                                               | What a pull request changes, judged       |
 | [`unstable`](schema/unstable.schema.json)                                                                           | The flows that differ by themselves       |
 | [`config`](schema/config.schema.json)                                                                               | A project's settings: `golden-flows.json` |

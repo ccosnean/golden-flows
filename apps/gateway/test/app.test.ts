@@ -1,4 +1,5 @@
 import { gunzipSync } from "node:zlib";
+import type { Projects } from "@golden-flows/core";
 import { describe, expect, it } from "vitest";
 import { createGateway, type Gateway, type Identity, SESSION_COOKIE } from "../src/app.ts";
 import { readRule } from "../src/rules.ts";
@@ -31,7 +32,13 @@ const login: Record<string, string> = {
   "page.html": "<title>sign in</title>",
   "login.js": "sign()",
   "login.css": "p{}",
+  "home.css": "ul{}",
 };
+
+const listed = (...ids: string[]): Projects => ({
+  schema: 2,
+  projects: ids.map((id) => ({ id, title: `<${id}>`, flows: 2, pulls: 1, cover: [] })),
+});
 
 const from = (files: Record<string, string>) => async (path: string) =>
   Object.hasOwn(files, path) ? bytes(files[path] ?? "") : undefined;
@@ -61,7 +68,8 @@ function ask(path: string, { who, method = "GET", cookie, body, headers, change 
     google: async (token) => JSON.parse(token),
     rules: rules("*@example.com", "kit@example.org"),
     read: from(bucket),
-    projects: async () => ["shop"],
+    title: "Our flows",
+    projects: async () => listed("shop"),
     viewer: from(viewer),
     login: from(login),
     loginPolicy: "default-src 'none'",
@@ -212,10 +220,22 @@ describe("with a session", () => {
     const one = await askSignedIn("/");
     expect([one.status, one.headers.get("Location")]).toEqual([303, "/shop/"]);
     expect((await askSignedIn("/shop")).headers.get("Location")).toBe("/shop/");
-    const several = await askSignedIn("/", { change: { projects: async () => ["shop", "web"] } });
-    expect(await several.text()).toContain('<a href="/web/">web</a>');
-    const none = await askSignedIn("/", { change: { projects: async () => [] } });
+    const several = await askSignedIn("/", {
+      change: { projects: async () => listed("shop", "web") },
+    });
+    const page = await several.text();
+    expect(page).toContain('<a href="/web/">');
+    // A title is text, whatever is in it.
+    expect(page).toContain("&#60;web&#62;");
+    expect(page).not.toContain("<web>");
+    const none = await askSignedIn("/", { change: { projects: async () => listed() } });
     expect(await none.text()).toContain("Nothing has been published yet");
+  });
+
+  it("tells every project which others there are, and nobody else", async () => {
+    const path = "/shop/data/index/projects.json";
+    expect(await (await askSignedIn(path)).json()).toEqual(listed("shop"));
+    expect((await ask(path)).status).toBe(401);
   });
 
   it.each([

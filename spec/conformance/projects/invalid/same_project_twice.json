@@ -1,0 +1,30 @@
+{
+  "description": "A project that is there twice",
+  "document": {
+    "schema": 2,
+    "projects": [
+      {
+        "id": "shop",
+        "title": "Corner Shop",
+        "flows": 8,
+        "pulls": 3,
+        "updated": "2026-12-23T10:00:00Z",
+        "cover": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png"]
+      },
+      {
+        "id": "shop",
+        "title": "Corner Shop",
+        "flows": 8,
+        "pulls": 3,
+        "updated": "2026-12-23T10:00:00Z",
+        "cover": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png"]
+      }
+    ]
+  },
+  "problems": [
+    {
+      "path": "$.projects[1].id",
+      "message": "shop is there twice"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import type { Index, Pull, Report } from "@golden-flows/core";
+import type { Index, Listed, Pull, Report } from "@golden-flows/core";
 import { useLoaderData, useRouterState } from "@tanstack/react-router";
 import { pullOf } from "./pull.ts";
 
@@ -10,7 +10,11 @@ export const useIndex = (): Index =>
 export const useReport = (): Report | undefined =>
   useLoaderData({ from: "/{-$line}", select: ({ report }) => report });
 
-export const usePulls = (): readonly Pull[] => useLoaderData({ from: "__root__" });
+export const usePulls = (): readonly Pull[] =>
+  useLoaderData({ from: "__root__", select: ({ pulls }) => pulls });
+
+export const useProjects = (): readonly Listed[] =>
+  useLoaderData({ from: "__root__", select: ({ projects }) => projects });
 
 /**
  * Which page is shown. Not by matching the address: `/changes` could also be a line by that name.

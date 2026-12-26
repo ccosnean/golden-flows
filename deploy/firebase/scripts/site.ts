@@ -79,6 +79,7 @@ export function prepare(site: Site, out: string, emulator?: string): void {
   cpSync(gateway, functions, { recursive: true });
 
   const settings: Settings = {
+    title: site.title,
     project: site.project,
     bucket: site.bucket,
     region: site.region,

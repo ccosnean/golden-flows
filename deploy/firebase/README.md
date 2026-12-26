@@ -133,7 +133,9 @@ Its **document ID is the rule**, and it needs no fields. `set-up … --allow <ru
 
 ## Let a project publish
 
-Every project has a folder of its own in the bucket. GitHub proves who it is by itself, so there is no
+Every project has a folder of its own in the bucket, and a card on the first page of the site. Don't call
+the folder `counter`, `analytics`, `ads` or the like: the folder is part of the address, and blockers of ads
+and trackers stop such addresses. GitHub proves who it is by itself, so there is no
 key to keep. Two accounts, so that what judges a pull request can't touch the main line:
 
 ```bash
