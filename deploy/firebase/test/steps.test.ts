@@ -91,8 +91,8 @@ function cloud({ billing = "True", database = "FIRESTORE_NATIVE" } = {}) {
       const rule = decodeURIComponent(pathname.slice(pathname.lastIndexOf("/") + 1));
       return method === "GET" ? there(rule) : make(rule);
     },
-    turnOnGoogle: async (_, email) => {
-      expect(email).toBe("owner@example.com");
+    turnOnGoogle: async (asked) => {
+      expect(asked).toBe(wanted);
       make("google");
     },
     readSite: () => saved,

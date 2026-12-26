@@ -8,8 +8,8 @@ export interface Tools {
   readonly run: (tool: "gcloud" | "firebase", ...args: string[]) => Promise<string>;
   /** Asks one of Google's own addresses, as whoever is signed in to gcloud. */
   readonly ask: (method: "GET" | "PATCH", url: string, body?: object) => Promise<unknown>;
-  /** Turns on sign-in with Google. */
-  readonly turnOnGoogle: (project: string, supportEmail: string) => Promise<void>;
+  /** Turns on sign-in with Google, whose window shows the title and the address. */
+  readonly turnOnGoogle: (wanted: Wanted) => Promise<void>;
   readonly readSite: () => Site | undefined;
   readonly writeSite: (site: Site) => void;
   readonly say: (line: string) => void;
@@ -41,7 +41,7 @@ const services = ["firebase", "compute", "firestore", "identitytoolkit", "storag
 
 /** Does what is missing, or only says what that is. Returns how many steps were missing. */
 export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Promise<number> {
-  const { project, region, bucket, site, title, supportEmail, allow } = wanted;
+  const { project, region, bucket, site, title, allow } = wanted;
   const { run, ask, say } = tools;
   const wrong = allow.filter((rule) => readRule(rule) === undefined);
   if (wrong.length > 0) {
@@ -195,7 +195,7 @@ export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Prom
         };
         return google.enabled === true;
       },
-      make: () => tools.turnOnGoogle(project, supportEmail),
+      make: () => tools.turnOnGoogle(wanted),
     },
     {
       title: `Sign-in may be used at ${address}`,

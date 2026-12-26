@@ -6,8 +6,7 @@ Whoever your rules let in sees every flow of every project in the bucket. Everyb
 in, at any address, and nothing more. The only thing in a database is those rules, and nothing else has to run.
 
 The tests run all of it on Firebase's emulators, on your own computer: `pnpm emulators` from the top of
-the repo. It needs Java 25. **It hasn't been deployed to a real project yet**, so read the output of the
-commands below the first time.
+the repo. It needs Java 25.
 
 ## How it works
 
@@ -41,6 +40,10 @@ You need [gcloud](https://cloud.google.com/sdk/docs/install), Node 24 and this r
    pnpm --filter @golden-flows/deploy-firebase exec firebase login
    ```
 
+   Does it say later that you aren't signed in, though you are? Then something on your computer keeps the
+   logins of `firebase` in a folder of its own. Name that folder in `XDG_CONFIG_HOME` for these commands. A
+   company may also end both logins after some hours: sign in again and go on.
+
 3. See what is missing. This changes nothing:
 
    ```bash
@@ -62,6 +65,14 @@ You need [gcloud](https://cloud.google.com/sdk/docs/install), Node 24 and this r
    cd deploy/firebase/out
    pnpm --filter @golden-flows/deploy-firebase exec firebase deploy --config "$PWD/firebase.json" \
      --project my-firebase-project --only hosting,functions,firestore
+   ```
+
+   **The first time, it ends with an error about a cleanup policy.** The function is there by then, but the
+   site isn't. Say how long old builds of the function are kept, and deploy again:
+
+   ```bash
+   pnpm --filter @golden-flows/deploy-firebase exec firebase functions:artifacts:setpolicy \
+     --location europe-west1 --days 3 --project my-firebase-project
    ```
 
    Leave out `,firestore` when an app uses the same database: this would replace its rules.

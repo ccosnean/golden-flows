@@ -67,10 +67,12 @@ const tools = (project: string): Tools => ({
       throw new Error(`${response.status} ${(await response.text()).slice(0, 500)}`);
     return response.json();
   },
-  turnOnGoogle: async (id, supportEmail) => {
+  turnOnGoogle: async ({ project: id, title, supportEmail }) => {
     const folder = join(root, "out/sign-in");
     mkdirSync(folder, { recursive: true });
     const googleSignIn = {
+      // Google takes both or neither.
+      oAuthBrandDisplayName: title,
       supportEmail,
       authorizedRedirectUris: [`https://${id}.firebaseapp.com/__/auth/handler`],
     };
