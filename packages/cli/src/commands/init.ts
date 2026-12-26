@@ -40,7 +40,7 @@ export async function init(folder: string, { tool, force }: InitOptions): Promis
       ? "For pull requests on GitHub, run this again with --tool <owner>/<repo of this tool>."
       : `Add the address of the project on your site to ${CONFIG_FILE}: ` +
         '"site": "https://<site>/<project>/". Generate two keys in its settings there, and keep them as ' +
-        "secrets of the repository: FLOWS_PUBLISH_KEY, and FLOWS_PREVIEW_KEY for the one that is only " +
+        "secrets of the repository: GOLDEN_FLOWS_API_KEY, and GOLDEN_FLOWS_PREVIEW_API_KEY for the one that is only " +
         "for previews. Then start flows-main once by hand.",
   ];
   return [...said, "", "Next:", ...next.map((line) => `  - ${line}`)].join("\n");

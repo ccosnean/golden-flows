@@ -10,7 +10,7 @@ The command line of Golden Flows. It works on a project: a folder with a `golden
 - `live`: which tags customers use, such as `["production/*"]`. Without it, say it with `--live`.
 - `record`: the command that records every flow. `setup`: what a fresh copy needs before that.
 - `screens`: the files that draw screens. `guarded`: the files that decide what is recorded.
-- `site`: the project on a shared site. Reports link to it. **With a key in `GOLDEN_FLOWS_KEY`, builds are kept
+- `site`: the project on a shared site. Reports link to it. **With a key in `GOLDEN_FLOWS_API_KEY`, builds are kept
   there**, and a publish checks that it asks for a login.
 - `store`: where builds are kept without a key: a folder, or `gs://<bucket>/<project>` with a token in
   `GOLDEN_FLOWS_TOKEN` or gcloud. `--store` and `GOLDEN_FLOWS_STORE` go before all of this.

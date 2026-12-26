@@ -116,10 +116,10 @@ describe("the workflows", () => {
       // Only the steps that publish get a key, and none of these runs code of a pull request.
       const keys = new Set(text.match(/secrets\.\w+/g));
       const key = {
-        "flows-main.yml": "secrets.FLOWS_PUBLISH_KEY",
-        "flows-release.yml": "secrets.FLOWS_PUBLISH_KEY",
-        "flows-stable.yml": "secrets.FLOWS_PUBLISH_KEY",
-        "flows-judge.yml": "secrets.FLOWS_PREVIEW_KEY",
+        "flows-main.yml": "secrets.GOLDEN_FLOWS_API_KEY",
+        "flows-release.yml": "secrets.GOLDEN_FLOWS_API_KEY",
+        "flows-stable.yml": "secrets.GOLDEN_FLOWS_API_KEY",
+        "flows-judge.yml": "secrets.GOLDEN_FLOWS_PREVIEW_API_KEY",
       }[name];
       expect([...keys]).toEqual(key === undefined ? [] : [key]);
       expect(text).not.toContain("secrets: inherit");

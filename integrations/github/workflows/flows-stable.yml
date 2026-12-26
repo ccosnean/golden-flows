@@ -40,7 +40,7 @@ jobs:
       - uses: __TOOL__
       - name: Compare them
         env:
-          GOLDEN_FLOWS_KEY: ${{ secrets.FLOWS_PUBLISH_KEY }}
+          GOLDEN_FLOWS_API_KEY: ${{ secrets.GOLDEN_FLOWS_API_KEY }}
         run: |
           golden-flows stable "$RUNNER_TEMP/recordings/one" "$RUNNER_TEMP/recordings/two" --remember \
             | tee -a "$GITHUB_STEP_SUMMARY"

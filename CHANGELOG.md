@@ -12,7 +12,7 @@ One version covers the whole repo. The format is numbered separately, in every d
   two kinds: one publishes everything, the other only previews of pull requests.
 - The settings page also sets who may see a project. A rule can be about one project or about all.
 - An owner can add a project on the first page of the site.
-- The GitHub workflows need the secrets `FLOWS_PUBLISH_KEY` and `FLOWS_PREVIEW_KEY`, and `site` in
+- The GitHub workflows need the secrets `GOLDEN_FLOWS_API_KEY` and `GOLDEN_FLOWS_PREVIEW_API_KEY`, and `site` in
   `golden-flows.json`. The variables `FLOWS_STORE`, `FLOWS_IDENTITY_PROVIDER`, `FLOWS_PUBLISH_ACCOUNT` and
   `FLOWS_PREVIEW_ACCOUNT` are gone, and so are the accounts in Google Cloud behind them.
 - **For a site that runs already:** run `set-up` again with `--owner <your address>` and deploy. The function

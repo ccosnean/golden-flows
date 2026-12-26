@@ -61,7 +61,7 @@ export async function checkKey(
   if (authorization === null || authorization === "") {
     return {
       status: 401,
-      error: `This needs a key: "Authorization: Bearer <key>", or GOLDEN_FLOWS_KEY for the command. ${NEW_ONE}`,
+      error: `This needs a key: "Authorization: Bearer <key>", or GOLDEN_FLOWS_API_KEY for the command. ${NEW_ONE}`,
     };
   }
   const [, id, secret] = written.exec(authorization.replace(/^Bearer +/i, "")) ?? [];

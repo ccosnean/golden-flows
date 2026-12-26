@@ -30,7 +30,7 @@ async function publishTo(folder: string, ...args: string[]): Promise<string> {
     cwd: project.root,
     env: {
       ...process.env,
-      GOLDEN_FLOWS_KEY: keys.get(folder),
+      GOLDEN_FLOWS_API_KEY: keys.get(folder),
       GOLDEN_FLOWS_STORE: `${address}/${folder}`,
     },
   });

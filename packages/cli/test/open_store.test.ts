@@ -7,26 +7,26 @@ afterEach(() => vi.unstubAllEnvs());
 const site = "https://flows.example/shop/";
 
 it("goes to the site of the project when there is a key, and else stays on this computer", () => {
-  vi.stubEnv("GOLDEN_FLOWS_KEY", undefined);
+  vi.stubEnv("GOLDEN_FLOWS_API_KEY", undefined);
   expect(storeAddress({ site }, undefined)).toBe(".golden-flows-store");
   expect(storeAddress({ site, store: "elsewhere" }, undefined)).toBe("elsewhere");
-  vi.stubEnv("GOLDEN_FLOWS_KEY", "gfk_a");
+  vi.stubEnv("GOLDEN_FLOWS_API_KEY", "gfk_a");
   expect(storeAddress({ site, store: "elsewhere" }, undefined)).toBe(site);
   expect(storeAddress({ site }, "asked")).toBe("asked");
 });
 
 it("doesn't publish to a folder that is gone after a workflow", () => {
-  vi.stubEnv("GOLDEN_FLOWS_KEY", "");
-  expect(() => storeAddress({ site }, undefined)).toThrow("FLOWS_PUBLISH_KEY");
-  vi.stubEnv("GOLDEN_FLOWS_KEY", "gfk_a");
+  vi.stubEnv("GOLDEN_FLOWS_API_KEY", "");
+  expect(() => storeAddress({ site }, undefined)).toThrow("GOLDEN_FLOWS_API_KEY");
+  vi.stubEnv("GOLDEN_FLOWS_API_KEY", "gfk_a");
   expect(() => storeAddress({}, undefined)).toThrow('has no "site"');
 });
 
 it("opens what the address is", () => {
-  vi.stubEnv("GOLDEN_FLOWS_KEY", undefined);
+  vi.stubEnv("GOLDEN_FLOWS_API_KEY", undefined);
   expect(openStore("/", "a/folder")).toBeInstanceOf(FolderStore);
   expect(openStore("/", "gs://flows/shop")).toBeInstanceOf(BucketStore);
-  expect(() => openStore("/", site)).toThrow("needs a key in GOLDEN_FLOWS_KEY");
-  vi.stubEnv("GOLDEN_FLOWS_KEY", " gfk_a\n");
+  expect(() => openStore("/", site)).toThrow("needs a key in GOLDEN_FLOWS_API_KEY");
+  vi.stubEnv("GOLDEN_FLOWS_API_KEY", " gfk_a\n");
   expect(openStore("/", site)).toBeInstanceOf(SiteStore);
 });

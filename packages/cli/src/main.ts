@@ -62,7 +62,7 @@ const help = `Golden Flows: what an app looks like, journey by journey, and what
 
 Every command works on the project in this folder, which has a golden-flows.json.
 Use --project <folder> for another one.
-Builds are kept in a folder of the project. With a key in GOLDEN_FLOWS_KEY they go to the shared site
+Builds are kept in a folder of the project. With a key in GOLDEN_FLOWS_API_KEY they go to the shared site
 that file names in "site". An owner of the site generates keys in the settings of the project there.
 --store or GOLDEN_FLOWS_STORE names another place: a folder, https://<site>/<project>, or
 gs://<bucket>/<project> with an access token in GOLDEN_FLOWS_TOKEN or a gcloud that is signed in.

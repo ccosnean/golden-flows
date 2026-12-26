@@ -17,19 +17,19 @@ export function storeAddress(
   asked: string | undefined,
 ): string {
   if (asked !== undefined) return asked;
-  const key = process.env["GOLDEN_FLOWS_KEY"];
+  const key = process.env["GOLDEN_FLOWS_API_KEY"];
   if (key === undefined) return store ?? ".golden-flows-store";
   // In a workflow this is a secret that nobody made. Publishing to a folder there would look fine.
   if (key === "") {
     throw new Failure(
-      "GOLDEN_FLOWS_KEY is empty. Generate a key in the settings of the project on the site, and keep it " +
-        "as a secret of the repository: FLOWS_PUBLISH_KEY or FLOWS_PREVIEW_KEY.",
+      "GOLDEN_FLOWS_API_KEY is empty. Generate a key in the settings of the project on the site, and keep it " +
+        "as a secret of the repository: GOLDEN_FLOWS_API_KEY or GOLDEN_FLOWS_PREVIEW_API_KEY.",
       exit.usage,
     );
   }
   if (site === undefined) {
     throw new Failure(
-      'There is a key in GOLDEN_FLOWS_KEY, but golden-flows.json has no "site" to use it for. Add the ' +
+      'There is a key in GOLDEN_FLOWS_API_KEY, but golden-flows.json has no "site" to use it for. Add the ' +
         'address of the project: "site": "https://<site>/<project>/"',
       exit.usage,
     );
@@ -40,10 +40,10 @@ export function storeAddress(
 /** The store at `address`: a site, a bucket, or a folder as seen from the project. */
 export function openStore(root: string, address: string): Store {
   if (/^https?:/.test(address)) {
-    const key = process.env["GOLDEN_FLOWS_KEY"];
+    const key = process.env["GOLDEN_FLOWS_API_KEY"];
     if (key) return new SiteStore({ address, key: key.trim() });
     throw new Failure(
-      `${address} needs a key in GOLDEN_FLOWS_KEY. Generate one in the settings of the project there.`,
+      `${address} needs a key in GOLDEN_FLOWS_API_KEY. Generate one in the settings of the project there.`,
       exit.usage,
     );
   }

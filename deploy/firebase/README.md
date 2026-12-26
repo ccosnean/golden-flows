@@ -147,12 +147,12 @@ address as its ID and no fields. Deleting it takes that away. The site itself ca
 2. On its settings page, generate two keys, one of each kind. **A key is shown once**, so put it where it goes
    before you make the next:
 
-   | Kind    | What it may write                | Secret of the repository |
-   | ------- | -------------------------------- | ------------------------ |
-   | Publish | Everything of this project       | `FLOWS_PUBLISH_KEY`      |
-   | Preview | Only what is about pull requests | `FLOWS_PREVIEW_KEY`      |
+   | Kind    | What it may write                | Secret of the repository       |
+   | ------- | -------------------------------- | ------------------------------ |
+   | Publish | Everything of this project       | `GOLDEN_FLOWS_API_KEY`         |
+   | Preview | Only what is about pull requests | `GOLDEN_FLOWS_PREVIEW_API_KEY` |
 
-   On GitHub they go under **Settings → Secrets and variables → Actions**, or `gh secret set FLOWS_PUBLISH_KEY`.
+   On GitHub they go under **Settings → Secrets and variables → Actions**, or `gh secret set GOLDEN_FLOWS_API_KEY`.
 
 3. In the repository of the project, put its address in `golden-flows.json`:
    `"site": "https://my-flows.web.app/corner-shop/"`.
@@ -163,7 +163,7 @@ address as its ID and no fields. Deleting it takes that away. The site itself ca
 to the site, and without one it keeps it in a folder:
 
 ```bash
-GOLDEN_FLOWS_KEY=gfk_… golden-flows build --complete
+GOLDEN_FLOWS_API_KEY=gfk_… golden-flows build --complete
 ```
 
 ### When a key isn't accepted
@@ -172,7 +172,7 @@ The command and the workflow show what the site says:
 
 | What it says                               | What to do                                                       |
 | ------------------------------------------ | ---------------------------------------------------------------- |
-| "GOLDEN_FLOWS_KEY is empty."               | The repository has no secret with that name                      |
+| "GOLDEN_FLOWS_API_KEY is empty."           | The repository has no secret with that name                      |
 | "This key isn't valid."                    | It was copied in part, or is of another site. Generate a new one |
 | "The key … was retracted on …"             | Someone ended it. Generate a new one                             |
 | "The key … is for corner-shop, not for …"  | `site` in `golden-flows.json` is the address of another project  |
