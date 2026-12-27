@@ -36,6 +36,7 @@ it("makes everything firebase deploy needs", () => {
   expect(config.hosting.rewrites).toEqual([
     { source: "**", function: { functionId: "site", region: site.region } },
   ]);
+  expect(config.storage).toEqual([{ bucket: site.bucket, rules: "storage.rules" }]);
   expect(read("firestore.rules")).toContain("allow read, write: if false;");
   expect(read("storage.rules")).toContain("allow read, write: if false;");
   expect(read("functions/login/page.html")).toContain("<h1>Q&amp;A flows</h1>");

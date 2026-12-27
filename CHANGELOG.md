@@ -18,7 +18,8 @@ One version covers the whole repo. The format is numbered separately, in every d
 - The shared site: you stay signed in until you sign out. It used to be 12 hours.
   "Sign out" is in the list that the name of a project opens. When someone leaves, disable their
   account in the Firebase console too. Everybody has to sign in once more after this update.
-- **For a site that runs already:** run `set-up` again with `--owner <your address>` and deploy. The function
+- **For a site that runs already:** run `set-up` again with `--owner <your address>` and deploy, now with
+  `,storage` at the end: the bucket is part of Firebase Storage, and its rules refuse everybody but the site. The function
   needs two more rights, and people whom a rule with a `*` lets in have to sign in once more.
 - Viewer: the name of the project opens the list of projects, and the lists have no empty column anymore.
 - A site with several projects opens with a card for each: some of its screens, how many flows and open

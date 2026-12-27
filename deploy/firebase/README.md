@@ -66,7 +66,7 @@ You need [gcloud](https://cloud.google.com/sdk/docs/install), Node 24 and this r
    pnpm --filter @golden-flows/deploy-firebase prepare-site
    cd deploy/firebase/out
    pnpm --filter @golden-flows/deploy-firebase exec firebase deploy --config "$PWD/firebase.json" \
-     --project my-firebase-project --only hosting,functions,firestore
+     --project my-firebase-project --only hosting,functions,firestore,storage
    ```
 
    **The first time, it ends with an error about a cleanup policy.** The function is there by then, but the
@@ -88,7 +88,7 @@ You need [gcloud](https://cloud.google.com/sdk/docs/install), Node 24 and this r
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Services of Google Cloud     | Firebase, Compute, Firestore, Identity Toolkit and Storage                                                     |
 | A web app and a Hosting site | The sign-in page, and the address                                                                              |
-| A private bucket             | The flows. Nobody can make it public by accident                                                               |
+| A private bucket             | The flows, under Storage in the Firebase console. Only the site reads it                                       |
 | A Firestore database         | Who may sign in, who is, and the keys                                                                          |
 | Three roles for the function | It reads and writes the bucket and the database, and looks up accounts. It runs as the default compute account |
 | Sign-in with Google          | Switched on, and allowed at the address of the site                                                            |

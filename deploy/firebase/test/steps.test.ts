@@ -96,6 +96,12 @@ function cloud({ billing = "True", database = "FIRESTORE_NATIVE" } = {}) {
         domains = (body as { authorizedDomains: string[] }).authorizedDomains;
         return make("domains");
       }
+      if (pathname.startsWith("/v1beta/projects/my-flows/buckets/my-flows-bucket")) {
+        there("bucket");
+        if (method === "GET") return there("link");
+        expect(pathname).toMatch(/:addFirebase$/);
+        return make("link");
+      }
       const rule = decodeURIComponent(pathname.split("/").slice(-2).join("/"));
       return method === "GET" ? there(rule) : make(rule);
     },
@@ -130,6 +136,7 @@ it("makes everything once, and nothing the second time", async () => {
     "site",
     "bucket",
     "no copies",
+    "link",
     "database",
     "bucket roles/storage.objectUser",
     "project roles/firebaseauth.admin",

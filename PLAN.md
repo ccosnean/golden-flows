@@ -64,7 +64,7 @@ Everything is an object named by the SHA-256 of its content, like git:
 `browser → Firebase Hosting → gateway function (Firebase Auth) → private Firebase Storage bucket`
 
 - `deploy/firebase` holds the config, rules, setup steps and deploy script. **Everything needed to host it yourself is in the repo;** the Firebase project and bucket are values you fill in, and who may sign in is set on the site.
-- **The Firebase Emulator Suite runs the whole thing locally** (Hosting, Functions, Auth, Storage). Our own tests use it, so no cloud project is needed until the first real deploy.
+- **The Firebase Emulator Suite runs the whole thing locally** (Hosting, Functions, Auth, Firestore, Storage). Our own tests use it, so no cloud project is needed until the first real deploy.
 - The bucket's rules refuse every direct read. Files are reachable only through the gateway.
 - Two separate deploys: the **site** when its code changes, and the **flows** on every merge and pull request, sent by each project to the API of the site.
 

@@ -31,9 +31,14 @@ export interface Wanted {
   readonly owners: readonly string[];
 }
 
-const services = ["firebase", "compute", "firestore", "identitytoolkit", "storage"].map(
-  (name) => `${name}.googleapis.com`,
-);
+const services = [
+  "firebase",
+  "compute",
+  "firestore",
+  "identitytoolkit",
+  "storage",
+  "firebasestorage",
+].map((name) => `${name}.googleapis.com`);
 
 /** Does what is missing, or only says what that is. Returns how many steps were missing. */
 export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Promise<number> {
@@ -84,6 +89,7 @@ export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Prom
       .authorizedDomains ?? [];
   const address = `${site}.web.app`;
   const documents = `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents`;
+  const linked = `https://firebasestorage.googleapis.com/v1beta/projects/${project}/buckets/${bucket}`;
   const account = `serviceAccount:${number}-compute@developer.gserviceaccount.com`;
 
   const entry = (collection: string, what: string, text: string): Step => {
@@ -162,6 +168,12 @@ export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Prom
       },
       make: () =>
         run("gcloud", "storage", "buckets", "update", `gs://${bucket}`, "--clear-soft-delete"),
+    },
+    {
+      // Firebase shows it in its console then, and the rules of the deploy keep everybody else out.
+      title: `gs://${bucket} is a bucket of Firebase Storage`,
+      isDone: () => works(ask("GET", linked)),
+      make: () => ask("POST", `${linked}:addFirebase`, {}),
     },
     {
       title: `The Firestore database (default), in ${region}`,

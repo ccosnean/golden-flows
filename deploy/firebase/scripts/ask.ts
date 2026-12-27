@@ -1,6 +1,10 @@
 import { start } from "./start.ts";
 
-export type Ask = (method: "GET" | "PATCH" | "PUT", url: string, body?: object) => Promise<unknown>;
+export type Ask = (
+  method: "GET" | "PATCH" | "POST" | "PUT",
+  url: string,
+  body?: object,
+) => Promise<unknown>;
 
 /** Asks Google's own addresses, as whoever is signed in to gcloud. */
 export const asker =
