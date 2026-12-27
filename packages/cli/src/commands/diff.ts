@@ -9,7 +9,7 @@ import {
   readIndex,
   type StepChange,
 } from "@golden-flows/core";
-import { readDocument, readStoredFlow } from "@golden-flows/store";
+import { mapInTurns, readDocument, readStoredFlow } from "@golden-flows/store";
 import { exit, Failure } from "../failure.ts";
 import type { Project } from "../project.ts";
 import { count } from "../publish.ts";
@@ -106,15 +106,15 @@ async function changesOf(
   });
   const read = async (id: string | undefined) =>
     id === undefined ? undefined : readStoredFlow(store, id);
-  const changes: Changed[] = [];
-  for (const { flow, variants } of differences) {
-    for (const [variant, { before, after }] of Object.entries(variants)) {
-      const change = compareFlows(await read(before), await read(after), { pictures });
-      if (change.status !== "same")
-        changes.push({ id: flow.id, variant, title: flow.title, change });
-    }
-  }
-  return changes;
+  const pairs = differences.flatMap(({ flow, variants }) =>
+    Object.entries(variants).map(([variant, pair]) => ({ flow, variant, ...pair })),
+  );
+  const changes = await mapInTurns(pairs, async ({ flow, variant, before, after }) => {
+    const [older, newer] = await Promise.all([read(before), read(after)]);
+    const change = compareFlows(older, newer, { pictures });
+    return { id: flow.id, variant, title: flow.title, change };
+  });
+  return changes.filter(({ change }) => change.status !== "same");
 }
 
 /** A version by its label, one of its releases, or the start of its commit. */

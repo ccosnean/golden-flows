@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
 import type { Config } from "@golden-flows/core";
-import { BucketStore, FolderStore, SiteStore, type Store } from "@golden-flows/store";
+import { BucketStore, FolderStore, KeptStore, SiteStore, type Store } from "@golden-flows/store";
 import { exit, Failure } from "./failure.ts";
 
 /** A token is good for an hour. This is a good while before that. */
@@ -41,7 +41,7 @@ export function storeAddress(
 export function openStore(root: string, address: string): Store {
   if (/^https?:/.test(address)) {
     const key = process.env["GOLDEN_FLOWS_API_KEY"];
-    if (key) return new SiteStore({ address, key: key.trim() });
+    if (key) return new KeptStore(new SiteStore({ address, key: key.trim() }));
     throw new Failure(
       `${address} needs a key in GOLDEN_FLOWS_API_KEY. Generate one in the settings of the project there.`,
       exit.usage,
@@ -50,8 +50,10 @@ export function openStore(root: string, address: string): Store {
   if (!address.startsWith("gs://")) return new FolderStore(resolve(root, address));
   // What Google's own libraries go by too.
   const server = process.env["STORAGE_EMULATOR_HOST"];
-  if (server) return new BucketStore({ address, server, token: async () => "emulator" });
-  return new BucketStore({ address, token: accessToken() });
+  if (server) {
+    return new KeptStore(new BucketStore({ address, server, token: async () => "emulator" }));
+  }
+  return new KeptStore(new BucketStore({ address, token: accessToken() }));
 }
 
 /** Gives the token someone set, or else asks gcloud for one. */

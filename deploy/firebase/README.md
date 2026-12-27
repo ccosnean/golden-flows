@@ -137,7 +137,7 @@ address as its ID and no fields. Deleting it takes that away. The site itself ca
 | "This account may not see the flows."             | No rule has their address. Add one, or let them choose another account             |
 | "No Google Workspace manages this account, …"     | Only a rule with a `*` has it. Add a rule with their whole address                 |
 | "The site has a problem. Its log says which."     | Often the rules can't be read: is there a database, and has the function its role? |
-| The page to sign in again, though they were in    | Their rule is gone, or the 12 hours are over                                       |
+| The page to sign in again, though they were in    | Their rule is gone, or their account disabled                                      |
 | A Google page that says the address isn't allowed | Run `set-up` again: it allows sign-in at the address of the site                   |
 
 `firebase functions:log --project my-firebase-project` shows the log.

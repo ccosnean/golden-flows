@@ -5,15 +5,15 @@ broke, and how the product works now. [PLAN.md](PLAN.md) has the why, the design
 
 **Status: phases 1 and 2 are done.** Flows are recorded from Flutter, stored with their history and shown
 by the viewer. A pull request is held against what it said it would change, in CI and on your own
-computer. A shared site can be hosted on Firebase. The workflows that a project gets and the site are
-tested here, and haven't run on GitHub or in the cloud yet. Next is phase 3: the view for product owners.
+computer. A shared site can be hosted on Firebase, and projects publish to it from GitHub with a key. All of it runs
+for real, on a small app so far: expect changes before 1.0. Next is phase 3: the view for product owners.
 
 ## Use it in a Flutter app
 
 You need Flutter 3.35 or newer, on macOS or Linux. Add the SDK:
 
 ```bash
-flutter pub add 'dev:golden_flows:{"git":{"url":"https://github.com/ccosnean/golden-flows.git","path":"sdks/flutter","ref":"v0.1.0"}}'
+flutter pub add 'dev:golden_flows:{"git":{"url":"https://github.com/ccosnean/golden-flows.git","path":"sdks/flutter","ref":"v0.2.0"}}'
 ```
 
 and get the command, one file that needs nothing else:

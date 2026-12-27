@@ -2,6 +2,7 @@ import { paths, type Ref, type Report } from "@golden-flows/core";
 import {
   computePull,
   mainRef,
+  mapInTurns,
   pullRefs,
   putRef,
   putReport,
@@ -51,8 +52,17 @@ export async function reindex(project: Project): Promise<string> {
   return `${count(present, "flow")} in ${count(versions.length, "version")}.${left}`;
 }
 
+/** Pull requests worked on at the same time. Each asks for many files at once itself. */
+const PULLS_AT_ONCE = 4;
+
 /** Shows a pull request where it is now. Its place in the list comes last. */
 export async function publishPull(project: Project, ref: Ref): Promise<Report> {
+  const report = await writePull(project, ref);
+  await writePullList(project.store);
+  return report;
+}
+
+async function writePull(project: Project, ref: Ref): Promise<Report> {
   const { line, changes, report } = await computePull(project.store, {
     project: identity(project),
     ref,
@@ -61,7 +71,6 @@ export async function publishPull(project: Project, ref: Ref): Promise<Report> {
   await putReport(project.store, Number(ref.name), report);
   await writeLine(project.store, line);
   await putRef(project.store, paths.pull(Number(ref.name)), { ...ref, changes });
-  await writePullList(project.store);
   return report;
 }
 
@@ -69,8 +78,10 @@ export async function publishPull(project: Project, ref: Ref): Promise<Report> {
 export async function reindexAll(project: Project): Promise<string> {
   const summary = await reindex(project);
   const refs = await pullRefs(project.store);
-  for (const ref of refs) await publishPull(project, ref);
-  return refs.length === 0 ? summary : `${summary} ${count(refs.length, "pull request")}.`;
+  if (refs.length === 0) return summary;
+  await mapInTurns(refs, (ref) => writePull(project, ref), PULLS_AT_ONCE);
+  await writePullList(project.store);
+  return `${summary} ${count(refs.length, "pull request")}.`;
 }
 
 export const count = (number: number, word: string): string =>

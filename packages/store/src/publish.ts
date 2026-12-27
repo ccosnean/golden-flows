@@ -355,12 +355,13 @@ async function inTurns<T>(items: readonly T[], work: (item: T) => Promise<unknow
 export async function mapInTurns<T, R>(
   items: readonly T[],
   work: (item: T) => Promise<R>,
+  atOnce = AT_ONCE,
 ): Promise<R[]> {
   const results = new Array<R>(items.length);
   const waiting = items.entries();
   const worker = async (): Promise<void> => {
     for (const [index, item] of waiting) results[index] = await work(item);
   };
-  await Promise.all(Array.from({ length: Math.min(AT_ONCE, items.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(atOnce, items.length) }, worker));
   return results;
 }
