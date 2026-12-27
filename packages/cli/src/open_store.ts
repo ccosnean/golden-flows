@@ -1,14 +1,52 @@
 import { execFile } from "node:child_process";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
-import { BucketStore, FolderStore, type Store } from "@golden-flows/store";
+import type { Config } from "@golden-flows/core";
+import { BucketStore, FolderStore, SiteStore, type Store } from "@golden-flows/store";
 import { exit, Failure } from "./failure.ts";
 
 /** A token is good for an hour. This is a good while before that. */
 const TOKEN_MS = 30 * 60_000;
 
-/** The store at `address`: a bucket, or a folder as seen from the project. */
+/**
+ * Where a project keeps its builds: the address that was asked for, else the site when there is a key
+ * for it, else what its golden-flows.json names.
+ */
+export function storeAddress(
+  { site, store }: Pick<Config, "site" | "store">,
+  asked: string | undefined,
+): string {
+  if (asked !== undefined) return asked;
+  const key = process.env["GOLDEN_FLOWS_API_KEY"];
+  if (key === undefined) return store ?? ".golden-flows-store";
+  // In a workflow this is a secret that nobody made. Publishing to a folder there would look fine.
+  if (key === "") {
+    throw new Failure(
+      "GOLDEN_FLOWS_API_KEY is empty. Generate a key in the settings of the project on the site, and keep it " +
+        "as a secret of the repository with this name.",
+      exit.usage,
+    );
+  }
+  if (site === undefined) {
+    throw new Failure(
+      'There is a key in GOLDEN_FLOWS_API_KEY, but golden-flows.json has no "site" to use it for. Add the ' +
+        'address of the project: "site": "https://<site>/<project>/"',
+      exit.usage,
+    );
+  }
+  return site;
+}
+
+/** The store at `address`: a site, a bucket, or a folder as seen from the project. */
 export function openStore(root: string, address: string): Store {
+  if (/^https?:/.test(address)) {
+    const key = process.env["GOLDEN_FLOWS_API_KEY"];
+    if (key) return new SiteStore({ address, key: key.trim() });
+    throw new Failure(
+      `${address} needs a key in GOLDEN_FLOWS_API_KEY. Generate one in the settings of the project there.`,
+      exit.usage,
+    );
+  }
   if (!address.startsWith("gs://")) return new FolderStore(resolve(root, address));
   // What Google's own libraries go by too.
   const server = process.env["STORAGE_EMULATOR_HOST"];

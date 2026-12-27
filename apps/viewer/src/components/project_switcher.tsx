@@ -1,40 +1,58 @@
 import type { Listed } from "@golden-flows/core";
-import { useRouter } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { projectHere } from "../data.ts";
 import { focusItem, moveFocus } from "../focus.ts";
 import { dateOf, plural } from "../format.ts";
 import { useProjects } from "../line.ts";
 import { useShortcuts } from "../shortcuts.ts";
-import { CheckIcon, DownIcon } from "./icons.tsx";
+import { BrandIcon, DownIcon } from "./icons.tsx";
 import { Key } from "./key.tsx";
 import { Modal } from "./modal.tsx";
+import { RowTitle } from "./row_title.tsx";
 
-/** Goes to another project of the same site. With only one there is nothing to choose. */
-export function ProjectSwitcher() {
-  const several = useProjects().length > 1;
-  return several ? <Choice /> : null;
+interface Props {
+  /** The title of the project that is shown. */
+  readonly title: string;
 }
 
-function Choice() {
+/**
+ * Which project this is. When there are others, settings to change, or an account to sign out of, its name
+ * opens the list. Else it leads to the first page.
+ */
+export function ProjectSwitcher({ title }: Props) {
+  const { projects, owner, account } = useProjects();
+  if (projects.length > 1 || (projects.length > 0 && (owner || account !== undefined)))
+    return <Choice title={title} />;
+  return (
+    <Link to="/{-$line}" className="flex items-center gap-2.5 rounded font-semibold">
+      <BrandIcon />
+      {title}
+    </Link>
+  );
+}
+
+function Choice({ title }: Props) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
+  const label = useProjects().projects.length > 1 ? "Another project" : "Your account";
   const show = (): void => {
     setOpen(true);
     // There may be a new one since the page was opened.
     void router.invalidate({ filter: ({ routeId }) => routeId === "__root__" });
   };
-  useShortcuts("Go to", [{ keys: ["o"], does: "Another project", run: show }]);
+  useShortcuts("Go to", [{ keys: ["o"], does: label, run: show }]);
   return (
     <>
       <button
         type="button"
         aria-haspopup="dialog"
-        aria-label="Another project"
-        title="Another project"
-        className="control -ml-3"
+        title={label}
+        className="control min-w-0 font-semibold"
         onClick={show}
       >
+        <BrandIcon />
+        <span className="truncate">{title}</span>
         <DownIcon />
         <Key name="o" />
       </button>
@@ -44,7 +62,7 @@ function Choice() {
 }
 
 function ProjectList({ onClose }: { readonly onClose: () => void }) {
-  const projects = useProjects();
+  const { projects, owner, account } = useProjects();
   const here = projectHere();
   useShortcuts(
     "Projects",
@@ -75,18 +93,36 @@ function ProjectList({ onClose }: { readonly onClose: () => void }) {
               aria-current={project.id === here ? "true" : undefined}
               className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-well focus-visible:bg-well focus-visible:-outline-offset-2"
             >
-              <span className="w-4 shrink-0">{project.id === here && <CheckIcon />}</span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{project.title}</span>
+                <RowTitle current={project.id === here}>{project.title}</RowTitle>
                 <span className="block text-quiet text-sm">{factsOf(project)}</span>
               </span>
             </a>
           </li>
         ))}
       </ul>
-      <a href="../" className="mt-1 block rounded-lg px-3 py-2.5 text-quiet text-sm hover:text-ink">
-        All projects
-      </a>
+      <p className="mt-1 flex flex-wrap text-quiet text-sm">
+        {/* With only one, the first page leads back here. */}
+        {(owner || projects.length > 1) && (
+          <a href="../" className="rounded-lg px-3 py-2.5 hover:text-ink">
+            All projects
+          </a>
+        )}
+        {owner && here !== undefined && (
+          <a href="settings" className="rounded-lg px-3 py-2.5 hover:text-ink">
+            Settings of this project
+          </a>
+        )}
+        {account !== undefined && (
+          <a
+            href="../_auth/logout"
+            title={`Signed in as ${account}`}
+            className="ml-auto rounded-lg px-3 py-2.5 hover:text-ink"
+          >
+            Sign out
+          </a>
+        )}
+      </p>
     </Modal>
   );
 }

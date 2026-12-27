@@ -1,13 +1,15 @@
-// Everything a Firebase project needs before the site can be deployed to it. Every step first looks
-// whether it is done, so running it again does only what is missing. It never deletes or replaces.
+// Everything a Firebase project needs before the site can be deployed to it. It never deletes or
+// replaces anything.
 import { readRule } from "@golden-flows/gateway/rules";
+import type { Ask } from "./ask.ts";
+import { follow, type Step, Stop } from "./follow.ts";
 import type { Site } from "./site.ts";
 
 export interface Tools {
   /** Runs `gcloud` or `firebase` and returns what it prints, or throws with what went wrong. */
   readonly run: (tool: "gcloud" | "firebase", ...args: string[]) => Promise<string>;
   /** Asks one of Google's own addresses, as whoever is signed in to gcloud. */
-  readonly ask: (method: "GET" | "PATCH", url: string, body?: object) => Promise<unknown>;
+  readonly ask: Ask;
   /** Turns on sign-in with Google, whose window shows the title and the address. */
   readonly turnOnGoogle: (wanted: Wanted) => Promise<void>;
   readonly readSite: () => Site | undefined;
@@ -25,27 +27,32 @@ export interface Wanted {
   readonly supportEmail: string;
   /** Who may sign in: `*@example.com`, `robin@example.org`. */
   readonly allow: readonly string[];
+  /** Who changes settings and makes keys, by address. */
+  readonly owners: readonly string[];
 }
 
-class WrongDatabase extends Error {}
-
-interface Step {
-  readonly title: string;
-  readonly isDone: () => Promise<boolean>;
-  readonly make: () => Promise<unknown>;
-}
-
-const services = ["firebase", "compute", "firestore", "identitytoolkit", "storage"].map(
-  (name) => `${name}.googleapis.com`,
-);
+const services = [
+  "firebase",
+  "compute",
+  "firestore",
+  "identitytoolkit",
+  "storage",
+  "firebasestorage",
+].map((name) => `${name}.googleapis.com`);
 
 /** Does what is missing, or only says what that is. Returns how many steps were missing. */
 export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Promise<number> {
-  const { project, region, bucket, site, title, allow } = wanted;
+  const { project, region, bucket, site, title, allow, owners } = wanted;
   const { run, ask, say } = tools;
   const wrong = allow.filter((rule) => readRule(rule) === undefined);
   if (wrong.length > 0) {
     throw new Error(`Not a rule: ${wrong.join(", ")}. Write *@example.com or robin@example.com.`);
+  }
+  const notOne = owners.filter((owner) => readRule(owner)?.isWide !== false);
+  if (notOne.length > 0) {
+    throw new Error(
+      `Not an owner: ${notOne.join(", ")}. Write one whole address: robin@example.com.`,
+    );
   }
   const before = tools.readSite();
   if (before !== undefined && before.project !== project) {
@@ -81,9 +88,19 @@ export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Prom
     ((await ask("GET", `${identity}/config`)) as { authorizedDomains?: string[] })
       .authorizedDomains ?? [];
   const address = `${site}.web.app`;
-  const rules = `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/access`;
+  const documents = `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents`;
+  const linked = `https://firebasestorage.googleapis.com/v1beta/projects/${project}/buckets/${bucket}`;
   const account = `serviceAccount:${number}-compute@developer.gserviceaccount.com`;
 
+  const entry = (collection: string, what: string, text: string): Step => {
+    const id = readRule(text)?.text ?? text;
+    const document = `${documents}/${collection}/${encodeURIComponent(id)}`;
+    return {
+      title: `The ${what} ${id}`,
+      isDone: () => works(ask("GET", document)),
+      make: () => ask("PATCH", document, {}),
+    };
+  };
   const mayDo = (role: string): Step => ({
     title: `The function has ${role}`,
     isDone: async () => {
@@ -140,6 +157,25 @@ export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Prom
         ),
     },
     {
+      // Google keeps deleted files for a week otherwise, and a deleted project has to be gone.
+      title: `What is deleted from gs://${bucket} is gone at once`,
+      isDone: async () => {
+        const seconds = await run(
+          ...(["gcloud", "storage", "buckets", "describe", `gs://${bucket}`] as const),
+          "--format=value(soft_delete_policy.retentionDurationSeconds)",
+        );
+        return Number(seconds.trim() || 0) === 0;
+      },
+      make: () =>
+        run("gcloud", "storage", "buckets", "update", `gs://${bucket}`, "--clear-soft-delete"),
+    },
+    {
+      // Firebase shows it in its console then, and the rules of the deploy keep everybody else out.
+      title: `gs://${bucket} is a bucket of Firebase Storage`,
+      isDone: () => works(ask("GET", linked)),
+      make: () => ask("POST", `${linked}:addFirebase`, {}),
+    },
+    {
       title: `The Firestore database (default), in ${region}`,
       isDone: async () => {
         const type = await run(
@@ -147,7 +183,7 @@ export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Prom
           ...["--database=(default)", "--project", project, "--format=value(type)"],
         ).catch(() => undefined);
         if (type !== undefined && type.trim() !== "FIRESTORE_NATIVE") {
-          throw new WrongDatabase(
+          throw new Stop(
             `The database (default) of ${project} is ${type.trim()}, and rules need FIRESTORE_NATIVE. ` +
               "Use another project.",
           );
@@ -161,7 +197,7 @@ export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Prom
         ),
     },
     {
-      title: `The function reads gs://${bucket}`,
+      title: `The function reads and writes gs://${bucket}`,
       isDone: async () => {
         const policy = JSON.parse(
           await run(
@@ -170,7 +206,7 @@ export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Prom
           ),
         ) as { bindings?: { role: string; members: string[] }[] };
         return (policy.bindings ?? []).some(
-          (one) => one.role === "roles/storage.objectViewer" && one.members.includes(account),
+          (one) => one.role === "roles/storage.objectUser" && one.members.includes(account),
         );
       },
       make: () =>
@@ -182,11 +218,11 @@ export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Prom
             "add-iam-policy-binding",
             `gs://${bucket}`,
           ] as const),
-          ...["--member", account, "--role", "roles/storage.objectViewer", "--format=none"],
+          ...["--member", account, "--role", "roles/storage.objectUser", "--format=none"],
         ),
     },
     mayDo("roles/firebaseauth.admin"),
-    mayDo("roles/datastore.viewer"),
+    mayDo("roles/datastore.user"),
     {
       title: "Sign-in with Google",
       isDone: async () => {
@@ -217,39 +253,9 @@ export async function setUp(wanted: Wanted, tools: Tools, change: boolean): Prom
         tools.writeSite({ title, project, site, region, bucket, web: { apiKey, authDomain } });
       },
     },
-    ...allow.map((text): Step => {
-      const rule = readRule(text)?.text ?? text;
-      const document = `${rules}/${encodeURIComponent(rule)}`;
-      return {
-        title: `The rule ${rule}`,
-        isDone: () => works(ask("GET", document)),
-        make: () => ask("PATCH", document, {}),
-      };
-    }),
+    ...allow.map((rule) => entry("access", "rule", rule)),
+    ...owners.map((owner) => entry("owners", "owner", owner)),
   ];
 
-  let missing = 0;
-  for (const { title: what, isDone, make } of steps) {
-    // A question about what isn't there yet can fail: then it is missing.
-    if (await isDone().catch(isMissing)) {
-      say(`✓ ${what}`);
-      continue;
-    }
-    missing++;
-    if (!change) {
-      say(`+ ${what}`);
-      continue;
-    }
-    say(`… ${what}`);
-    await make().catch((error: Error) => {
-      throw new Error(`${what}: ${error.message}\nWhat is done stays. Run this again to go on.`);
-    });
-  }
-  return missing;
-}
-
-/** A database of the wrong kind stops everything. Any other failure means that it isn't there. */
-function isMissing(error: Error): false {
-  if (error instanceof WrongDatabase) throw error;
-  return false;
+  return follow(steps, say, change);
 }

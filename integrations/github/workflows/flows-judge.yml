@@ -6,7 +6,7 @@ name: flows-judge
 on:
   workflow_run:
     workflows: [flows-record]
-    types: [completed]
+    types: [requested, completed]
   pull_request_target:
     types: [edited, closed]
 
@@ -16,13 +16,34 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
-  GOLDEN_FLOWS_STORE: ${{ vars.FLOWS_STORE }}
 
 jobs:
+  # A check called "flows" on the pull request: the workflow that runs here isn't shown there.
+  started:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.action == 'requested' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.pull_requests[0].number
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    env:
+      COMMIT: ${{ github.event.workflow_run.head_sha }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+    steps:
+      - name: Say that it is being recorded
+        run: |
+          gh api "repos/$GH_REPO/statuses/$COMMIT" --silent --raw-field context=flows \
+            --raw-field state=pending --raw-field "description=Recording the flows" \
+            --raw-field "target_url=$RUN_URL"
+
   judge:
     # A cancelled recording has a newer one behind it. Pull requests of forks have no number here.
     if: >-
       github.event_name == 'workflow_run' &&
+      github.event.action == 'completed' &&
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.conclusion != 'cancelled' &&
       github.event.workflow_run.pull_requests[0].number
@@ -34,10 +55,11 @@ jobs:
     permissions:
       actions: read
       contents: read
-      id-token: write
       pull-requests: write
+      statuses: write
     env:
       NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+      JUDGE_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       COMMIT: ${{ github.event.workflow_run.head_sha }}
       RUN_URL: ${{ github.event.workflow_run.html_url }}
       # Only GitHub knows whether every flow ran to its end. The recording could say anything.
@@ -47,6 +69,12 @@ jobs:
         shell: bash
         working-directory: __FOLDER__
     steps:
+      - name: Say that it is being compared
+        working-directory: .
+        run: |
+          gh api "repos/$GH_REPO/statuses/$COMMIT" --silent --raw-field context=flows \
+            --raw-field state=pending --raw-field "description=Comparing with the main branch" \
+            --raw-field "target_url=$JUDGE_URL"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
@@ -70,20 +98,18 @@ jobs:
             [ "$busy" = true ] || break
             sleep 15
           done
-      # After waiting: what it gives is good for an hour.
-      - id: account
-        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
-        with:
-          workload_identity_provider: ${{ vars.FLOWS_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.FLOWS_PREVIEW_ACCOUNT }}
-          token_format: access_token
-      - name: Judge
+      - id: judge
+        name: Judge
         env:
-          GOLDEN_FLOWS_TOKEN: ${{ steps.account.outputs.access_token }}
+          GOLDEN_FLOWS_API_KEY: ${{ secrets.GOLDEN_FLOWS_API_KEY }}
         run: |
           pull="repos/$GH_REPO/pulls/$NUMBER"
           if [ "$(gh api "$pull" --jq .head.sha)" != "$COMMIT" ]; then
             echo "Something newer was pushed. That gets the report."
+            exit 0
+          fi
+          if [ "$(gh api "$pull" --jq .state)" != open ]; then
+            echo "It isn't open anymore."
             exit 0
           fi
           body="$(gh api "$pull" --jq '.body // ""')"
@@ -106,6 +132,28 @@ jobs:
           fi
           printf '%s' "$body" > "$RUNNER_TEMP/after.md"
           gh api --method PATCH "$pull" --field "body=@$RUNNER_TEMP/after.md" --silent
+          if [ -f "$RUNNER_TEMP/recording/bundle.json" ]; then
+            echo "said=$(golden-flows report "$NUMBER" | sed -n 's/^### Flows: //p')" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Say how it went
+        if: "!cancelled()"
+        env:
+          JUDGED: ${{ steps.judge.outcome }}
+          SAID: ${{ steps.judge.outputs.said }}
+        run: |
+          # The check is green whatever changed: the report blocks nothing.
+          state=success
+          url="$(jq -r '.site // empty' golden-flows.json || true)"
+          url="${url:+${url%/}/#/pull-$NUMBER/changes}"
+          if [ "$JUDGED" != success ]; then
+            state=error SAID="The flows could not be compared" url="$JUDGE_URL"
+          elif [ -z "$SAID" ]; then
+            SAID="Not compared: see the run" url="$JUDGE_URL"
+            [ -f "$RUNNER_TEMP/recording/bundle.json" ] || state=failure SAID="Nothing could be recorded" url="$RUN_URL"
+          fi
+          gh api "repos/$GH_REPO/statuses/$COMMIT" --silent --raw-field context=flows \
+            --raw-field "state=$state" --raw-field "description=${SAID:0:140}" \
+            --raw-field "target_url=${url:-$JUDGE_URL}"
 
   describe:
     # Someone changed what they say it changes. What this workflow writes starts no other one.
@@ -117,10 +165,12 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-      id-token: write
       pull-requests: write
+      statuses: write
     env:
       NUMBER: ${{ github.event.pull_request.number }}
+      COMMIT: ${{ github.event.pull_request.head.sha }}
+      JUDGE_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     defaults:
       run:
         shell: bash
@@ -130,15 +180,9 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
       - uses: __TOOL__
-      - id: account
-        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
-        with:
-          workload_identity_provider: ${{ vars.FLOWS_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.FLOWS_PREVIEW_ACCOUNT }}
-          token_format: access_token
       - name: Judge again
         env:
-          GOLDEN_FLOWS_TOKEN: ${{ steps.account.outputs.access_token }}
+          GOLDEN_FLOWS_API_KEY: ${{ secrets.GOLDEN_FLOWS_API_KEY }}
         run: |
           pull="repos/$GH_REPO/pulls/$NUMBER"
           body="$(gh api "$pull" --jq '.body // ""')"
@@ -153,6 +197,15 @@ jobs:
           if ! cmp -s "$RUNNER_TEMP/before.md" "$RUNNER_TEMP/after.md"; then
             gh api --method PATCH "$pull" --field "body=@$RUNNER_TEMP/after.md" --silent
           fi
+          # While a newer commit is recorded, the check is about that one.
+          report="$(golden-flows report "$NUMBER")"
+          [[ "$report" == *"Recorded at ${COMMIT:0:7}."* ]] || exit 0
+          said="$(sed -n 's/^### Flows: //p' <<< "$report")"
+          url="$(jq -r '.site // empty' golden-flows.json)"
+          url="${url:+${url%/}/#/pull-$NUMBER/changes}"
+          gh api "repos/$GH_REPO/statuses/$COMMIT" --silent --raw-field context=flows \
+            --raw-field state=success --raw-field "description=${said:0:140}" \
+            --raw-field "target_url=${url:-$JUDGE_URL}"
 
   close:
     # A merged one is marked by the build of the main branch.
@@ -161,7 +214,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      id-token: write
     env:
       NUMBER: ${{ github.event.pull_request.number }}
     defaults:
@@ -173,13 +225,7 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
       - uses: __TOOL__
-      - id: account
-        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
-        with:
-          workload_identity_provider: ${{ vars.FLOWS_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.FLOWS_PREVIEW_ACCOUNT }}
-          token_format: access_token
       - name: Close it
         env:
-          GOLDEN_FLOWS_TOKEN: ${{ steps.account.outputs.access_token }}
+          GOLDEN_FLOWS_API_KEY: ${{ secrets.GOLDEN_FLOWS_API_KEY }}
         run: golden-flows close "$NUMBER" || echo "It was never recorded."

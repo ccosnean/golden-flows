@@ -11,6 +11,7 @@ const wanted: Wanted = {
   title: "Our flows",
   supportEmail: "owner@example.com",
   allow: ["*@Example.com", "robin@example.org"],
+  owners: ["Kit@example.com"],
 };
 const account = "serviceAccount:42-compute@developer.gserviceaccount.com";
 
@@ -64,7 +65,14 @@ function cloud({ billing = "True", database = "FIRESTORE_NATIVE" } = {}) {
     }
     if (line.startsWith("firebase hosting:sites:get my-site")) return there("site");
     if (line.startsWith("firebase hosting:sites:create my-site")) return make("site");
+    if (line.includes("soft_delete_policy")) {
+      return there("bucket", has.has("no copies") ? "\n" : "604800\n");
+    }
     if (line.startsWith("gcloud storage buckets describe")) return there("bucket");
+    if (line.startsWith("gcloud storage buckets update")) {
+      expect(args).toContain("--clear-soft-delete");
+      return make("no copies");
+    }
     if (line.startsWith("gcloud storage buckets create")) {
       expect(args).toContain("--public-access-prevention");
       return make("bucket");
@@ -88,7 +96,13 @@ function cloud({ billing = "True", database = "FIRESTORE_NATIVE" } = {}) {
         domains = (body as { authorizedDomains: string[] }).authorizedDomains;
         return make("domains");
       }
-      const rule = decodeURIComponent(pathname.slice(pathname.lastIndexOf("/") + 1));
+      if (pathname.startsWith("/v1beta/projects/my-flows/buckets/my-flows-bucket")) {
+        there("bucket");
+        if (method === "GET") return there("link");
+        expect(pathname).toMatch(/:addFirebase$/);
+        return make("link");
+      }
+      const rule = decodeURIComponent(pathname.split("/").slice(-2).join("/"));
       return method === "GET" ? there(rule) : make(rule);
     },
     turnOnGoogle: async (asked) => {
@@ -121,14 +135,17 @@ it("makes everything once, and nothing the second time", async () => {
     "app",
     "site",
     "bucket",
+    "no copies",
+    "link",
     "database",
-    "bucket roles/storage.objectViewer",
+    "bucket roles/storage.objectUser",
     "project roles/firebaseauth.admin",
-    "project roles/datastore.viewer",
+    "project roles/datastore.user",
     "google",
     "domains",
-    "*@example.com",
-    "robin@example.org",
+    "access/*@example.com",
+    "access/robin@example.org",
+    "owners/kit@example.com",
   ]);
   expect(domains()).toEqual(["localhost", "my-site.web.app"]);
   expect(written()).toEqual({
@@ -151,6 +168,9 @@ it("stops before anything is made when it can't work", async () => {
   await expect(setUp(wanted, poor.tools, true)).rejects.toThrow("no billing account");
   const { tools, made } = cloud();
   await expect(setUp({ ...wanted, allow: ["*"] }, tools, true)).rejects.toThrow("Not a rule: *");
+  await expect(setUp({ ...wanted, owners: ["*@example.com"] }, tools, true)).rejects.toThrow(
+    "Not an owner: *@example.com",
+  );
   const other = { ...tools, readSite: () => site };
   await expect(setUp(wanted, other, true)).rejects.toThrow("Move it away first");
   expect([...made, ...poor.made]).toEqual([]);

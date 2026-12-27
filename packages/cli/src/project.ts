@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { type Config, readConfig } from "@golden-flows/core";
 import { listProblems, type Store } from "@golden-flows/store";
 import { exit, Failure } from "./failure.ts";
-import { openStore } from "./open_store.ts";
+import { openStore, storeAddress } from "./open_store.ts";
 
 export const CONFIG_FILE = "golden-flows.json";
 
@@ -43,7 +43,7 @@ export async function openProject(root: string, store?: string): Promise<Project
     root,
     config,
     recording: resolve(root, config.recording ?? ".golden-flows"),
-    store: openStore(root, store ?? config.store ?? ".golden-flows-store"),
+    store: openStore(root, storeAddress(config, store)),
   };
 }
 

@@ -25,6 +25,14 @@ it("keeps a project in a folder of its own, and says what each file is", async (
   expect([...bucket.tokens]).toEqual(["Bearer a-token"]);
 });
 
+it("deletes a file, and doesn't mind when it is gone already", async () => {
+  const store = bucket.store("gs://flows/shop");
+  await store.write("refs/main.json", bytes("{}"));
+  await store.remove("refs/main.json");
+  await store.remove("refs/main.json");
+  expect(bucket.files.size).toBe(0);
+});
+
 it("can be a whole bucket", async () => {
   const store = bucket.store("gs://flows");
   await store.write("refs/main.json", bytes("{}"));

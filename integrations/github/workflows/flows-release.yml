@@ -39,9 +39,7 @@ jobs:
     permissions:
       actions: read
       contents: read
-      id-token: write
     env:
-      GOLDEN_FLOWS_STORE: ${{ vars.FLOWS_STORE }}
       TAG: ${{ inputs.tag }}
     defaults:
       run:
@@ -61,13 +59,7 @@ jobs:
             [ "$busy" = true ] || break
             sleep 15
           done
-      - id: account
-        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
-        with:
-          workload_identity_provider: ${{ vars.FLOWS_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.FLOWS_PUBLISH_ACCOUNT }}
-          token_format: access_token
       - name: Mark it
         env:
-          GOLDEN_FLOWS_TOKEN: ${{ steps.account.outputs.access_token }}
+          GOLDEN_FLOWS_API_KEY: ${{ secrets.GOLDEN_FLOWS_API_KEY }}
         run: golden-flows release "$TAG"

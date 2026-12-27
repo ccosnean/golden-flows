@@ -41,4 +41,5 @@ export {
   type RecordingResult,
   readRecording,
 } from "./recording.ts";
+export { type SiteOptions, SiteStore } from "./site.ts";
 export { checkPath, type Store, StoreError } from "./store.ts";

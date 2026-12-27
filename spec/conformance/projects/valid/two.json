@@ -18,6 +18,8 @@
         "pulls": 1,
         "cover": []
       }
-    ]
+    ],
+    "owner": true,
+    "account": "robin@example.com"
   }
 }

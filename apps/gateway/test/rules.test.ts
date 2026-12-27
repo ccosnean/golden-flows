@@ -1,14 +1,11 @@
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readRules } from "../src/firestore.ts";
 import { readGoogleToken } from "../src/google.ts";
 import { remember } from "../src/remember.ts";
 import { readRule } from "../src/rules.ts";
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   vi.useRealTimers();
-  vi.restoreAllMocks();
 });
 
 describe("a rule", () => {
@@ -39,37 +36,6 @@ describe("a rule", () => {
   it("is wide when it can be about several people", () => {
     expect(readRule("*@example.com")?.isWide).toBe(true);
     expect(readRule("robin@example.com")?.isWide).toBe(false);
-  });
-});
-
-describe("the rules in Firestore", () => {
-  const firestore = { project: "flows", token: async () => "secret" };
-  const named = (...ids: string[]) => ids.map((id) => ({ name: `projects/x/access/${id}` }));
-
-  it("are read to the last page, without what isn't a rule", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const asked = vi
-      .fn()
-      .mockResolvedValueOnce(
-        Response.json({ documents: named("*@example.com", "*"), nextPageToken: "two" }),
-      )
-      .mockResolvedValueOnce(Response.json({ documents: named("kit@example.org") }));
-    vi.stubGlobal("fetch", asked);
-    const rules = await readRules(firestore);
-    expect(rules.map(({ text }) => text)).toEqual(["*@example.com", "kit@example.org"]);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"*" in access is not a rule'));
-    expect(asked.mock.calls[1]?.[0]).toContain("pageToken=two");
-    expect(asked.mock.calls[0]?.[0]).toMatch(
-      /^https:\/\/firestore\.googleapis\.com\/v1\/projects\/flows\/databases\/\(default\)\/documents\/access\?/,
-    );
-    expect(asked.mock.calls[0]?.[1].headers).toEqual({ Authorization: "Bearer secret" });
-  });
-
-  it("are none when there are none, and an error when they can't be read", async () => {
-    vi.stubGlobal("fetch", async () => Response.json({}));
-    expect(await readRules(firestore)).toEqual([]);
-    vi.stubGlobal("fetch", async () => new Response("", { status: 403 }));
-    await expect(readRules(firestore)).rejects.toThrow("roles/datastore.viewer");
   });
 });
 
@@ -116,4 +82,7 @@ it("an answer is remembered for a while, and a failure not at all", async () => 
   vi.advanceTimersByTime(1001);
   await ask();
   expect(load).toHaveBeenCalledTimes(3);
+  ask.forget();
+  await ask();
+  expect(load).toHaveBeenCalledTimes(4);
 });

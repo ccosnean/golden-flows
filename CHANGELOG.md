@@ -4,6 +4,24 @@ One version covers the whole repo. The format is numbered separately, in every d
 
 ## Next
 
+- Pull requests on GitHub show where they are: a check `flows` while one is recorded and compared, and a note
+  after the merge until the site has it. Run `golden-flows init --tool … --force` to get the new workflows.
+- A recording that is run again after the merge doesn't open the pull request again on the site.
+- **Projects publish through the site, with a key.** An owner generates it in the settings of a project. It is
+  shown once, is only for that project, and stops working as soon as it is retracted.
+- The settings of a project also say who may see it. A rule can be about one project or about all.
+- An owner can add a project on the first page of the site, with the steps to publish to it, and delete one with
+  everything in it.
+- The GitHub workflows need the secret `GOLDEN_FLOWS_API_KEY`, and `site` in `golden-flows.json`. The variables
+  `FLOWS_STORE`, `FLOWS_IDENTITY_PROVIDER`, `FLOWS_PUBLISH_ACCOUNT` and `FLOWS_PREVIEW_ACCOUNT` are gone, and so
+  are the accounts in Google Cloud behind them.
+- The shared site: you stay signed in until you sign out. It used to be 12 hours.
+  "Sign out" is in the list that the name of a project opens. When someone leaves, disable their
+  account in the Firebase console too. Everybody has to sign in once more after this update.
+- **For a site that runs already:** run `set-up` again with `--owner <your address>` and deploy, now with
+  `,storage` at the end: the bucket is part of Firebase Storage, and its rules refuse everybody but the site. The function
+  needs two more rights, and people whom a rule with a `*` lets in have to sign in once more.
+- Viewer: the name of the project opens the list of projects, and the lists have no empty column anymore.
 - A site with several projects opens with a card for each: some of its screens, how many flows and open
   pull requests it has, and when it last changed. Inside a project, `o` goes to another one.
 - Viewer: when something in the browser stops its code, the page says so. It used to stay empty.
