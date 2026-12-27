@@ -13,7 +13,7 @@ dev_dependencies:
     git:
       url: https://github.com/ccosnean/golden-flows.git
       path: sdks/flutter
-      ref: v0.1.0
+      ref: v0.2.0
 ```
 
 That is enough for a first flow. The [quick start](../../docs/quick-start.md) has one, and the command that

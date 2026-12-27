@@ -2,7 +2,7 @@
 
 One version covers the whole repo. The format is numbered separately, in every document's `schema`.
 
-## Next
+## 0.2.0
 
 - Pull requests on GitHub show where they are: a check `flows` while one is recorded and compared, and a note
   after the merge until the site has it. Run `golden-flows init --tool … --force` to get the new workflows.
@@ -24,6 +24,7 @@ One version covers the whole repo. The format is numbered separately, in every d
 - Viewer: the name of the project opens the list of projects, and the lists have no empty column anymore.
 - A site with several projects opens with a card for each: some of its screens, how many flows and open
   pull requests it has, and when it last changed. Inside a project, `o` goes to another one.
+- `diff`, `reindex` and publishing ask a site or a bucket only once for what never changes, and for more at a time.
 - Viewer: when something in the browser stops its code, the page says so. It used to stay empty.
 - The shared site: `set-up` makes everything a Firebase project needs, except the billing account. Without
   `--yes` it only says what is missing.

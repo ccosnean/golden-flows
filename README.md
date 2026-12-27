@@ -13,7 +13,7 @@ tested here, and haven't run on GitHub or in the cloud yet. Next is phase 3: the
 You need Flutter 3.35 or newer, on macOS or Linux. Add the SDK:
 
 ```bash
-flutter pub add 'dev:golden_flows:{"git":{"url":"https://github.com/ccosnean/golden-flows.git","path":"sdks/flutter","ref":"v0.1.0"}}'
+flutter pub add 'dev:golden_flows:{"git":{"url":"https://github.com/ccosnean/golden-flows.git","path":"sdks/flutter","ref":"v0.2.0"}}'
 ```
 
 and get the command, one file that needs nothing else:

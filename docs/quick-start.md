@@ -21,7 +21,7 @@ Not found? Then `~/.local/bin` isn't on your `PATH`: add `export PATH="$HOME/.lo
 On a Mac with an Intel processor there is no such file yet. With Node 24, make the command from the source:
 
 ```bash
-git clone --branch v0.1.0 https://github.com/ccosnean/golden-flows.git ~/golden-flows
+git clone --branch v0.2.0 https://github.com/ccosnean/golden-flows.git ~/golden-flows
 cd ~/golden-flows && corepack enable && pnpm install && pnpm --filter "@golden-flows/cli..." build
 mkdir -p ~/.local/bin && ln -s ~/golden-flows/packages/cli/bin/golden-flows.js ~/.local/bin/golden-flows
 ```
@@ -43,7 +43,7 @@ recorded to `.gitignore`. Look through the file, and add
 Add the SDK:
 
 ```bash
-flutter pub add 'dev:golden_flows:{"git":{"url":"https://github.com/ccosnean/golden-flows.git","path":"sdks/flutter","ref":"v0.1.0"}}'
+flutter pub add 'dev:golden_flows:{"git":{"url":"https://github.com/ccosnean/golden-flows.git","path":"sdks/flutter","ref":"v0.2.0"}}'
 ```
 
 Write a first flow, in `test/flows/home/open_flow_test.dart`. Put your own package and widget in it:

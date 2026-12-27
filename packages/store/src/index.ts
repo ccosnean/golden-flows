@@ -9,6 +9,7 @@ export {
   sha256,
 } from "./documents.ts";
 export { FolderStore } from "./folder.ts";
+export { KeptStore } from "./kept.ts";
 export { MemoryStore } from "./memory.ts";
 export {
   type BuildFacts,
