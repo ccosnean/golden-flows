@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { prepare, readSite } from "../scripts/site.ts";
+import { DEPLOYED, prepare, readSite } from "../scripts/site.ts";
 import { site } from "./sample_site.ts";
 
 let folder: string;
@@ -36,6 +36,11 @@ it("makes everything firebase deploy needs", () => {
   expect(config.hosting.rewrites).toEqual([
     { source: "**", function: { functionId: "site", region: site.region } },
   ]);
+  // Everything in it is deployed, also by who follows the guide.
+  const { emulators: _, ...parts } = config;
+  expect(Object.keys(parts).sort()).toEqual(DEPLOYED.split(",").sort());
+  const guide = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  expect(guide).toContain(`--only ${DEPLOYED}\n`);
   expect(config.storage).toEqual([{ bucket: site.bucket, rules: "storage.rules" }]);
   expect(read("firestore.rules")).toContain("allow read, write: if false;");
   expect(read("storage.rules")).toContain("allow read, write: if false;");

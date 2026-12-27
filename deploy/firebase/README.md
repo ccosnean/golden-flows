@@ -77,7 +77,7 @@ You need [gcloud](https://cloud.google.com/sdk/docs/install), Node 24 and this r
      --location europe-west1 --days 3 --project my-firebase-project
    ```
 
-   Leave out `,firestore` when an app uses the same database: this would replace its rules.
+   Leave out `firestore` when an app uses the same database: this would replace its rules.
 
 6. Open the address without signing in, and again in a private window. Both have to ask for a login. Then sign
    in, once with an account that a `*` lets in and once with one that has a rule of its own.
@@ -94,8 +94,8 @@ You need [gcloud](https://cloud.google.com/sdk/docs/install), Node 24 and this r
 | Sign-in with Google          | Switched on, and allowed at the address of the site                                                            |
 | `site.json`                  | The settings. Git ignores it, and nothing in it is a secret                                                    |
 
-To do it by hand, make the same in the console, start the collection `owners` in the database, and copy
-`site.example.json` to `site.json`.
+To do it by hand, make the same in the Firebase console, start the collection `owners` in the database, and copy
+`site.example.json` to `site.json`. A bucket that you made in Google Cloud is imported on the page Storage.
 
 ## Who may sign in
 

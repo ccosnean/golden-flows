@@ -18,6 +18,9 @@ export interface Site {
   readonly web: LoginSettings["web"];
 }
 
+/** What `firebase deploy` has to bring. Without the rules, others than the function could get in. */
+export const DEPLOYED = "hosting,functions,firestore,storage";
+
 const patterns = {
   title: /^[^<>]+$/,
   project: /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/,
