@@ -1,7 +1,7 @@
 // Keys let a program publish to one project. The site keeps only a fingerprint of each, so nobody can
 // read one again, and those that were retracted, so it can say what happened to them.
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Document, Documents } from "./documents.ts";
+import { isSecret, makeSecret, readSecret } from "./secret.ts";
 import type { Key } from "./wire.ts";
 
 export const KEYS = "keys";
@@ -13,22 +13,19 @@ export interface Refusal {
 }
 
 const HOUR = 60 * 60_000;
-const written = /^gfk_([0-9a-f]{12})_([A-Za-z0-9_-]{43})$/;
+const KIND = "gfk";
 const NEW_ONE = "An owner of the site can make a new one in the settings of the project.";
-
-const fingerprint = (secret: string): string => createHash("sha256").update(secret).digest("hex");
 
 /** Makes a key. `text` is the only time that it is known. */
 export async function makeKey(
   documents: Documents,
   about: Pick<Key, "project" | "name" | "by">,
 ): Promise<{ readonly text: string; readonly key: Key }> {
-  const id = randomBytes(6).toString("hex");
-  const secret = randomBytes(32).toString("base64url");
+  const { id, text, hash } = makeSecret(KIND);
   const fields = { ...about, created: new Date().toISOString() };
-  const made = await documents.create(KEYS, id, { ...fields, hash: fingerprint(secret) });
+  const made = await documents.create(KEYS, id, { ...fields, hash });
   if (!made) throw new Error(`There is a key ${id} already.`);
-  return { text: `gfk_${id}_${secret}`, key: { id, ...fields } };
+  return { text, key: { id, ...fields } };
 }
 
 /** The keys of a project, the newest first. */
@@ -64,12 +61,10 @@ export async function checkKey(
       error: `This needs a key: "Authorization: Bearer <key>", or GOLDEN_FLOWS_API_KEY for the command. ${NEW_ONE}`,
     };
   }
-  const [, id, secret] = written.exec(authorization.replace(/^Bearer +/i, "")) ?? [];
-  const found = id === undefined ? undefined : await documents.get(KEYS, id);
+  const parts = readSecret(KIND, authorization.replace(/^Bearer +/i, ""));
+  const found = parts && (await documents.get(KEYS, parts.id));
   const key = found && keyOf(found);
-  const expected = Buffer.from(`${found?.fields["hash"]}`);
-  const given = Buffer.from(fingerprint(secret ?? ""));
-  if (key === undefined || expected.length !== given.length || !timingSafeEqual(expected, given)) {
+  if (key === undefined || !isSecret(parts?.secret ?? "", found?.fields["hash"])) {
     return { status: 401, error: `This key isn't valid. Was it copied as a whole? ${NEW_ONE}` };
   }
   // Only whoever has the whole key gets to know this.

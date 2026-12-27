@@ -16,6 +16,7 @@ import type { Documents } from "./documents.ts";
 import { homePage, missingPage, settingsPage } from "./pages.ts";
 import { isProject, listProjects } from "./projects.ts";
 import { remember } from "./remember.ts";
+import { createSessions, UNUSED_DAYS } from "./sessions.ts";
 import { answerSettings, createProject, PROJECTS } from "./settings_api.ts";
 
 // Every rule about who gets a file, and which. It knows nothing of Firebase: `firebase.ts` connects
@@ -23,17 +24,20 @@ import { answerSettings, createProject, PROJECTS } from "./settings_api.ts";
 
 /** Firebase Hosting hands only a cookie with this name on to a function. */
 export const SESSION_COOKIE = "__session";
-export const SESSION_MS = 12 * 60 * 60 * 1000;
 /** A sign-in is exchanged for a session right away. An older token was kept by someone. */
 const FRESH_MS = 5 * 60 * 1000;
 /** Compressing less than this isn't worth it. */
 const SMALL = 1024;
 
-/** What a token says about who signed in. */
-export interface Identity {
+/** An account of someone. */
+export interface Account {
   readonly uid: string;
   readonly email?: string | undefined;
   readonly email_verified?: boolean | undefined;
+}
+
+/** What a token says about who signed in. */
+export interface Identity extends Account {
   /** When they signed in, in seconds. */
   readonly auth_time?: number;
   readonly firebase?: {
@@ -52,8 +56,8 @@ export interface GoogleAccount {
 
 export interface Auth {
   verifyIdToken(token: string): Promise<Identity>;
-  createSessionCookie(token: string, options: { expiresIn: number }): Promise<string>;
-  verifySessionCookie(cookie: string): Promise<Identity>;
+  /** The account as it is now. Undefined when it is disabled or gone. */
+  account(uid: string): Promise<Account | undefined>;
 }
 
 export interface Gateway {
@@ -85,6 +89,7 @@ export function createGateway(gateway: Gateway): (request: Request) => Promise<R
   const contents = remember(keepMs, async () =>
     listProjects(await files.folders(), (path) => files.read(path)),
   );
+  const sessions = createSessions(documents, keepMs, (uid) => gateway.auth.account(uid));
   const managed = new Map<string, ReturnType<typeof remember<boolean>>>();
 
   /** Whether a company managed the account when someone signed in. */
@@ -102,7 +107,7 @@ export function createGateway(gateway: Gateway): (request: Request) => Promise<R
 
   /** Undefined for someone whose address nobody confirmed. */
   async function personOf(
-    { uid, email, email_verified }: Identity,
+    { uid, email, email_verified }: Account,
     isManaged = () => wasManaged(uid),
   ): Promise<Person | undefined> {
     if (email === undefined || email_verified !== true) return undefined;
@@ -155,15 +160,19 @@ export function createGateway(gateway: Gateway): (request: Request) => Promise<R
       await documents.create(PEOPLE, who.uid, { managed: isManaged });
     }
     managed.delete(who.uid);
-    const cookie = await gateway.auth.createSessionCookie(token, { expiresIn: SESSION_MS });
-    return answer(204, null, { "Set-Cookie": sessionCookie(cookie, SESSION_MS / 1000) });
+    await endSession(request);
+    return answer(204, null, { "Set-Cookie": sessionCookie(await sessions.start(who.uid)) });
+  }
+
+  async function endSession(request: Request): Promise<void> {
+    const cookie = cookieOf(request);
+    if (cookie !== undefined) await sessions.end(cookie);
   }
 
   /** Who asks, if they are signed in and may see anything. */
   async function visitor(request: Request): Promise<Person | undefined> {
-    const cookie = cookieOf(request.headers.get("Cookie") ?? "");
-    if (cookie === undefined) return undefined;
-    const who = await gateway.auth.verifySessionCookie(cookie).catch(() => undefined);
+    const cookie = cookieOf(request);
+    const who = cookie === undefined ? undefined : await sessions.read(cookie);
     // Asked every time: who is taken off the rules is out, whatever their session says.
     const person = who && (await personOf(who));
     return person && (await person.mayEnter()) ? person : undefined;
@@ -195,6 +204,7 @@ export function createGateway(gateway: Gateway): (request: Request) => Promise<R
       schema: 2,
       projects: all.filter((_, at) => may[at]),
       ...(person.isOwner && { owner: true }),
+      account: person.email,
     };
   }
 
@@ -236,29 +246,8 @@ export function createGateway(gateway: Gateway): (request: Request) => Promise<R
       : page(200, settingsPage(gateway.title, known, person));
   }
 
-  return async (request) => {
-    const path = pathOf(request.url);
-    if (path === undefined) return problem(400, "This is not an address.");
-    if (path === "_auth/session") {
-      if (request.method !== "POST") return problem(405, "Only POST.", { Allow: "POST" });
-      return signIn(request);
-    }
-    if (path.startsWith("_api/")) {
-      return asPrivate(await answerApi({ documents, files }, request, path.slice("_api/".length)));
-    }
-    const change = /^(_projects|[a-z0-9-]+\/settings\/.+)$/.test(path);
-    if (request.method !== "GET" && request.method !== "HEAD" && !change) {
-      return problem(405, "This only reads.", { Allow: "GET, HEAD" });
-    }
-    if (path === "_auth/logout") {
-      return answer(303, null, { Location: "/", "Set-Cookie": sessionCookie("", 0) });
-    }
-    if (/^_auth\/(login\.js|login\.css|site\.css|home\.js|settings\.js)$/.test(path)) {
-      const file = path.slice("_auth/".length);
-      return found(request, file, await gateway.login(file));
-    }
-    const person = await visitor(request);
-    if (person === undefined) return askToSignIn(request);
+  /** What someone who is signed in gets at an address. */
+  async function show(request: Request, person: Person, path: string): Promise<Response> {
     if (path === "") return front(person);
     if (path === "_projects") {
       if (!person.isOwner) return problem(403, "Only an owner of this site may add a project.");
@@ -289,6 +278,39 @@ export function createGateway(gateway: Gateway): (request: Request) => Promise<R
     }
     const file = inside === "" ? "index.html" : inside;
     return found(request, file, await gateway.viewer(file));
+  }
+
+  return async (request) => {
+    const path = pathOf(request.url);
+    if (path === undefined) return problem(400, "This is not an address.");
+    if (path === "_auth/session") {
+      if (request.method !== "POST") return problem(405, "Only POST.", { Allow: "POST" });
+      return signIn(request);
+    }
+    if (path.startsWith("_api/")) {
+      return asPrivate(await answerApi({ documents, files }, request, path.slice("_api/".length)));
+    }
+    const change = /^(_projects|[a-z0-9-]+\/settings\/.+)$/.test(path);
+    if (request.method !== "GET" && request.method !== "HEAD" && !change) {
+      return problem(405, "This only reads.", { Allow: "GET, HEAD" });
+    }
+    if (path === "_auth/logout") {
+      await endSession(request);
+      return answer(303, null, { Location: "/", "Set-Cookie": sessionCookie("", 0) });
+    }
+    if (/^_auth\/(login\.js|login\.css|site\.css|home\.js|settings\.js)$/.test(path)) {
+      const file = path.slice("_auth/".length);
+      return found(request, file, await gateway.login(file));
+    }
+    const person = await visitor(request);
+    if (person === undefined) return askToSignIn(request);
+    const response = await show(request, person, path);
+    const cookie = cookieOf(request);
+    // Every page they open starts the time again, so whoever comes back stays signed in.
+    if (cookie !== undefined && wantsPage(request)) {
+      response.headers.set("Set-Cookie", sessionCookie(cookie));
+    }
+    return response;
   };
 }
 
@@ -381,13 +403,13 @@ function pathOf(url: string): string | undefined {
   }
 }
 
-function cookieOf(header: string): string | undefined {
-  for (const part of header.split(";")) {
+function cookieOf({ headers }: Request): string | undefined {
+  for (const part of (headers.get("Cookie") ?? "").split(";")) {
     const at = part.indexOf("=");
     if (part.slice(0, at).trim() === SESSION_COOKIE) return part.slice(at + 1).trim() || undefined;
   }
   return undefined;
 }
 
-const sessionCookie = (value: string, seconds: number): string =>
+const sessionCookie = (value: string, seconds = UNUSED_DAYS * 24 * 60 * 60): string =>
   `${SESSION_COOKIE}=${value}; Max-Age=${seconds}; Path=/; HttpOnly; Secure; SameSite=Lax`;

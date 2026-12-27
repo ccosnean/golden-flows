@@ -1669,6 +1669,11 @@ export const projectsSchema: Schema = {
     "owner": {
       "description": "Whether who asks may change settings. Missing when they may not.",
       "const": true
+    },
+    "account": {
+      "description": "The address of who asks. They can sign out at `/_auth/logout` of the site. Missing when nobody has to sign in.",
+      "type": "string",
+      "minLength": 1
     }
   },
   "$defs": {

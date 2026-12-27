@@ -27,7 +27,15 @@ const bucket = new BucketStore({
 });
 
 const handle = createGateway({
-  auth: getAuth(),
+  auth: {
+    verifyIdToken: (token) => getAuth().verifyIdToken(token),
+    account: async (uid) => {
+      // Someone who isn't there is left out. Anything else that goes wrong is thrown.
+      const [user] = (await getAuth().getUsers([{ uid }])).users;
+      if (user === undefined || user.disabled) return undefined;
+      return { uid, email: user.email, email_verified: user.emailVerified };
+    },
+  },
   // The Auth emulator signs nothing: its tokens are what they say.
   google: process.env["FIREBASE_AUTH_EMULATOR_HOST"]
     ? async (token) => JSON.parse(token) as GoogleAccount

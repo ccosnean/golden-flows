@@ -1,7 +1,7 @@
 import { gunzipSync } from "node:zlib";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createGateway, type Gateway, type Identity, SESSION_COOKIE } from "../src/app.ts";
-import { bytes, MemoryDocuments, MemoryFiles } from "./memory.ts";
+import { bytes, MemoryDocuments, MemoryFiles, sessionOf } from "./memory.ts";
 
 const picture = `objects/${"a".repeat(64)}.png`;
 const now = () => Math.floor(Date.now() / 1000);
@@ -38,12 +38,13 @@ const holding = (...ids: string[]): MemoryFiles =>
 const listed = (...ids: string[]): object => ({
   schema: 2,
   projects: ids.map((id) => ({ id, title: id, flows: 0, pulls: 0, cover: [] })),
+  account: "robin@example.com",
 });
 
 const from = (files: Record<string, string>) => async (path: string) =>
   Object.hasOwn(files, path) ? bytes(files[path] ?? "") : undefined;
 
-/** What is asked for, by whom: `cookie` and `idToken` stand for the person in `who`. */
+/** What is asked for, by whom: the cookie and the token that are "good" stand for the person in `who`. */
 interface Asked {
   readonly who?: Identity;
   readonly method?: string;
@@ -53,20 +54,23 @@ interface Asked {
   readonly change?: Partial<Gateway>;
 }
 
-function ask(path: string, { who, method = "GET", cookie, body, headers, change }: Asked = {}) {
-  const known = async (key: string): Promise<Identity> => {
-    if (key !== "good" || who === undefined) throw new Error("not valid");
-    return who;
-  };
+async function ask(
+  path: string,
+  { who, method = "GET", cookie, body, headers, change }: Asked = {},
+) {
+  const documents = change?.documents ?? allowing("*@example.com", "kit@example.org");
+  const session = cookie === "good" && who ? await sessionOf(documents, who.uid) : cookie;
   const handle = createGateway({
     auth: {
-      verifyIdToken: known,
-      verifySessionCookie: known,
-      createSessionCookie: async (_, { expiresIn }) => `session-${expiresIn}`,
+      verifyIdToken: async (token) => {
+        if (token !== "good" || who === undefined) throw new Error("not valid");
+        return who;
+      },
+      account: async (uid) => (uid === who?.uid ? who : undefined),
     },
     // A token is what it says here, except one that isn't JSON.
     google: async (token) => JSON.parse(token),
-    documents: allowing("*@example.com", "kit@example.org"),
+    documents,
     files: new MemoryFiles(bucket),
     keepMs: 0,
     title: "Our flows",
@@ -78,7 +82,7 @@ function ask(path: string, { who, method = "GET", cookie, body, headers, change 
   return handle(
     new Request(`https://flows.example${path}`, {
       method,
-      headers: { ...(cookie && { Cookie: `a=b; ${SESSION_COOKIE}=${cookie}` }), ...headers },
+      headers: { ...(session && { Cookie: `a=b; ${SESSION_COOKIE}=${session}` }), ...headers },
       ...(body !== undefined && { body }),
     }),
   );
@@ -136,11 +140,11 @@ describe("signing in", () => {
   const signIn = (who: Identity | undefined, body = tokens(), change: Partial<Gateway> = {}) =>
     ask("/_auth/session", { ...(who && { who }), method: "POST", body, change });
 
-  it("gives a session of 12 hours that no script can read", async () => {
+  it("gives a session that lasts, and that no script can read", async () => {
     const response = await signIn({ ...member, auth_time: now() });
     expect(response.status).toBe(204);
-    expect(response.headers.get("Set-Cookie")).toBe(
-      "__session=session-43200000; Max-Age=43200; Path=/; HttpOnly; Secure; SameSite=Lax",
+    expect(response.headers.get("Set-Cookie")).toMatch(
+      /^__session=gfs_\w{12}_[\w-]{43}; Max-Age=34560000; Path=\/; HttpOnly; Secure; SameSite=Lax$/,
     );
   });
 
@@ -161,7 +165,7 @@ describe("signing in", () => {
     expect(response.headers.get("Set-Cookie")).toBeNull();
   });
 
-  it("only takes POST, and signing out forgets the session", async () => {
+  it("only takes POST, and signing out takes the cookie away", async () => {
     expect((await ask("/_auth/session")).status).toBe(405);
     const out = await ask("/_auth/logout");
     expect([out.status, out.headers.get("Location")]).toEqual([303, "/"]);
@@ -294,5 +298,116 @@ describe("with a session", () => {
     for (const method of ["POST", "PUT", "DELETE"]) {
       expect((await askSignedIn("/shop/", { method })).status).toBe(405);
     }
+  });
+});
+
+describe("staying signed in", () => {
+  const DAY = 24 * 60 * 60_000;
+  const html = { Accept: "text/html" };
+  let account: (() => Promise<Identity | undefined>) | undefined;
+  let documents: MemoryDocuments;
+  let handle: ReturnType<typeof createGateway>;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    account = async () => member;
+    documents = allowing("*@example.com");
+    handle = createGateway({
+      auth: {
+        verifyIdToken: async () => ({ ...member, auth_time: now() }),
+        account: async () => account?.(),
+      },
+      google: async () => ({ sub: "7", email: "robin@example.com", hd: "example.com" }),
+      documents,
+      files: new MemoryFiles(bucket),
+      keepMs: 60_000,
+      title: "Our flows",
+      viewer: from(viewer),
+      login: from(login),
+      loginPolicy: "",
+    });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const open = (path: string, cookie = "", headers = {}): Promise<Response> =>
+    handle(
+      new Request(`https://flows.example${path}`, {
+        headers: { Cookie: `__session=${cookie}`, ...headers },
+      }),
+    );
+  async function signIn(cookie = ""): Promise<string> {
+    const response = await handle(
+      new Request("https://flows.example/_auth/session", {
+        method: "POST",
+        headers: { Cookie: `__session=${cookie}` },
+        body: JSON.stringify({ idToken: "good", googleToken: "good" }),
+      }),
+    );
+    return /^__session=([^;]+)/.exec(response.headers.get("Set-Cookie") ?? "")?.[1] ?? "";
+  }
+  const sessions = () => documents.list("sessions");
+
+  it("goes on for years when someone comes back, and each page gives the cookie more time", async () => {
+    const cookie = await signIn();
+    for (let visit = 0; visit < 5; visit++) {
+      vi.setSystemTime(Date.now() + 300 * DAY);
+      const page = await open("/shop/", cookie, html);
+      expect(page.status).toBe(200);
+      expect(page.headers.get("Set-Cookie")).toContain(`__session=${cookie}; Max-Age=34560000;`);
+    }
+    // A picture that a browser keeps says nothing about who asked for it.
+    const image = await open(`/shop/data/${picture}`, cookie);
+    expect([image.status, image.headers.get("Set-Cookie")]).toEqual([200, null]);
+  });
+
+  it("ends when nobody used it for 400 days", async () => {
+    const cookie = await signIn();
+    vi.setSystemTime(Date.now() + 401 * DAY);
+    expect((await open("/shop/", cookie)).status).toBe(401);
+  });
+
+  it("ends on signing out, also for whoever has a copy of the cookie", async () => {
+    const [cookie, elsewhere] = [await signIn(), await signIn()];
+    expect((await open("/shop/", cookie)).status).toBe(200);
+    expect((await open("/_auth/logout", cookie)).status).toBe(303);
+    expect((await open("/shop/", cookie)).status).toBe(401);
+    expect((await open("/shop/", elsewhere)).status).toBe(200);
+    expect(await sessions()).toHaveLength(1);
+  });
+
+  it("ends within a minute when the account is disabled, and not when Firebase is away", async () => {
+    const cookie = await signIn();
+    expect((await open("/shop/", cookie)).status).toBe(200);
+    account = () => Promise.reject(new Error("away"));
+    vi.setSystemTime(Date.now() + 61_000);
+    await expect(open("/shop/", cookie)).rejects.toThrow("away");
+    account = async () => member;
+    expect((await open("/shop/", cookie)).status).toBe(200);
+    account = async () => undefined;
+    vi.setSystemTime(Date.now() + 61_000);
+    expect((await open("/shop/", cookie)).status).toBe(401);
+  });
+
+  it("keeps no session that can be used from the database, and takes no other secret", async () => {
+    const cookie = await signIn();
+    const [kept] = await sessions();
+    const secret = cookie.split("_").slice(2).join("_");
+    expect(JSON.stringify(kept)).not.toContain(secret);
+    for (const forged of [
+      `gfs_${kept?.id}_${"x".repeat(43)}`,
+      `gfk_${kept?.id}_${secret}`,
+      `${kept?.id}`,
+      "eyJhbGciOiJSUzI1NiJ9.e30.x",
+    ]) {
+      expect((await open("/shop/", forged)).status).toBe(401);
+      await open("/_auth/logout", forged);
+    }
+    expect((await open("/shop/", cookie)).status).toBe(200);
+  });
+
+  it("has one session for a browser, also after signing in again", async () => {
+    const before = await signIn();
+    const after = await signIn(before);
+    expect((await open("/shop/", before)).status).toBe(401);
+    expect((await open("/shop/", after)).status).toBe(200);
   });
 });

@@ -14,8 +14,9 @@ the repo. It needs Java 25.
 2. They sign in with Google. The page sends two tokens to `/_auth/session`: Firebase's, which says who it is,
    and Google's, which says whether a company manages the account.
 3. The function checks both, looks for a [rule](#who-may-sign-in) that lets them in, and answers with a
-   session: a cookie for 12 hours that no script can read. The page loads again, at the link they opened.
-4. On every request after that it checks the session and the rules again. Then it hands out one of these:
+   session: a cookie that no script can read. The page loads again, at the link they opened.
+4. They stay signed in in that browser until they sign out, or don't come back for 400 days.
+5. On every request after that it checks the session and the rules again. Then it hands out one of these:
 
    | Address                 | What it is                                           |
    | ----------------------- | ---------------------------------------------------- |
@@ -83,15 +84,15 @@ You need [gcloud](https://cloud.google.com/sdk/docs/install), Node 24 and this r
 
 ### What the script makes
 
-| What                         | Why                                                                                                         |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Services of Google Cloud     | Firebase, Compute, Firestore, Identity Toolkit and Storage                                                  |
-| A web app and a Hosting site | The sign-in page, and the address                                                                           |
-| A private bucket             | The flows. Nobody can make it public by accident                                                            |
-| A Firestore database         | Who may sign in, the owners and the keys                                                                    |
-| Three roles for the function | It reads and writes the bucket and the database, and makes sessions. It runs as the default compute account |
-| Sign-in with Google          | Switched on, and allowed at the address of the site                                                         |
-| `site.json`                  | The settings. Git ignores it, and nothing in it is a secret                                                 |
+| What                         | Why                                                                                                            |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Services of Google Cloud     | Firebase, Compute, Firestore, Identity Toolkit and Storage                                                     |
+| A web app and a Hosting site | The sign-in page, and the address                                                                              |
+| A private bucket             | The flows. Nobody can make it public by accident                                                               |
+| A Firestore database         | Who may sign in, who is, and the keys                                                                          |
+| Three roles for the function | It reads and writes the bucket and the database, and looks up accounts. It runs as the default compute account |
+| Sign-in with Google          | Switched on, and allowed at the address of the site                                                            |
+| `site.json`                  | The settings. Git ignores it, and nothing in it is a secret                                                    |
 
 To do it by hand, make the same in the console, start the collection `owners` in the database, and copy
 `site.example.json` to `site.json`.
@@ -111,10 +112,11 @@ An owner sets this on the settings page of a project, for that project or for al
   say who has left. Name each person. They make a Google account with their work address.
 - Without a rule nobody gets in. The function's log names documents that aren't rules.
 - **Is Firestore also used by an app?** Then make sure its own rules let nobody read or write `access`, `owners`,
-  `keys`, `people` and `projects`: who can write there can let themselves in. A Firebase project only for this site is safer.
+  `keys`, `people`, `projects` and `sessions`: who can write there can let themselves in. A Firebase project only for this site is safer.
 
-- A company that closes someone's Google account keeps them from signing in again. A session they have already
-  ends after 12 hours at most.
+- **Did someone leave whom a rule with a `*` let in?** Closing their Google account keeps them from signing in
+  again, but Google doesn't tell the site, so where they are signed in they stay. End that in the Firebase
+  console: Authentication > Users > Disable account. They are out within a minute, everywhere.
 - Pictures that a browser has loaded stay in it, also after someone is taken off.
 
 - The rules are in Firestore, in the collection `access`. The **document ID is the rule**. Without fields it is

@@ -191,6 +191,47 @@ test("signs in with the window of Google, and stays where the link led", async (
   expect(refused).toEqual([]);
 });
 
+test("keeps someone signed in until they sign out, or their account is disabled", async ({
+  page,
+}) => {
+  await signInAs(page, "robin@example.com", "example.com");
+  await page.goto("/");
+  const [cookie] = await page.context().cookies();
+  const days = ((cookie?.expires ?? 0) - Date.now() / 1000) / (24 * 60 * 60);
+  expect(days).toBeGreaterThan(399);
+  // The only project of someone opens at once, so they sign out from inside it.
+  await page
+    .getByRole("banner")
+    .getByTitle(/^(Another project|Your account)$/)
+    .click();
+  await page.getByRole("link", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
+  // Not even with a copy of the cookie.
+  const headers = { Cookie: `__session=${cookie?.value}` };
+  await expect.poll(async () => (await page.request.get("/shop/", { headers })).status()).toBe(401);
+
+  await signInAs(page, "robin@example.com", "example.com");
+  expect((await page.request.get("/shop/")).status()).toBe(200);
+  const accounts = `${auth}/identitytoolkit.googleapis.com/v1/projects/${site.project}/accounts`;
+  const admin = { Authorization: "Bearer owner" };
+  const found = await page.request.post(`${accounts}:lookup`, {
+    headers: admin,
+    data: { email: ["robin@example.com"] },
+  });
+  const { users } = (await found.json()) as { users: { localId: string }[] };
+  const disable = (disableUser: boolean) =>
+    page.request.post(`${accounts}:update`, {
+      headers: admin,
+      data: { localId: users[0]?.localId, disableUser },
+    });
+  await disable(true);
+  try {
+    await expect.poll(async () => (await page.request.get("/shop/")).status()).toBe(401);
+  } finally {
+    await disable(false);
+  }
+});
+
 test("asks to sign in again when a session has run out", async ({ page }) => {
   await signInAs(page, "robin@example.com", "example.com");
   await page.goto("/shop/#/flow/account/sign_in");

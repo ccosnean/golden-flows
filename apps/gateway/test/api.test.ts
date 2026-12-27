@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createGateway, SESSION_COOKIE } from "../src/app.ts";
 import { deleteProject } from "../src/delete_project.ts";
 import type { Key, ProjectSettings } from "../src/wire.ts";
-import { bytes, MemoryDocuments, MemoryFiles } from "./memory.ts";
+import { bytes, MemoryDocuments, MemoryFiles, sessionOf } from "./memory.ts";
 
 const SITE = "https://flows.example";
 const sha = (content: Uint8Array): string => createHash("sha256").update(content).digest("hex");
@@ -23,8 +23,7 @@ beforeEach(() => {
   handle = createGateway({
     auth: {
       verifyIdToken: () => Promise.reject(new Error("no")),
-      createSessionCookie: () => Promise.reject(new Error("no")),
-      verifySessionCookie: async (uid) => ({
+      account: async (uid) => ({
         uid,
         email: `${uid}@example.com`,
         email_verified: true,
@@ -45,12 +44,12 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 /** What a page of the site asks for, by someone who is signed in. */
-const as = (person: string, method: string, path: string, body?: object, headers = {}) =>
+const as = async (person: string, method: string, path: string, body?: object, headers = {}) =>
   handle(
     new Request(SITE + path, {
       method,
       headers: {
-        Cookie: `${SESSION_COOKIE}=${person}`,
+        Cookie: `${SESSION_COOKIE}=${await sessionOf(documents, person)}`,
         "Content-Type": "application/json",
         "Sec-Fetch-Site": "same-origin",
         ...headers,
@@ -248,7 +247,11 @@ describe("the settings of a project", () => {
     expect((await as("olive", "POST", "/shop/settings/people", allow)).status).toBe(204);
     expect([await status("shop"), await status("web")]).toEqual([200, 404]);
     const list = await (await as("kim", "GET", "/shop/data/index/projects.json")).json();
-    expect(list).toEqual({ schema: 2, projects: [expect.objectContaining({ id: "shop" })] });
+    expect(list).toEqual({
+      schema: 2,
+      account: "kim@example.com",
+      projects: [expect.objectContaining({ id: "shop" })],
+    });
     expect((await as("kim", "GET", "/web/data/index/projects.json")).status).toBe(404);
     expect((await as("kim", "GET", "/")).headers.get("Location")).toBe("/shop/");
 

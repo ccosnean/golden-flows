@@ -34,7 +34,13 @@ the repo, a terminal or a deploy, and what publishes flows can't touch it.
   Google account with a work address, and it stays verified after they leave. Google says that
   [the address isn't enough](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
   What proves it is `hd` in Google's own token, so the sign-in page sends that along with Firebase's.
-- That is checked when someone signs in, not again in the 12 hours of their session.
+- That is checked when someone signs in, not again while they stay signed in.
+- **A session lasts until someone signs out**, or doesn't come for 400 days, which is as long as a browser keeps
+  a cookie. Firebase's own session cookies end after 14 days at most, so the site keeps its own, in the
+  collection `sessions`: a fingerprint of the cookie, and whose it is. Signing out ends it at once, also for a
+  copy of the cookie.
+- So nothing ends the session of someone who left a company but whom a rule with a `*` still lets in. The
+  gateway asks Firebase for the account every minute, and disabling it there does.
 
 **The cost:** Firestore is one more thing to switch on. A company with mail elsewhere has to name its people
 one by one, and take them off when they leave. The only role is

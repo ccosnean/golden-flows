@@ -379,7 +379,7 @@ This serves goals 1 and 2. It is the biggest addition to today's tool.
 ## 8. Access and security
 
 - Everyone a rule lets in can view everything; no roles are needed for the three goals.
-- Google sign-in, then a rule: a whole company (`*@example.com`) or one person. An owner changes the rules on the settings page, for one project or all ([decision 14](docs/decisions/0014-who-may-sign-in.md)). The session cookie is HttpOnly, Secure and SameSite, 12 hours, and you land on the address you asked for (today).
+- Google sign-in, then a rule: a whole company (`*@example.com`) or one person. An owner changes the rules on the settings page, for one project or all ([decision 14](docs/decisions/0014-who-may-sign-in.md)). The session cookie is HttpOnly, Secure and SameSite, lasts until you sign out, and you land on the address you asked for (today).
 - Pictures and data go through the same check as pages, and only private caching is used (today).
 - Every publish checks that the address refuses visitors without a login, and fails if it doesn't (today).
 - **Publishing rights:** programs publish through the API of the site, with a key that an owner generates on the settings page of a project. It is for that project only, shown once, and refused as soon as it is retracted ([decision 15](docs/decisions/0015-programs-publish-with-a-key.md)).

@@ -17,12 +17,13 @@ interface Props {
 }
 
 /**
- * Which project this is. When there are others, or settings to change, its name opens the list. Else
- * it leads to the first page.
+ * Which project this is. When there are others, settings to change, or an account to sign out of, its name
+ * opens the list. Else it leads to the first page.
  */
 export function ProjectSwitcher({ title }: Props) {
-  const { projects, owner } = useProjects();
-  if (projects.length > 1 || (owner && projects.length > 0)) return <Choice title={title} />;
+  const { projects, owner, account } = useProjects();
+  if (projects.length > 1 || (projects.length > 0 && (owner || account !== undefined)))
+    return <Choice title={title} />;
   return (
     <Link to="/{-$line}" className="flex items-center gap-2.5 rounded font-semibold">
       <BrandIcon />
@@ -34,18 +35,19 @@ export function ProjectSwitcher({ title }: Props) {
 function Choice({ title }: Props) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
+  const label = useProjects().projects.length > 1 ? "Another project" : "Your account";
   const show = (): void => {
     setOpen(true);
     // There may be a new one since the page was opened.
     void router.invalidate({ filter: ({ routeId }) => routeId === "__root__" });
   };
-  useShortcuts("Go to", [{ keys: ["o"], does: "Another project", run: show }]);
+  useShortcuts("Go to", [{ keys: ["o"], does: label, run: show }]);
   return (
     <>
       <button
         type="button"
         aria-haspopup="dialog"
-        title="Another project"
+        title={label}
         className="control min-w-0 font-semibold"
         onClick={show}
       >
@@ -60,7 +62,7 @@ function Choice({ title }: Props) {
 }
 
 function ProjectList({ onClose }: { readonly onClose: () => void }) {
-  const { projects, owner } = useProjects();
+  const { projects, owner, account } = useProjects();
   const here = projectHere();
   useShortcuts(
     "Projects",
@@ -99,13 +101,25 @@ function ProjectList({ onClose }: { readonly onClose: () => void }) {
           </li>
         ))}
       </ul>
-      <p className="mt-1 flex text-quiet text-sm">
-        <a href="../" className="rounded-lg px-3 py-2.5 hover:text-ink">
-          All projects
-        </a>
+      <p className="mt-1 flex flex-wrap text-quiet text-sm">
+        {/* With only one, the first page leads back here. */}
+        {(owner || projects.length > 1) && (
+          <a href="../" className="rounded-lg px-3 py-2.5 hover:text-ink">
+            All projects
+          </a>
+        )}
         {owner && here !== undefined && (
           <a href="settings" className="rounded-lg px-3 py-2.5 hover:text-ink">
             Settings of this project
+          </a>
+        )}
+        {account !== undefined && (
+          <a
+            href="../_auth/logout"
+            title={`Signed in as ${account}`}
+            className="ml-auto rounded-lg px-3 py-2.5 hover:text-ink"
+          >
+            Sign out
           </a>
         )}
       </p>

@@ -19,6 +19,7 @@
         "cover": []
       }
     ],
-    "owner": true
+    "owner": true,
+    "account": "robin@example.com"
   }
 }

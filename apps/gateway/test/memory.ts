@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Document, Documents, Fields } from "../src/documents.ts";
 
 export const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
@@ -85,4 +86,17 @@ export class MemoryFiles {
   #set(path: string, content: Uint8Array): void {
     this.all.set(path, { content, version: `${++this.#version}` });
   }
+}
+
+/** Signs someone in, once, and gives what their browser keeps. */
+export async function sessionOf(
+  documents: Documents,
+  uid: string,
+  used = new Date(),
+): Promise<string> {
+  const id = createHash("sha256").update(uid).digest("hex").slice(0, 12);
+  const secret = "s".repeat(43);
+  const hash = createHash("sha256").update(secret).digest("hex");
+  await documents.create("sessions", id, { uid, hash, used: used.toISOString() });
+  return `gfs_${id}_${secret}`;
 }
