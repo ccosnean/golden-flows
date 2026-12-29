@@ -1,5 +1,8 @@
 // The made-up history of the Corner Shop, told backwards: each version is the app as it is now
 // without what came after it. The newest version is the code in this folder.
+//
+// All of it is on GitHub too, where publish.ts puts it. So pull requests are numbered there as they are here:
+// one after the other, first those that were merged and then the open ones.
 
 import type { Work } from "./apps.ts";
 
@@ -26,18 +29,22 @@ export interface Change {
   readonly removed?: Readonly<Record<string, string>>;
 }
 
+/** Where the shop is on GitHub, and where its flows can be seen. */
+export const github = "https://github.com/ccosnean/corner-shop";
+export const site = "https://goldenflows.web.app/demo/";
+
 const cart = "lib/src/screens/cart_screen.dart";
 
 /** Oldest first. */
 export const changes: readonly Change[] = [
   {
-    message: "Open the shop (#1)",
+    message: "Open the shop",
     author: "Robin Vale",
     date: "2026-09-07T10:12:00Z",
     tag: "v1.0.0",
   },
   {
-    message: "Show what a product is (#4)",
+    message: "Show what a product is (#1)",
     author: "Sam Osei",
     date: "2026-09-21T14:40:00Z",
     edits: [
@@ -49,7 +56,7 @@ export const changes: readonly Change[] = [
     ],
   },
   {
-    message: "Say why a payment failed (#6)",
+    message: "Say why a payment failed (#2)",
     author: "Robin Vale",
     date: "2026-10-05T09:05:00Z",
     edits: [
@@ -62,7 +69,7 @@ export const changes: readonly Change[] = [
     added: ["test/flows/catalog/products_offline_flow_test.dart"],
   },
   {
-    message: "Pay in 30 days, behind a flag (#9)",
+    message: "Pay in 30 days, behind a flag (#3)",
     author: "Sam Osei",
     date: "2026-10-26T16:30:00Z",
     tag: "v1.1.0",
@@ -77,7 +84,7 @@ export const changes: readonly Change[] = [
     added: ["test/flows/checkout/pay_later_flow_test.dart"],
   },
   {
-    message: "A green shop, and no more welcome screen (#12)",
+    message: "A green shop, and no more welcome screen (#4)",
     author: "Robin Vale",
     date: "2026-11-16T11:20:00Z",
     edits: [
@@ -110,7 +117,7 @@ void main() {
     },
   },
   {
-    message: "Explain the sign-in code (#15)",
+    message: "Explain the sign-in code (#5)",
     says: "```flows\naccount/*: The code screen says where the code went\n```",
     author: "Kit Moreau",
     date: "2026-12-14T13:55:00Z",
@@ -154,11 +161,11 @@ export const deliveryLine = {
 export const pulls: readonly PullRequest[] = [
   {
     // It means to change a title, and changes nearly every flow: what a reviewer has to see at once.
-    number: 17,
+    number: 6,
     title: "Warmer words in the shop",
     author: "Kit Moreau",
     date: "2026-12-16T09:30:00Z",
-    from: "A green shop, and no more welcome screen (#12)",
+    from: "A green shop, and no more welcome screen (#4)",
     says: "Kinder titles.\n\n```flows\ncatalog/*: The shop has a warmer title\n```",
     edits: [
       {
@@ -170,11 +177,11 @@ export const pulls: readonly PullRequest[] = [
     removed: ["test/flows/catalog/products_empty_flow_test.dart"],
   },
   {
-    number: 18,
+    number: 7,
     title: "Say what delivery costs",
     author: "Sam Osei",
     date: "2026-12-21T15:10:00Z",
-    from: "Explain the sign-in code (#15)",
+    from: "Explain the sign-in code (#5)",
     says: "```flows\ncheckout/*: The cart says what delivery costs\n```",
     edits: [deliveryLine],
     added: {

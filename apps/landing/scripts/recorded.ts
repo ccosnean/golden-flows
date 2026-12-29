@@ -40,7 +40,7 @@ const read = <T>(path: string): T => {
   }
 };
 
-/** The screens of a flow, on a line such as main or pull-17. */
+/** The screens of a flow, on a line such as main or pull-6. */
 export function stepsOf(flow: string, variant = "default", line = "main"): readonly Step[] {
   const found = read<Index>(`index/${line}.json`).flows.find(({ id }) => id === flow);
   const document = found?.variants[variant]?.document;
