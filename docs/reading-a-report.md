@@ -1,8 +1,10 @@
 # Reading a report
 
 Every pull request that touches code gets one, in its description. An agent gets the same one from
-`golden-flows check` before it opens the pull request. It says what the app looks like now that it
+`goldenflows check` before it opens the pull request. It says what the app looks like now that it
 didn't before, held against what the author said would change.
+
+How it knows, step by step: [expected or not, and why names matter](naming-flows.md).
 
 **It blocks nothing.** It is there so that whoever decides has seen it.
 

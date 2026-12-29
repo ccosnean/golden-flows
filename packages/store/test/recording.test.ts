@@ -21,7 +21,7 @@ import {
 
 let root: string;
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "golden-flows-recording-"));
+  root = await mkdtemp(join(tmpdir(), "goldenflows-recording-"));
 });
 afterEach(() => rm(root, { recursive: true, force: true }));
 

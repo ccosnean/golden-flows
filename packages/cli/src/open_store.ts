@@ -1,8 +1,9 @@
 import { execFile } from "node:child_process";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
-import type { Config } from "@golden-flows/core";
-import { BucketStore, FolderStore, KeptStore, SiteStore, type Store } from "@golden-flows/store";
+import type { Config } from "@goldenflows/core";
+import { BucketStore, FolderStore, KeptStore, SiteStore, type Store } from "@goldenflows/store";
+import { setting } from "./env.ts";
 import { exit, Failure } from "./failure.ts";
 
 /** A token is good for an hour. This is a good while before that. */
@@ -10,26 +11,26 @@ const TOKEN_MS = 30 * 60_000;
 
 /**
  * Where a project keeps its builds: the address that was asked for, else the site when there is a key
- * for it, else what its golden-flows.json names.
+ * for it, else what its goldenflows.json names. Undefined when nothing does.
  */
 export function storeAddress(
   { site, store }: Pick<Config, "site" | "store">,
   asked: string | undefined,
-): string {
+): string | undefined {
   if (asked !== undefined) return asked;
-  const key = process.env["GOLDEN_FLOWS_API_KEY"];
-  if (key === undefined) return store ?? ".golden-flows-store";
+  const key = setting("API_KEY");
+  if (key === undefined) return store;
   // In a workflow this is a secret that nobody made. Publishing to a folder there would look fine.
   if (key === "") {
     throw new Failure(
-      "GOLDEN_FLOWS_API_KEY is empty. Generate a key in the settings of the project on the site, and keep it " +
+      "GOLDENFLOWS_API_KEY is empty. Generate a key in the settings of the project on the site, and keep it " +
         "as a secret of the repository with this name.",
       exit.usage,
     );
   }
   if (site === undefined) {
     throw new Failure(
-      'There is a key in GOLDEN_FLOWS_API_KEY, but golden-flows.json has no "site" to use it for. Add the ' +
+      'There is a key in GOLDENFLOWS_API_KEY, but goldenflows.json has no "site" to use it for. Add the ' +
         'address of the project: "site": "https://<site>/<project>/"',
       exit.usage,
     );
@@ -40,10 +41,10 @@ export function storeAddress(
 /** The store at `address`: a site, a bucket, or a folder as seen from the project. */
 export function openStore(root: string, address: string): Store {
   if (/^https?:/.test(address)) {
-    const key = process.env["GOLDEN_FLOWS_API_KEY"];
+    const key = setting("API_KEY");
     if (key) return new KeptStore(new SiteStore({ address, key: key.trim() }));
     throw new Failure(
-      `${address} needs a key in GOLDEN_FLOWS_API_KEY. Generate one in the settings of the project there.`,
+      `${address} needs a key in GOLDENFLOWS_API_KEY. Generate one in the settings of the project there.`,
       exit.usage,
     );
   }
@@ -60,7 +61,7 @@ export function openStore(root: string, address: string): Store {
 function accessToken(): () => Promise<string> {
   let made: { readonly token: Promise<string>; readonly at: number } | undefined;
   return () => {
-    const given = process.env["GOLDEN_FLOWS_TOKEN"];
+    const given = setting("TOKEN");
     if (given) return Promise.resolve(given);
     if (made === undefined || Date.now() - made.at > TOKEN_MS) {
       made = { token: fromGcloud(), at: Date.now() };
@@ -75,7 +76,7 @@ async function fromGcloud(): Promise<string> {
     return stdout.trim();
   } catch {
     throw new Failure(
-      "A bucket needs an access token. Set GOLDEN_FLOWS_TOKEN, or sign in: gcloud auth login",
+      "A bucket needs an access token. Set GOLDENFLOWS_TOKEN, or sign in: gcloud auth login",
       exit.usage,
     );
   }

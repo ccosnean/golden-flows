@@ -1,0 +1,25 @@
+{
+  "name": "@goldenflows/landing",
+  "version": "0.3.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "page": "node scripts/build.ts",
+    "page:e2e": "playwright test",
+    "serve": "node scripts/serve.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@fontsource-variable/schibsted-grotesk": "6.0.1",
+    "@goldenflows/core": "workspace:*",
+    "@goldenflows/flutter-demo": "workspace:*",
+    "@goldenflows/viewer": "workspace:*",
+    "@playwright/test": "1.66.1",
+    "@types/node": "catalog:",
+    "@types/pngjs": "6.0.5",
+    "pngjs": "7.0.0",
+    "typescript": "catalog:"
+  }
+}

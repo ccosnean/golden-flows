@@ -94,7 +94,7 @@ export function readUnstable(document: unknown): Read<Unstable> {
   return readCurrent<Unstable>(document, unstableSchema, () => []);
 }
 
-/** A project's `golden-flows.json`. People write it, so it has no version. */
+/** A project's `goldenflows.json`. People write it, so it has no version. */
 export function readConfig(document: unknown): Read<Config> {
   return read<Config>(document, configSchema, () => []);
 }

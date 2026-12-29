@@ -40,7 +40,7 @@ jobs:
       contents: write
     env:
       TURBO_TELEMETRY_DISABLED: "1"
-      ARCHIVE: golden-flows-${{ matrix.platform }}.tar.gz
+      ARCHIVE: goldenflows-${{ matrix.platform }}.tar.gz
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,7 +51,7 @@ jobs:
           node-version-file: .nvmrc
       - run: pnpm install --frozen-lockfile
       - run: pnpm binary
-      - run: tar -czf "$ARCHIVE" -C packages/cli/binary golden-flows
+      - run: tar -czf "$ARCHIVE" -C packages/cli/binary goldenflows
       - run: gh release upload "$GITHUB_REF_NAME" "$ARCHIVE"
         env:
           GH_TOKEN: ${{ github.token }}

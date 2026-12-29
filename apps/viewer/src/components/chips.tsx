@@ -1,4 +1,4 @@
-import type { FlowDifference, FlowSummary } from "@golden-flows/core";
+import type { FlowDifference, FlowSummary } from "@goldenflows/core";
 import type { ReactNode } from "react";
 import { labelOf, valuesOf } from "../filters.ts";
 

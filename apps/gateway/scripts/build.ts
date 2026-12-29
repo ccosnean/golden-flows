@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { build } from "rolldown";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const viewer = dirname(fileURLToPath(import.meta.resolve("@golden-flows/viewer")));
+const viewer = dirname(fileURLToPath(import.meta.resolve("@goldenflows/viewer")));
 const out = join(root, "dist");
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, "login"), { recursive: true });
@@ -47,7 +47,7 @@ writeFileSync(
   join(out, "package.json"),
   `${JSON.stringify(
     {
-      name: "golden-flows-site",
+      name: "goldenflows-site",
       version,
       private: true,
       type: "module",

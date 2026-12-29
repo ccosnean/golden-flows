@@ -17,9 +17,9 @@ import { build } from "rolldown";
 import { version } from "../src/version.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const viewer = dirname(fileURLToPath(import.meta.resolve("@golden-flows/viewer")));
+const viewer = dirname(fileURLToPath(import.meta.resolve("@goldenflows/viewer")));
 const out = join(root, "binary");
-const file = join(out, process.platform === "win32" ? "golden-flows.exe" : "golden-flows");
+const file = join(out, process.platform === "win32" ? "goldenflows.exe" : "goldenflows");
 const mac = process.platform === "darwin";
 // Node looks for this mark to know that something was put inside.
 const FUSE = "NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2";
@@ -64,7 +64,7 @@ for (const temporary of [bundle, config, blob]) rmSync(temporary);
 const project = join(out, "trial");
 mkdirSync(project);
 try {
-  writeFileSync(join(project, "golden-flows.json"), '{ "project": "trial", "title": "Trial" }');
+  writeFileSync(join(project, "goldenflows.json"), '{ "project": "trial", "title": "Trial" }');
   const env = { PATH: "/usr/bin:/bin" };
   const said = execFileSync(file, ["--version"], { cwd: project, env, encoding: "utf8" }).trim();
   if (said !== version) throw new Error(`It says it is version "${said}", not ${version}.`);

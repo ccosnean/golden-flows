@@ -1,6 +1,6 @@
 // Everything a Firebase project needs before the site can be deployed to it. It never deletes or
 // replaces anything.
-import { readRule } from "@golden-flows/gateway/rules";
+import { readRule } from "@goldenflows/gateway/rules";
 import type { Ask } from "./ask.ts";
 import { follow, type Step, Stop } from "./follow.ts";
 import type { Site } from "./site.ts";

@@ -1,4 +1,4 @@
-import type { Action } from "@golden-flows/core";
+import type { Action } from "@goldenflows/core";
 import type { ReactNode } from "react";
 
 function Icon({ children, size = 16 }: { children: ReactNode; size?: number }) {

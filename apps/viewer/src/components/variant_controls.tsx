@@ -1,5 +1,5 @@
 import type { Shortcut } from "../shortcuts.ts";
-import { type AxisChoices, nextOn } from "../variants.ts";
+import { type AxisChoices, type Choice, nextOn } from "../variants.ts";
 import { Key } from "./key.tsx";
 import { Segments } from "./segments.tsx";
 
@@ -34,7 +34,10 @@ interface AxisProps extends Pick<Props, "onPick"> {
 }
 
 function Axis({ axis, number, onPick, inline }: AxisProps) {
-  return (
+  const apart = axis.choices.filter(({ notWith }) => notWith !== undefined);
+  const why = ({ title, notWith }: Choice): string =>
+    `${title} isn't recorded together with ${notWith}`;
+  const control = (
     <Segments
       label={axis.title}
       inline={inline}
@@ -50,19 +53,32 @@ function Axis({ axis, number, onPick, inline }: AxisProps) {
         </>
       }
       chosen={axis.chosen}
-      segments={axis.choices.map(({ id, title, variant, instead }) => ({
-        id,
-        title,
-        disabled: variant === undefined,
+      segments={axis.choices.map((choice) => ({
+        id: choice.id,
+        title: choice.title,
+        disabled: choice.variant === undefined,
         hint:
-          variant === undefined
-            ? `This flow isn't recorded in ${title}`
-            : instead && `Shows ${instead}: it isn't recorded in both`,
+          choice.notWith !== undefined
+            ? why(choice)
+            : choice.variant === undefined
+              ? `This flow isn't recorded in ${choice.title}`
+              : choice.instead && `Shows ${choice.instead}: it isn't recorded in both`,
       }))}
       onPick={(id) => {
         const variant = axis.choices.find((choice) => choice.id === id)?.variant;
         if (variant !== undefined) onPick(variant);
       }}
     />
+  );
+  if (inline || apart.length === 0) return control;
+  return (
+    <div className="flex flex-col gap-1.5">
+      {control}
+      {apart.map((choice) => (
+        <p key={choice.id} className="text-quiet text-xs">
+          {why(choice)}.
+        </p>
+      ))}
+    </div>
   );
 }

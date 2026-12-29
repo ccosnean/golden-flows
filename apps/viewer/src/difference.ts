@@ -1,4 +1,4 @@
-import type { Area } from "@golden-flows/core";
+import type { Area } from "@goldenflows/core";
 import { useEffect, useState } from "react";
 import { pictureAddress } from "./data.ts";
 

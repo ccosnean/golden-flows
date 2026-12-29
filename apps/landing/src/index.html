@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Golden Flows: see what changed in your Flutter app, screen by screen</title>
+    <meta
+      name="description"
+      content="Records the journeys of your Flutter app as pictures, and shows on every pull request which screens changed and which ones nobody expected. Open source, on your own Firebase."
+    />
+    <link rel="canonical" href="__ADDRESS__/" />
+    <link rel="icon" href="/icon.svg" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="For agents" />
+    <link rel="preload" href="/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles.css" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="__ADDRESS__/" />
+    <meta property="og:title" content="Golden Flows" />
+    <meta property="og:description" content="See what changed in your Flutter app, screen by screen." />
+    <meta property="og:image" content="__ADDRESS__/preview.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="module" src="/page.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the content</a>
+    <header class="bar">
+      <a class="brand" href="/"><img src="/icon.svg" width="26" height="26" alt="" />Golden Flows</a>
+      <nav aria-label="Main">
+        <a href="/demo/">Demo</a>
+        <a href="#self-host">Self-host</a>
+        <a href="#start">Get started</a>
+        <a href="__REPO__">GitHub</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="pitch">
+          <h1>See every screen your agent changed.</h1>
+          <p class="lead">
+            Golden Flows records the journeys of your Flutter app as pictures. Every pull request shows which
+            screens changed, and which ones nobody said would.
+          </p>
+          <div class="agent">
+            <h2 id="agent-line">Tell your agent</h2>
+            <div class="copy">
+              <code>Read __ADDRESS__/agents.md and add Golden Flows to this app.</code>
+              <button type="button" data-copy aria-describedby="agent-line">Copy</button>
+            </div>
+          </div>
+          <p class="ways">
+            <a class="main-way" href="/demo/">Open the live demo</a>
+            <a href="#start">Set it up yourself</a>
+          </p>
+        </div>
+        <div class="proof">
+          <figure>
+            <div class="phone cut"><div class="whole">__BEFORE__</div></div>
+            <figcaption>Before</figcaption>
+          </figure>
+          <figure>
+            <div class="phone cut"><div class="whole">__AFTER__<span class="differs"></span></div></div>
+            <figcaption>After</figcaption>
+          </figure>
+          <p class="verdict">
+            <span class="mark surprise">Not expected</span>
+            This pull request was about the catalog. It also changed what people see after they sign in.
+          </p>
+        </div>
+      </section>
+
+      <section class="test" aria-labelledby="test-title">
+        <div class="words">
+          <h2 id="test-title">A journey is one short test</h2>
+          <p>
+            It runs in <code>flutter test</code>, with your real widgets and made-up data. No device, no server.
+            Tap through this one.
+          </p>
+          <pre class="code"><code><span class="faint">flowTest('pay', title: 'Pay with the saved card', …</span>
+<span data-line="0">  await flow.step('products');
+  await flow.tap(find.text('Sourdough bread'), …);</span>
+<span data-line="1">  await flow.step('product');
+  await flow.tap(find.text('Add to cart'), …);</span>
+<span data-line="2">  await flow.step('added_to_cart');
+  await flow.tap(find.byTooltip('Cart').last, …);</span>
+<span data-line="3">  await flow.step('cart');
+  await flow.tap(find.text('Pay € 5.50'), …);</span>
+<span data-line="4">  await flow.step('paid');</span>
+<span class="faint">});</span></code></pre>
+        </div>
+        <div class="player" data-player>
+          <ol class="shots">
+            __STEPS__
+          </ol>
+          <div class="controls" hidden>
+            <button type="button" data-back>Back</button>
+            <span data-count aria-live="polite"></span>
+            <button type="button" data-next>Next screen</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="report" aria-labelledby="report-title">
+        <div class="words">
+          <h2 id="report-title">It knows what was meant to change</h2>
+          <p>
+            Whoever makes a change says which journeys it is about. Golden Flows records all of them, compares them
+            with main, and holds the result against that. A recording on GitHub decides, not the laptop of whoever
+            made the change.
+          </p>
+          <p>
+            Agents run <code>goldenflows check</code> first, so they find their own surprises before you do.
+          </p>
+          <p><a href="/demo/#/pull-__PULL__/changes">Open this report in the demo</a></p>
+          <p><a href="__REPO__/blob/main/docs/naming-flows.md">How it tells them apart, step by step</a></p>
+        </div>
+        <div class="paper">
+          <p class="said"><b>Meant to change</b> <code>__PATTERN__</code> __REASON__</p>
+          <p class="found"><b>__UNEXPECTED__ journeys changed that nobody mentioned</b></p>
+          <ul>
+            __JOURNEYS__
+          </ul>
+        </div>
+      </section>
+
+      <section class="sizes" aria-labelledby="sizes-title">
+        <div class="words">
+          <h2 id="sizes-title">Every size, light and dark</h2>
+          <p>
+            Write the journey once. It is recorded on each screen size, theme and language you name, so the text
+            that only breaks on a small phone shows up too.
+          </p>
+        </div>
+        <ul>
+          __VARIANTS__
+        </ul>
+      </section>
+
+      <section class="host" id="self-host" aria-labelledby="host-title">
+        <div class="words">
+          <h2 id="host-title">Self-host it on your own Firebase</h2>
+          <p>
+            Your screens stay in a Firebase project that you own. Two commands set it up and put the site there.
+            Nothing goes through anybody else, and there is no account to make.
+          </p>
+          <dl>
+            <div>
+              <dt>Private by default</dt>
+              <dd>Pictures are in your own bucket, and nobody gets in without a rule.</dd>
+            </div>
+            <div>
+              <dt>Your people, by Google sign-in</dt>
+              <dd>Let in a whole company with <code>*@example.com</code>, or one person at a time.</dd>
+            </div>
+            <div>
+              <dt>One key for each project</dt>
+              <dd>GitHub, or any other CI, publishes with it. Retract it, and it stops at once.</dd>
+            </div>
+          </dl>
+          <p class="fine">
+            It needs a project on Firebase's Blaze plan, which charges for what you use.
+            <a href="__REPO__/blob/main/deploy/firebase/README.md">Read the hosting guide</a>
+          </p>
+        </div>
+        <div class="terminal">
+          <pre><code><span class="faint"># once: sign in to Google Cloud and Firebase</span>
+gcloud auth login
+npx goldenflows host login
+
+<span class="faint"># make what your project needs</span>
+npx goldenflows host setup my-project \
+  --owner you@example.com --allow '*@example.com' --yes
+
+<span class="faint"># put the site there</span>
+npx goldenflows host deploy</code></pre>
+          <button type="button" data-copy>Copy</button>
+        </div>
+      </section>
+
+      <section class="start" id="start" aria-labelledby="start-title">
+        <h2 id="start-title">Start on your own computer</h2>
+        <p>Nothing is uploaded. You need Flutter 3.35 or newer on macOS or Linux, and Node 22.18.</p>
+        <ol>
+          <li>
+            <h3>Add it to your app</h3>
+            <div class="copy">
+              <code>flutter pub add dev:goldenflows</code><button type="button" data-copy>Copy</button>
+            </div>
+            <div class="copy">
+              <code>npx goldenflows init</code><button type="button" data-copy>Copy</button>
+            </div>
+          </li>
+          <li>
+            <h3>Write a journey and record it</h3>
+            <div class="copy">
+              <code>GOLDENFLOWS_OUT=$PWD/.goldenflows/recording flutter test --tags flow</code
+              ><button type="button" data-copy>Copy</button>
+            </div>
+          </li>
+          <li>
+            <h3>Look at it in your browser</h3>
+            <div class="copy">
+              <code>npx goldenflows serve</code><button type="button" data-copy>Copy</button>
+            </div>
+          </li>
+        </ol>
+        <p>
+          <a href="__REPO__/blob/main/docs/quick-start.md">Follow the quick start</a>, or let your agent read
+          <a href="/agents.md">agents.md</a>.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <p>Golden Flows __VERSION__. Open source, MIT licence. An early version: expect changes before 1.0.</p>
+      <nav aria-label="More">
+        <a href="__REPO__">GitHub</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="/agents.md">For agents</a>
+        <a href="__REPO__/blob/main/CHANGELOG.md">What is new</a>
+      </nav>
+    </footer>
+    <p class="heard" role="status" data-heard></p>
+  </body>
+</html>

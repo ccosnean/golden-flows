@@ -11,7 +11,7 @@ export type JudgedFlow = Report["flows"][number];
 export type Reduction = Report["reduced"][number];
 
 /** These decide what is recorded in every project. */
-const ALWAYS_GUARDED = ["golden-flows.json", ".github/workflows/*"];
+const ALWAYS_GUARDED = ["goldenflows.json", "golden-flows.json", ".github/workflows/*"];
 
 export type JudgeSettings = Pick<Config, "screens" | "guarded">;
 

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:ui';
 
-import 'package:golden_flows/src/version.dart';
+import 'package:goldenflows/src/version.dart';
 
 /// Whether a journey reaches its goal.
 enum FlowKind {

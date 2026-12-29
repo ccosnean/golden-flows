@@ -2,20 +2,25 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golden_flows/src/config.dart';
-import 'package:golden_flows/src/flow_error.dart';
-import 'package:golden_flows/src/model.dart';
-import 'package:golden_flows/src/output.dart';
-import 'package:golden_flows/src/recorder.dart';
-import 'package:golden_flows/src/variants.dart';
+import 'package:goldenflows/src/config.dart';
+import 'package:goldenflows/src/flow_error.dart';
+import 'package:goldenflows/src/model.dart';
+import 'package:goldenflows/src/output.dart';
+import 'package:goldenflows/src/recorder.dart';
+import 'package:goldenflows/src/variants.dart';
 
 /// Set to a folder, it makes every flow write its recording there. The CLI and
 /// CI use it.
-const String recordingFolderVariable = 'GOLDEN_FLOWS_OUT';
+const String recordingFolderVariable = 'GOLDENFLOWS_OUT';
 
 /// Set to addresses with a comma between them, only those flows run: a `*`
 /// stands for any text, as in `checkout/*`. The CLI uses it to check a few.
-const String onlyFlowsVariable = 'GOLDEN_FLOWS_ONLY';
+const String onlyFlowsVariable = 'GOLDENFLOWS_ONLY';
+
+/// Workflows from before 0.3 write these names with an underscore more.
+String? _setting(String name) =>
+    Platform.environment[name] ??
+    Platform.environment[name.replaceFirst('GOLDENFLOWS', 'GOLDEN_FLOWS')];
 
 final RegExp _tag = RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$');
 final RegExp _address = RegExp(r'^[a-z0-9_]+/[a-z0-9_]+$');
@@ -72,10 +77,7 @@ void flowTest(
     );
   }
 
-  final FlowOutput output = switch ((
-    Platform.environment[recordingFolderVariable],
-    config.committed,
-  )) {
+  final FlowOutput output = switch ((_setting(recordingFolderVariable), config.committed)) {
     (final String folder, _) when folder.isNotEmpty => RecordingFolder(Directory(folder), config),
     (_, final CommittedPictures committed) => CommittedFolder(
       Directory('${source.parent.path}/goldens'),
@@ -83,7 +85,7 @@ void flowTest(
     ),
     _ => const NoOutput(),
   };
-  final bool wanted = isWanted(declaration.id, Platform.environment[onlyFlowsVariable]);
+  final bool wanted = isWanted(declaration.id, _setting(onlyFlowsVariable));
   final Map<String, FlowVariant> variants = config.variants;
   for (final FlowVariant variant in variantsFor(declaration, config, only)) {
     testWidgets(

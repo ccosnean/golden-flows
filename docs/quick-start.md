@@ -7,34 +7,31 @@ Linux.
 
 ## 1. Get the command
 
+With Node 22.18 or newer there is nothing to install: write `npx goldenflows` wherever this guide says
+`goldenflows`. Or install it once, with `npm install -g goldenflows`.
+
+**Without Node**, take the one file that has everything inside:
+
 ```bash
 platform=macos-arm64     # or linux-x64, linux-arm64
 mkdir -p ~/.local/bin
-curl -fsSL https://github.com/ccosnean/golden-flows/releases/latest/download/golden-flows-$platform.tar.gz |
+curl -fsSL https://github.com/ccosnean/goldenflows/releases/latest/download/goldenflows-$platform.tar.gz |
   tar -xz -C ~/.local/bin
-golden-flows --version
+goldenflows --version
 ```
 
 Not found? Then `~/.local/bin` isn't on your `PATH`: add `export PATH="$HOME/.local/bin:$PATH"` to
-`~/.zshrc` or `~/.bashrc`. The command is one file and needs no Node.
-
-On a Mac with an Intel processor there is no such file yet. With Node 24, make the command from the source:
-
-```bash
-git clone --branch v0.2.0 https://github.com/ccosnean/golden-flows.git ~/golden-flows
-cd ~/golden-flows && corepack enable && pnpm install && pnpm --filter "@golden-flows/cli..." build
-mkdir -p ~/.local/bin && ln -s ~/golden-flows/packages/cli/bin/golden-flows.js ~/.local/bin/golden-flows
-```
+`~/.zshrc` or `~/.bashrc`. A Mac with an Intel processor has no such file yet, and needs Node.
 
 ## 2. Name the project
 
 In the folder with your `pubspec.yaml`:
 
 ```bash
-golden-flows init
+goldenflows init
 ```
 
-It writes `golden-flows.json`, with the name people see and the command that records, and adds what is
+It writes `goldenflows.json`, with the name people see and the command that records, and adds what is
 recorded to `.gitignore`. Look through the file, and add
 `"url": "https://github.com/<owner>/<repo>"` so pull requests are linked.
 
@@ -43,13 +40,14 @@ recorded to `.gitignore`. Look through the file, and add
 Add the SDK:
 
 ```bash
-flutter pub add 'dev:golden_flows:{"git":{"url":"https://github.com/ccosnean/golden-flows.git","path":"sdks/flutter","ref":"v0.2.0"}}'
+flutter pub add dev:goldenflows
 ```
 
-Write a first flow, in `test/flows/home/open_flow_test.dart`. Put your own package and widget in it:
+Write a first flow, in `test/flows/home/open_flow_test.dart`. Put your own package and widget in it. It is called
+`home/open`, after its folder and its name. [Choose those with care](naming-flows.md): later they say what may change.
 
 ```dart
-import 'package:golden_flows/golden_flows.dart';
+import 'package:goldenflows/goldenflows.dart';
 import 'package:my_app/main.dart';
 
 void main() {
@@ -66,12 +64,12 @@ To go on to the next screen, import `package:flutter_test/flutter_test.dart` for
 Then record:
 
 ```bash
-rm -rf .golden-flows
-GOLDEN_FLOWS_OUT=$PWD/.golden-flows flutter test --tags flow
-golden-flows validate     # says what is wrong with the recording, if anything is
+rm -rf .goldenflows/recording
+GOLDENFLOWS_OUT=$PWD/.goldenflows/recording flutter test --tags flow
+goldenflows validate     # says what is wrong with the recording, if anything is
 ```
 
-With FVM, write `fvm flutter` here and in `record` and `setup` of `golden-flows.json`.
+With FVM, write `fvm flutter` here and in `record` and `setup` of `goldenflows.json`.
 
 An app that talks to a server, or needs a sign-in, has to be given made-up data: see
 [the guide of the SDK](../sdks/flutter/README.md). It also has screens, themes and languages.
@@ -79,7 +77,7 @@ An app that talks to a server, or needs a sign-in, has to be given made-up data:
 ## 4. Look at it
 
 ```bash
-golden-flows serve
+goldenflows serve
 ```
 
 The recording shows as a draft. Record again and reload: what is different from the stored builds is
@@ -88,9 +86,9 @@ marked. Press `?` for the keys.
 ## 5. Keep it
 
 ```bash
-golden-flows build --complete              # the flows of this commit, on the main line
-golden-flows build --complete --pull 21    # or what pull request 21 would make of the product
-golden-flows diff --pull 21                # what it changes, as Markdown
+goldenflows build --complete              # the flows of this commit, on the main line
+goldenflows build --complete --pull 21    # or what pull request 21 would make of the product
+goldenflows diff --pull 21                # what it changes, as Markdown
 ```
 
 `--complete` says that all flows were recorded. Only then does a missing one count as removed.
@@ -98,11 +96,11 @@ golden-flows diff --pull 21                # what it changes, as Markdown
 ## 6. Check work before it is done
 
 ```bash
-golden-flows check --scope "checkout/*: The cart says what delivery costs" --sheet /tmp/flows
+goldenflows check --scope "checkout/*: The cart says what delivery costs" --sheet /tmp/flows
 ```
 
 It compares your work with where it left the main branch, and says what changed that you didn't name.
-Agents do the same: put "Before you change the app, run `golden-flows instructions` and
+Agents do the same: put "Before you change the app, run `goldenflows instructions` and
 follow them" in `AGENTS.md` or `CLAUDE.md`.
 
 ## 7. Share it
@@ -110,12 +108,12 @@ follow them" in `AGENTS.md` or `CLAUDE.md`.
 [`deploy/firebase`](../deploy/firebase/README.md) hosts the flows for your colleagues. Is there such a site
 already? Then ask an owner of it for a project and a key, and:
 
-1. Add its address to `golden-flows.json`: `"site": "https://my-flows.web.app/corner-shop/"`.
-2. Keep the key as the secret `GOLDEN_FLOWS_API_KEY` of the repository.
-3. `golden-flows init --tool ccosnean/golden-flows` writes the workflows that record and judge every pull
+1. Add its address to `goldenflows.json`: `"site": "https://my-flows.web.app/corner-shop/"`.
+2. Keep the key as the secret `GOLDENFLOWS_API_KEY` of the repository.
+3. `goldenflows init --tool ccosnean/goldenflows` writes the workflows that record and judge every pull
    request. Commit them, and start `flows-main` once by hand.
 
-Without GitHub, `GOLDEN_FLOWS_API_KEY=<key> golden-flows build --complete` sends a build there. [Reading a report](reading-a-report.md) is for whoever looks at one.
+Without GitHub, `GOLDENFLOWS_API_KEY=<key> goldenflows build --complete` sends a build there. [Reading a report](reading-a-report.md) is for whoever looks at one.
 
 ## Pictures that are already in git
 
@@ -134,5 +132,5 @@ If a project commits its flows, its history is there already:
 }
 ```
 
-`golden-flows import-git` turns every commit that changed them into a version, without recording
+`goldenflows import-git` turns every commit that changed them into a version, without recording
 anything again.

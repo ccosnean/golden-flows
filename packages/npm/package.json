@@ -1,0 +1,20 @@
+{
+  "name": "@goldenflows/npm",
+  "version": "0.3.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "npm-package": "node scripts/make.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@goldenflows/cli": "workspace:*",
+    "@goldenflows/deploy-firebase": "workspace:*",
+    "@goldenflows/gateway": "workspace:*",
+    "@goldenflows/viewer": "workspace:*",
+    "@types/node": "catalog:",
+    "rolldown": "1.5.1",
+    "typescript": "catalog:"
+  }
+}

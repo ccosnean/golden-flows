@@ -5,7 +5,7 @@ import {
   type FlowDifference,
   type Index,
   type JudgedFlow,
-} from "@golden-flows/core";
+} from "@goldenflows/core";
 import { Link } from "@tanstack/react-router";
 import { memo, type ReactNode, useEffect, useState } from "react";
 import { FlowChips } from "../components/chips.tsx";
@@ -14,6 +14,7 @@ import { Key } from "../components/key.tsx";
 import { ChangedScreen, Screen } from "../components/screen.tsx";
 import { loadFlow } from "../data.ts";
 import { human, plural } from "../format.ts";
+import { lookIn } from "../look.ts";
 import { useNear } from "../use_near.ts";
 import { variantTitle } from "../variants.ts";
 import { summaryOfChange } from "./change_text.ts";
@@ -39,9 +40,7 @@ export function addressOf(
 }
 
 const shownVariant = (index: Index, variants: FlowDifference["variants"]): string =>
-  Object.hasOwn(variants, index.defaultVariant)
-    ? index.defaultVariant
-    : (Object.keys(variants)[0] ?? "");
+  lookIn(index, Object.keys(variants));
 
 /** How many changed screens a card shows. */
 const PAIRS = 3;

@@ -1,5 +1,5 @@
-import { type Build, type Flow, fits, formatProblem, paths, readFlow } from "@golden-flows/core";
-import { putBuild, putFlow, putPicture, putRef, type StoredPicture } from "@golden-flows/store";
+import { type Build, type Flow, fits, formatProblem, paths, readFlow } from "@goldenflows/core";
+import { putBuild, putFlow, putPicture, putRef, type StoredPicture } from "@goldenflows/store";
 import { exit, Failure } from "../failure.ts";
 import { Git, pullOf } from "../git.ts";
 import type { Project } from "../project.ts";
@@ -30,7 +30,7 @@ export async function importGit(project: Project, options: ImportOptions): Promi
   const { committed } = project.config;
   if (committed === undefined) {
     throw new Failure(
-      'golden-flows.json needs "committed": where the pictures are and how they were recorded. ' +
+      'goldenflows.json needs "committed": where the pictures are and how they were recorded. ' +
         "See spec/schema/config.schema.json.",
       exit.usage,
     );

@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { joinRecordings, type Recording, readRecording } from "@golden-flows/store";
+import { joinRecordings, type Recording, readRecording } from "@goldenflows/store";
 import { exit, Failure } from "../failure.ts";
 import { count } from "../publish.ts";
 

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golden_flows/golden_flows.dart';
+import 'package:goldenflows/goldenflows.dart';
 
 import '../../support/shop.dart';
 

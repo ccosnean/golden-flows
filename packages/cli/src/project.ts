@@ -1,11 +1,18 @@
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { type Config, readConfig } from "@golden-flows/core";
-import { listProblems, type Store } from "@golden-flows/store";
+import { type Config, readConfig } from "@goldenflows/core";
+import { listProblems, type Store } from "@goldenflows/store";
 import { exit, Failure } from "./failure.ts";
 import { openStore, storeAddress } from "./open_store.ts";
 
-export const CONFIG_FILE = "golden-flows.json";
+export const CONFIG_FILE = "goldenflows.json";
+/** What it was called before 0.3. `init` gives it the new name. */
+export const OLD_CONFIG_FILE = "golden-flows.json";
+
+/** The settings of the project in `root`, or undefined when it has none. */
+export const configFile = (root: string): string | undefined =>
+  [CONFIG_FILE, OLD_CONFIG_FILE].map((name) => join(root, name)).find((file) => existsSync(file));
 
 export interface Project {
   readonly root: string;
@@ -15,13 +22,10 @@ export interface Project {
   readonly store: Store;
 }
 
-/** The project in `root`, from its golden-flows.json. `store` goes before the one it names. */
+/** The project in `root`, from its goldenflows.json. `store` goes before the one it names. */
 export async function openProject(root: string, store?: string): Promise<Project> {
-  const file = join(root, CONFIG_FILE);
-  let text: string;
-  try {
-    text = await readFile(file, "utf8");
-  } catch {
+  const file = configFile(root);
+  if (file === undefined) {
     throw new Failure(
       `There is no ${CONFIG_FILE} in ${root}. Run this in a project that has one, or create it:\n` +
         `  { "project": "my-app", "title": "My app" }`,
@@ -30,7 +34,7 @@ export async function openProject(root: string, store?: string): Promise<Project
   }
   let document: unknown;
   try {
-    document = JSON.parse(text);
+    document = JSON.parse(await readFile(file, "utf8"));
   } catch (error) {
     throw new Failure(`${file} is not JSON: ${(error as Error).message}`, exit.usage);
   }
@@ -42,9 +46,15 @@ export async function openProject(root: string, store?: string): Promise<Project
   return {
     root,
     config,
-    recording: resolve(root, config.recording ?? ".golden-flows"),
-    store: openStore(root, storeAddress(config, store)),
+    recording: resolve(root, config.recording ?? ".goldenflows/recording"),
+    store: openStore(root, storeAddress(config, store) ?? keptIn(root)),
   };
+}
+
+/** The folder of the builds on this computer. One from before 0.3 is used where it is. */
+function keptIn(root: string): string {
+  const old = ".golden-flows-store";
+  return existsSync(join(root, old)) ? old : ".goldenflows/store";
 }
 
 /** The project as the viewer names it. */

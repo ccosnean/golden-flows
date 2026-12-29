@@ -1,14 +1,14 @@
-import { access, appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { access, appendFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import { readConfig } from "@golden-flows/core";
+import { readConfig } from "@goldenflows/core";
 import { exit, Failure } from "../failure.ts";
 import { workflows } from "../generated/integrations.ts";
 import { Git } from "../git.ts";
-import { CONFIG_FILE } from "../project.ts";
+import { CONFIG_FILE, OLD_CONFIG_FILE } from "../project.ts";
 import { version } from "../version.ts";
 
 const SETUP = "integrations/github/setup";
-const ignored = [".golden-flows/", ".golden-flows-store/"];
+const ignored = [".goldenflows/"];
 
 export interface InitOptions {
   /** The repo of this tool on GitHub, with a version when it isn't this one: `owner/repo@v1.0.0`. */
@@ -17,7 +17,7 @@ export interface InitOptions {
   readonly force: boolean;
 }
 
-/** Sets up a project: its golden-flows.json, what git leaves out, and the workflows. */
+/** Sets up a project: its goldenflows.json, what git leaves out, and the workflows. */
 export async function init(folder: string, { tool, force }: InitOptions): Promise<string> {
   const root = resolve(folder);
   const git = new Git(root);
@@ -35,12 +35,12 @@ export async function init(folder: string, { tool, force }: InitOptions): Promis
       ? "Add the SDK and write the first flow, as in its guide."
       : `Say in ${CONFIG_FILE} how flows are recorded: "record".`,
     "Tell your agents, in AGENTS.md or CLAUDE.md: Before you change the app, run " +
-      "`golden-flows instructions` and follow them.",
+      "`goldenflows instructions` and follow them.",
     tool === undefined
       ? "For pull requests on GitHub, run this again with --tool <owner>/<repo of this tool>."
       : `Add the address of the project on your site to ${CONFIG_FILE}: ` +
         '"site": "https://<site>/<project>/". Generate a key in its settings there, and keep it as the ' +
-        "secret GOLDEN_FLOWS_API_KEY of the repository. Then start flows-main once by hand.",
+        "secret GOLDENFLOWS_API_KEY of the repository. Then start flows-main once by hand.",
   ];
   return [...said, "", "Next:", ...next.map((line) => `  - ${line}`)].join("\n");
 }
@@ -68,6 +68,11 @@ function usesOf(tool: string): string {
 async function writeConfig(root: string, isFlutter: boolean): Promise<string> {
   const file = join(root, CONFIG_FILE);
   if (await exists(file)) return `${CONFIG_FILE} is there already.`;
+  const old = join(root, OLD_CONFIG_FILE);
+  if (await exists(old)) {
+    await rename(old, file);
+    return `${OLD_CONFIG_FILE} is called ${CONFIG_FILE} now. Its workflows need --tool and --force once.`;
+  }
   const name = basename(root);
   const words = name.split(/[^A-Za-z0-9]+/).filter((word) => word !== "");
   const config = {
@@ -149,7 +154,7 @@ async function mainBranch(git: Git): Promise<string> {
 /** What has to be on the machine before the project's own `setup` can run. */
 async function prepareSteps(root: string, isFlutter: boolean): Promise<string> {
   if (!isFlutter) {
-    return step("# Install here what `setup` and `record` in golden-flows.json need.");
+    return step("# Install here what `setup` and `record` in goldenflows.json need.");
   }
   const action =
     "- uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0";

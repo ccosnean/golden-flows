@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_demo/src/app.dart';
 import 'package:flutter_demo/src/products.dart';
 import 'package:flutter_demo/src/shop_api.dart';
-import 'package:golden_flows/golden_flows.dart';
+import 'package:goldenflows/goldenflows.dart';
 
 /// The shop a flow runs against: who the customer is and how the shop answers.
 final class FakeShop implements ShopApi {

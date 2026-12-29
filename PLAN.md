@@ -28,14 +28,14 @@ In this order. When two ideas compete, the higher goal wins.
 
 ### Not in scope
 
-- Hosted SaaS, billing, packages on pub.dev or npm, running apps on real devices, and replacing Figma or Maestro.
+- Hosted SaaS, billing, running apps on real devices, and replacing Figma or Maestro.
 - Business logic with no visible effect. Unit tests still own that.
 
 ## 2. Architecture
 
 `test + SDK → flow folder → CLI → store (folder or bucket) → viewer`
 
-- **Local:** `golden-flows serve`, for a person or an agent on a laptop.
+- **Local:** `goldenflows serve`, for a person or an agent on a laptop.
 - **Shared site, hosted entirely on Firebase:** a static viewer, a small sign-in gateway and a private bucket. One site shows several projects, and every pull request gets a preview. **This covers all three goals. The only thing in a database is the keys, and who may sign in.**
 - **Server:** only if we later need comments or sign-off inside the tool (section 13).
 
@@ -45,7 +45,7 @@ Everything is an object named by the SHA-256 of its content, like git:
 
 - **Picture**, **flow document** (one flow in one variant), and **build** (git facts, renderer, coverage, list of flows).
 - **Refs** are the only things that change: the main line, open pull requests, releases.
-- **Index:** history and search data. `golden-flows reindex` rebuilds it.
+- **Index:** history and search data. `goldenflows reindex` rebuilds it.
 - An unchanged flow costs one line in a new build. A later server can use the same objects.
 
 ### Stack
@@ -77,6 +77,7 @@ One monorepo, because the file format connects every part. pnpm workspaces and T
 - `apps/viewer`, `apps/gateway`
 - `sdks/flutter`, `sdks/playwright`
 - `examples/flutter_demo`, `examples/web_demo`: small apps with made-up data that use the SDKs the way any project would
+- `apps/landing`: the public page, with the demo. The SDK is on pub.dev, and the command, with `goldenflows host`, on npm. Both are called `goldenflows`.
 - `integrations/github`: actions and workflow templates. `integrations/agents`: instructions agents load to write and check flows
 - `deploy/firebase`
 - `docs/`, with a short note for each big decision
@@ -220,10 +221,10 @@ This serves goals 1 and 2. It is the biggest addition to today's tool.
 
 ### For the agent itself
 
-- `golden-flows check` runs before the agent says it is finished: same report, as text or JSON, with an exit code.
+- `goldenflows check` runs before the agent says it is finished: same report, as text or JSON, with an exit code.
 - It records both sides on the same machine, so laptop fonts don't matter, and can be limited to some flows.
 - `--sheet` writes one before/after picture per changed flow, which an agent can open and look at.
-- `golden-flows instructions` tells agents how to write a flow, run the check, explain each change, and never widen the scope silently. It is `integrations/agents/instructions.md`, at the version that is installed.
+- `goldenflows instructions` tells agents how to write a flow, run the check, explain each change, and never widen the scope silently. It is `integrations/agents/instructions.md`, at the version that is installed.
 
 ## 5. Recording and publishing
 
@@ -386,7 +387,7 @@ This serves goals 1 and 2. It is the biggest addition to today's tool.
 - The judge treats the recording as untrusted: it never runs code from it, accepts only PNG, WebP and JSON that match the format, and limits sizes and counts.
 - Pull request number and commit come from GitHub, never from the recording. Forks are not supported.
 - Strict content security policy, no third-party scripts, path-climbing refused, all text escaped, only http(s) links followed.
-- **Purge:** `golden-flows purge <picture>` removes a picture that should not have been recorded and leaves a marker, so history stays valid. With committed pictures it also says the file is still in git.
+- **Purge:** `goldenflows purge <picture>` removes a picture that should not have been recorded and leaves a marker, so history stays valid. With committed pictures it also says the file is still in git.
 - Dependency scanning, and actions pinned by commit.
 
 ## 9. GitHub integration
@@ -396,7 +397,7 @@ This serves goals 1 and 2. It is the biggest addition to today's tool.
 - `flows-record.yml`: on a pull request, record. No secrets.
 - `flows-judge.yml`: runs after it from the main branch: compare, publish the preview, report. Also when the description is edited, and when a pull request is closed.
 - `flows-release.yml`: on a tag, record the release. `flows-stable.yml`: every night, record main twice.
-- `golden-flows init` writes them. They are thin wrappers over the CLI.
+- `goldenflows init` writes them. They are thin wrappers over the CLI.
 - **The report** sits between markers in the pull request description: verdict, counts, link, folded list (first 40 per kind, then "and N more"). The rest of the text is untouched, and re-runs replace the block (today).
 - "No flow changed" without a link when nothing did (today). New pushes cancel older runs (today).
 

@@ -198,7 +198,7 @@ function showOnce(text: string, { id, name }: Key): void {
         "p",
         { class: "note" },
         "Keep it as the secret ",
-        h("code", {}, "GOLDEN_FLOWS_API_KEY"),
+        h("code", {}, "GOLDENFLOWS_API_KEY"),
         " of the repository, never in a file of it.",
       ),
     ],

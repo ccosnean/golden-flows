@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { SiteStore } from "@golden-flows/store";
+import { SiteStore } from "@goldenflows/store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createGateway, SESSION_COOKIE } from "../src/app.ts";
 import { deleteProject } from "../src/delete_project.ts";

@@ -1,4 +1,4 @@
-import { buildRecording, builtCommits, putBuild } from "@golden-flows/store";
+import { buildRecording, builtCommits, putBuild } from "@goldenflows/store";
 import { checkClosed } from "../closed.ts";
 import { Git, pullOf } from "../git.ts";
 import type { Project } from "../project.ts";

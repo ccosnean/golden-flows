@@ -1,4 +1,4 @@
-import type { FlowChange, StepChange } from "@golden-flows/core";
+import type { FlowChange, StepChange } from "@goldenflows/core";
 import { plural } from "../format.ts";
 
 const fields = { title: "title", entry: "start", outcome: "outcome" } as const;

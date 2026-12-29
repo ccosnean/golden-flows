@@ -270,7 +270,7 @@ describe("what is checked less than before", () => {
   });
 
   it("is nothing for a project that records its first flows", async () => {
-    const made = await report([], [cards], { files: ["golden-flows.json"] });
+    const made = await report([], [cards], { files: ["goldenflows.json"] });
     expect(made).toMatchObject({ verdict: "expected", reduced: [] });
   });
 

@@ -1,20 +1,22 @@
 {
-  "name": "@golden-flows/deploy-firebase",
-  "version": "0.2.0",
+  "name": "@goldenflows/deploy-firebase",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
   "type": "module",
+  "exports": {
+    "./host": "./scripts/host.ts"
+  },
   "scripts": {
-    "set-up": "node scripts/set_up.ts",
-    "prepare-site": "node scripts/prepare.ts",
+    "host": "node scripts/run.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "emulators": "node test/emulators.ts"
   },
   "devDependencies": {
-    "@golden-flows/cli": "workspace:*",
-    "@golden-flows/core": "workspace:*",
-    "@golden-flows/gateway": "workspace:*",
+    "@goldenflows/cli": "workspace:*",
+    "@goldenflows/core": "workspace:*",
+    "@goldenflows/gateway": "workspace:*",
     "@playwright/test": "1.66.1",
     "@types/node": "catalog:",
     "firebase-admin": "14.7.0",

@@ -104,6 +104,29 @@ test("does what every key says, also when the page can't keep up", async ({ page
   await expect(page.getByRole("article")).toContainText("Unchanged since #1");
 });
 
+test("keeps the size and theme someone picked, from flow to flow", async ({ page, served }) => {
+  await page.goto(`${served.url}#/flow/account/sign_in`);
+  await page.getByRole("button", { name: "Large tablet" }).click();
+  await expect(page).toHaveURL(/variant=tablet/);
+  // The next flow is only recorded on a phone. That doesn't make anybody pick the phone.
+  await page.keyboard.press("j");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pay: the card is declined");
+  await expect(page).not.toHaveURL(/variant=/);
+  await page.keyboard.press("k");
+  await expect(page).toHaveURL(/variant=tablet/);
+
+  await page.goto(served.url);
+  await page.reload();
+  await page.getByRole("link", { name: /^Sign in/ }).click();
+  await expect(page).toHaveURL(/variant=tablet/);
+  // An address says what it shows, whatever was picked.
+  await page.goto(`${served.url}#/flow/account/sign_in?variant=phone-dark`);
+  await expect(page.getByRole("button", { name: "Dark", pressed: true })).toBeVisible();
+  await page.goto(served.url);
+  await page.getByRole("link", { name: /^Sign in/ }).click();
+  await expect(page).toHaveURL(/variant=tablet/);
+});
+
 test("switches each way a flow is recorded on its own", async ({ page, served }) => {
   await page.goto(`${served.url}#/flow/account/sign_in?variant=phone-dark`);
   const screen = page.getByRole("group", { name: "Screen" });
@@ -111,11 +134,16 @@ test("switches each way a flow is recorded on its own", async ({ page, served })
   await expect(screen.getByRole("button", { name: "Phone", pressed: true })).toBeVisible();
   await expect(theme.getByRole("button", { name: "Dark", pressed: true })).toBeVisible();
   await expect(screen).toContainText("60 × 130");
-  // A dark tablet isn't recorded: the control says so, and shows the light one.
-  await expect(screen.getByTitle("Shows Light")).toHaveText("Large tablet");
+  // A dark tablet isn't recorded: the page says so, and neither control changes the other.
+  await expect(screen.getByRole("button", { name: "Large tablet" })).toBeDisabled();
+  await expect(page.getByRole("main")).toContainText(
+    "Large tablet isn't recorded together with Dark.",
+  );
+  await theme.getByText("Light").click();
   await screen.getByText("Large tablet").click();
   await expect(page).toHaveURL(/variant=tablet/);
   await expect(theme.getByRole("button", { name: "Light", pressed: true })).toBeVisible();
+  await expect(theme.getByRole("button", { name: "Dark" })).toBeDisabled();
   await expect(screen).toContainText("120 × 160");
 });
 
@@ -182,6 +210,10 @@ test("can be used without a mouse", async ({ page, served }) => {
 
   await press("2");
   await expect(page).toHaveURL(/variant=phone-dark/);
+  await expect(page.getByRole("button", { name: "Dark", pressed: true })).toBeVisible();
+  // Only the phone is recorded in dark, so there is no next screen: the first press does nothing.
+  await press("1", "2");
+  await expect(page).not.toHaveURL(/variant=/);
   await press("1");
   await expect(page).toHaveURL(/variant=tablet/);
   await press("1");

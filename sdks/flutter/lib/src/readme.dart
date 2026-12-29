@@ -1,4 +1,4 @@
-import 'package:golden_flows/src/model.dart';
+import 'package:goldenflows/src/model.dart';
 
 /// The flow as a page, for people who browse the committed folder.
 String flowReadme(FlowDocument flow) {

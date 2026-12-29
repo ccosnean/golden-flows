@@ -1,5 +1,5 @@
-import { paths } from "@golden-flows/core";
-import { FolderStore } from "@golden-flows/store";
+import { paths } from "@goldenflows/core";
+import { FolderStore } from "@goldenflows/store";
 import { Failure } from "./failure.ts";
 import type { Project } from "./project.ts";
 

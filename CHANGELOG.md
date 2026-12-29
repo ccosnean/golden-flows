@@ -2,6 +2,25 @@
 
 One version covers the whole repo. The format is numbered separately, in every document's `schema`.
 
+## 0.3.0
+
+- **One name everywhere: `goldenflows`**, without dashes or underscores. It is the command, the packages on npm and
+  pub.dev, `goldenflows.json`, the folder `.goldenflows/` and `GOLDENFLOWS_API_KEY`.
+  **For a project that is there already:** use the new SDK, `package:goldenflows/goldenflows.dart`, and run
+  `npx goldenflows init --tool … --force`. It renames `golden-flows.json` and writes the workflows again. The old names of
+  the file, the key and the other variables are still understood, so a secret can stay as it is.
+  The repository on GitHub has the new name too, and **GitHub doesn't redirect workflows**: until they are written again,
+  they stop with "repository not found".
+- **Nothing has to be cloned anymore.** The SDK is on pub.dev, `flutter pub add dev:goldenflows`, and the command on
+  npm, `npx goldenflows`. The one file without Node is still in every release.
+- **Host it with one command:** `npx goldenflows host` sets up your Firebase project and deploys the site. It replaces
+  the scripts `set-up` and `prepare-site`, reads the same `site.json`, and says itself how long old builds are kept.
+- [goldenflows.web.app](https://goldenflows.web.app): what it does, a live demo, and a guide for agents that add Golden
+  Flows to an app.
+- Viewer: the size and the theme don't change each other anymore, and stay as you picked them from flow to flow. What
+  isn't recorded together can't be picked, and the page says so.
+- A guide on [how expected is told from not expected, and why names decide it](docs/naming-flows.md), also for agents.
+
 ## 0.2.0
 
 - Pull requests on GitHub show where they are: a check `flows` while one is recorded and compared, and a note

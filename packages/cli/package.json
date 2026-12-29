@@ -1,14 +1,16 @@
 {
-  "name": "@golden-flows/cli",
-  "version": "0.2.0",
+  "name": "@goldenflows/cli",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
   "type": "module",
   "bin": {
-    "golden-flows": "./bin/golden-flows.js"
+    "goldenflows": "./bin/goldenflows.js"
   },
   "exports": {
-    "./bin/golden-flows.js": "./bin/golden-flows.js"
+    "./bin/goldenflows.js": "./bin/goldenflows.js",
+    "./main": "./dist/main.js",
+    "./viewer": "./dist/viewer.js"
   },
   "files": [
     "bin",
@@ -24,9 +26,9 @@
     "binary": "node scripts/binary.ts"
   },
   "dependencies": {
-    "@golden-flows/core": "workspace:*",
-    "@golden-flows/store": "workspace:*",
-    "@golden-flows/viewer": "workspace:*",
+    "@goldenflows/core": "workspace:*",
+    "@goldenflows/store": "workspace:*",
+    "@goldenflows/viewer": "workspace:*",
     "pngjs": "7.0.0"
   },
   "devDependencies": {

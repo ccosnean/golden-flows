@@ -101,7 +101,7 @@ jobs:
       - id: judge
         name: Judge
         env:
-          GOLDEN_FLOWS_API_KEY: ${{ secrets.GOLDEN_FLOWS_API_KEY }}
+          GOLDENFLOWS_API_KEY: ${{ secrets.GOLDENFLOWS_API_KEY || secrets.GOLDEN_FLOWS_API_KEY }}
         run: |
           pull="repos/$GH_REPO/pulls/$NUMBER"
           if [ "$(gh api "$pull" --jq .head.sha)" != "$COMMIT" ]; then
@@ -117,23 +117,23 @@ jobs:
           if [ -f "$RUNNER_TEMP/recording/bundle.json" ]; then
             title="$(gh api "$pull" --jq .title)"
             url="$(gh api "$pull" --jq .html_url)"
-            golden-flows build "$RUNNER_TEMP/recording" --pull "$NUMBER" --commit "$COMMIT" \
+            goldenflows build "$RUNNER_TEMP/recording" --pull "$NUMBER" --commit "$COMMIT" \
               --title="$title" --url "$url" --description "$RUNNER_TEMP/before.md" ${COMPLETE:+"$COMPLETE"}
-            golden-flows report "$NUMBER" >> "$GITHUB_STEP_SUMMARY"
+            goldenflows report "$NUMBER" >> "$GITHUB_STEP_SUMMARY"
           fi
           # Read again: someone may have written in it meanwhile.
           body="$(gh api "$pull" --jq '.body // ""')"
           printf '%s' "$body" > "$RUNNER_TEMP/before.md"
           if [ -f "$RUNNER_TEMP/recording/bundle.json" ]; then
-            body="$(golden-flows report "$NUMBER" --description "$RUNNER_TEMP/before.md")"
+            body="$(goldenflows report "$NUMBER" --description "$RUNNER_TEMP/before.md")"
           else
-            body="$(golden-flows report "$NUMBER" --failed "$RUN_URL" \
+            body="$(goldenflows report "$NUMBER" --failed "$RUN_URL" \
               --description "$RUNNER_TEMP/before.md")"
           fi
           printf '%s' "$body" > "$RUNNER_TEMP/after.md"
           gh api --method PATCH "$pull" --field "body=@$RUNNER_TEMP/after.md" --silent
           if [ -f "$RUNNER_TEMP/recording/bundle.json" ]; then
-            echo "said=$(golden-flows report "$NUMBER" | sed -n 's/^### Flows: //p')" >> "$GITHUB_OUTPUT"
+            echo "said=$(goldenflows report "$NUMBER" | sed -n 's/^### Flows: //p')" >> "$GITHUB_OUTPUT"
           fi
       - name: Say how it went
         if: "!cancelled()"
@@ -143,7 +143,7 @@ jobs:
         run: |
           # The check is green whatever changed: the report blocks nothing.
           state=success
-          url="$(jq -r '.site // empty' golden-flows.json || true)"
+          url="$(jq -r '.site // empty' goldenflows.json || true)"
           url="${url:+${url%/}/#/pull-$NUMBER/changes}"
           if [ "$JUDGED" != success ]; then
             state=error SAID="The flows could not be compared" url="$JUDGE_URL"
@@ -182,26 +182,26 @@ jobs:
       - uses: __TOOL__
       - name: Judge again
         env:
-          GOLDEN_FLOWS_API_KEY: ${{ secrets.GOLDEN_FLOWS_API_KEY }}
+          GOLDENFLOWS_API_KEY: ${{ secrets.GOLDENFLOWS_API_KEY || secrets.GOLDEN_FLOWS_API_KEY }}
         run: |
           pull="repos/$GH_REPO/pulls/$NUMBER"
           body="$(gh api "$pull" --jq '.body // ""')"
           printf '%s' "$body" > "$RUNNER_TEMP/before.md"
           title="$(gh api "$pull" --jq .title)"
-          said="$(golden-flows describe "$NUMBER" --title="$title" --description "$RUNNER_TEMP/before.md")"
+          said="$(goldenflows describe "$NUMBER" --title="$title" --description "$RUNNER_TEMP/before.md")"
           echo "$said"
           # Not recorded yet, or closed: there is no report to write again.
           [[ "$said" == Read* ]] || exit 0
-          body="$(golden-flows report "$NUMBER" --description "$RUNNER_TEMP/before.md")"
+          body="$(goldenflows report "$NUMBER" --description "$RUNNER_TEMP/before.md")"
           printf '%s' "$body" > "$RUNNER_TEMP/after.md"
           if ! cmp -s "$RUNNER_TEMP/before.md" "$RUNNER_TEMP/after.md"; then
             gh api --method PATCH "$pull" --field "body=@$RUNNER_TEMP/after.md" --silent
           fi
           # While a newer commit is recorded, the check is about that one.
-          report="$(golden-flows report "$NUMBER")"
+          report="$(goldenflows report "$NUMBER")"
           [[ "$report" == *"Recorded at ${COMMIT:0:7}."* ]] || exit 0
           said="$(sed -n 's/^### Flows: //p' <<< "$report")"
-          url="$(jq -r '.site // empty' golden-flows.json)"
+          url="$(jq -r '.site // empty' goldenflows.json)"
           url="${url:+${url%/}/#/pull-$NUMBER/changes}"
           gh api "repos/$GH_REPO/statuses/$COMMIT" --silent --raw-field context=flows \
             --raw-field state=success --raw-field "description=${said:0:140}" \
@@ -227,5 +227,5 @@ jobs:
       - uses: __TOOL__
       - name: Close it
         env:
-          GOLDEN_FLOWS_API_KEY: ${{ secrets.GOLDEN_FLOWS_API_KEY }}
-        run: golden-flows close "$NUMBER" || echo "It was never recorded."
+          GOLDENFLOWS_API_KEY: ${{ secrets.GOLDENFLOWS_API_KEY || secrets.GOLDEN_FLOWS_API_KEY }}
+        run: goldenflows close "$NUMBER" || echo "It was never recorded."

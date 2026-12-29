@@ -4,8 +4,8 @@ A small shop with made-up data. It uses the Flutter SDK the way any project woul
 internal to it.
 
 ```bash
-pnpm --filter @golden-flows/flutter-demo test     # run the flows and check what they record
-pnpm --filter @golden-flows/flutter-demo record   # write them to .golden-flows/
+pnpm --filter @goldenflows/flutter-demo test     # run the flows and check what they record
+pnpm --filter @goldenflows/flutter-demo record   # write them to .goldenflows/recording/
 node ../../scripts/flutter.ts run -d chrome       # use the shop; the sign-in code is 246810
 ```
 

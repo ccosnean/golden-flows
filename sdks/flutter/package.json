@@ -1,6 +1,6 @@
 {
-  "name": "@golden-flows/sdk-flutter",
-  "version": "0.2.0",
+  "name": "@goldenflows/sdk-flutter",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -11,6 +11,6 @@
     "test": "node ../../scripts/flutter.ts test --timeout 60s"
   },
   "devDependencies": {
-    "@golden-flows/spec": "workspace:*"
+    "@goldenflows/spec": "workspace:*"
   }
 }

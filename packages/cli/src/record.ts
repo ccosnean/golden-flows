@@ -1,8 +1,8 @@
 import { spawn } from "node:child_process";
 import { access } from "node:fs/promises";
 import { join } from "node:path";
-import { fits, flowId } from "@golden-flows/core";
-import type { Recording } from "@golden-flows/store";
+import { fits, flowId } from "@goldenflows/core";
+import type { Recording } from "@goldenflows/store";
 import { validRecording } from "./commands/validate.ts";
 import { exit, Failure } from "./failure.ts";
 import type { Project } from "./project.ts";
@@ -44,7 +44,7 @@ export interface Recorded {
 export function recordCommand({ config }: Project): string {
   if (config.record !== undefined) return config.record;
   throw new Failure(
-    'golden-flows.json doesn\'t say how to record. Add the command: "record": "flutter test --tags flow"',
+    'goldenflows.json doesn\'t say how to record. Add the command: "record": "flutter test --tags flow"',
     exit.usage,
   );
 }
@@ -55,6 +55,9 @@ export async function recordFlows(
   { cwd, out, only }: { cwd: string; out: string; only: readonly string[] },
 ): Promise<Recorded> {
   const { code, output } = await runInShell(command, cwd, {
+    GOLDENFLOWS_OUT: out,
+    GOLDENFLOWS_ONLY: only.join(","),
+    // For an SDK from before 0.3.
     GOLDEN_FLOWS_OUT: out,
     GOLDEN_FLOWS_ONLY: only.join(","),
   });

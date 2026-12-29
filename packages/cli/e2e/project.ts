@@ -21,7 +21,7 @@ export interface Served {
   readonly project: SampleProject;
 }
 
-const viewer = dirname(fileURLToPath(import.meta.resolve("@golden-flows/viewer")));
+const viewer = dirname(fileURLToPath(import.meta.resolve("@goldenflows/viewer")));
 
 /** A project with three versions and an open pull request that left at the second, served the way a person would open it. */
 export const test = base.extend<{ quiet: undefined }, { served: Served }>({

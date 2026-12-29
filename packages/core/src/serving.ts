@@ -1,4 +1,4 @@
-// What `golden-flows serve` and the gateway of a shared site have in common.
+// What `goldenflows serve` and the gateway of a shared site have in common.
 
 const types = new Map([
   ["html", "text/html; charset=utf-8"],

@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:golden_flows/src/flow_error.dart';
+import 'package:goldenflows/src/flow_error.dart';
 
 /// One way in which the flows of a project are recorded more than once: the
 /// screen, the theme, the language, or anything else.

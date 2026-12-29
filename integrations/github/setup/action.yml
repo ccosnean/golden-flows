@@ -1,5 +1,5 @@
 name: Set up Golden Flows
-description: Puts the golden-flows command on the PATH, built from this repo at the version you name.
+description: Puts the goldenflows command on the PATH, built from this repo at the version you name.
 
 runs:
   using: composite

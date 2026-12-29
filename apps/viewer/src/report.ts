@@ -1,4 +1,4 @@
-import type { FlowDifference, JudgedFlow, Report } from "@golden-flows/core";
+import type { FlowDifference, JudgedFlow, Report } from "@goldenflows/core";
 import { statuses } from "./pull.ts";
 
 export interface Section {

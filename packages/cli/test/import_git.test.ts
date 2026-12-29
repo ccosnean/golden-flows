@@ -41,11 +41,7 @@ describe("import-git", () => {
     here.project.git("checkout", "--quiet", "-b", "release");
     here.project.commit("Fix on the release branch");
     here.project.git("tag", "--annotate", "v1.0.1", "--message", "Release");
-    here.project.git(
-      "tag",
-      "not-a-commit",
-      here.project.git("rev-parse", "HEAD:golden-flows.json"),
-    );
+    here.project.git("tag", "not-a-commit", here.project.git("rev-parse", "HEAD:goldenflows.json"));
     here.project.git("checkout", "--quiet", "main");
     here.project.writeFlow(place, signIn("green"));
     here.project.commit("Two (#2)");

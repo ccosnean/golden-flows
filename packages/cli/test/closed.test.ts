@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { FolderStore } from "@golden-flows/store";
+import { FolderStore } from "@goldenflows/store";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { checkClosed } from "../src/closed.ts";
 import { openStore } from "../src/open_store.ts";

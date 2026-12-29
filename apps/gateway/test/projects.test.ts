@@ -1,4 +1,4 @@
-import { readProjects } from "@golden-flows/core";
+import { readProjects } from "@goldenflows/core";
 import { expect, it } from "vitest";
 import { homePage } from "../src/pages.ts";
 import { listProjects } from "../src/projects.ts";

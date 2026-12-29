@@ -1,7 +1,7 @@
 // Generated from spec/schema by `pnpm generate`. Do not edit.
 
 /**
- * golden-flows.json at the top of a project: what the CLI has to know about it.
+ * goldenflows.json at the top of a project: what the CLI has to know about it.
  */
 export interface Config {
   /**
@@ -21,11 +21,11 @@ export interface Config {
    */
   url?: string;
   /**
-   * The folder the SDK writes to. .golden-flows when left out.
+   * The folder the SDK writes to. .goldenflows/recording when left out.
    */
   recording?: string;
   /**
-   * The command that records every flow, run in the project's folder with GOLDEN_FLOWS_OUT set: flutter test --tags flow. check and stable run it.
+   * The command that records every flow, run in the project's folder with GOLDENFLOWS_OUT set: flutter test --tags flow. check and stable run it.
    */
   record?: string;
   /**
@@ -33,7 +33,7 @@ export interface Config {
    */
   setup?: string;
   /**
-   * Where builds are kept: a folder, or gs://<bucket>/<project>. .golden-flows-store when left out.
+   * Where builds are kept: a folder, or gs://<bucket>/<project>. .goldenflows/store when left out.
    */
   store?: string;
   /**
@@ -49,7 +49,7 @@ export interface Config {
    */
   screens?: string[];
   /**
-   * The files that decide what is recorded and how: test data, the setup of tests, workflows. The report names the ones a pull request edits. golden-flows.json and .github/workflows/* always count.
+   * The files that decide what is recorded and how: test data, the setup of tests, workflows. The report names the ones a pull request edits. goldenflows.json and .github/workflows/* always count.
    */
   guarded?: string[];
   /**

@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const flutter = fileURLToPath(new URL("../../../scripts/flutter.ts", import.meta.url));
-const cli = fileURLToPath(import.meta.resolve("@golden-flows/cli/bin/golden-flows.js"));
+const cli = fileURLToPath(import.meta.resolve("@goldenflows/cli/bin/goldenflows.js"));
 
 export interface RunOptions {
   readonly cwd: string;
@@ -40,7 +40,7 @@ export async function run(
 export const record = (out: string, options: RunOptions): Promise<string> =>
   run(process.execPath, [flutter, "test", "--timeout", "60s", "--tags", "flow"], {
     ...options,
-    env: { GOLDEN_FLOWS_OUT: out },
+    env: { GOLDENFLOWS_OUT: out },
   });
 
 export const flutterRun = (args: readonly string[], options: RunOptions): Promise<string> =>

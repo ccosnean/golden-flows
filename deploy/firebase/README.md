@@ -26,20 +26,21 @@ the repo. It needs Java 25.
    | `/corner-shop/settings` | Who may see it, and its keys. Only for owners        |
 
 New flows come in through [its API](#the-api), from [a project's own workflows](#let-a-project-publish), so they
-need no deploy. On your own computer, `golden-flows serve` shows flows without any of this.
+need no deploy. On your own computer, `goldenflows serve` shows flows without any of this.
 
 ## Set it up once
 
-You need [gcloud](https://cloud.google.com/sdk/docs/install), Node 24 and this repo with `pnpm install` done.
+You need [gcloud](https://cloud.google.com/sdk/docs/install) and Node 22.18 or newer.
 
 1. Make a project in the [Firebase console](https://console.firebase.google.com) and put it on the **Blaze**
    plan. That is the one thing no script does here, because it can cost money. A project only for this site
    is safest.
-2. Sign in on your computer, as an owner of that project:
+2. Make a folder for the site, and sign in there as an owner of that project:
 
    ```bash
+   mkdir my-flows && cd my-flows
    gcloud auth login
-   pnpm --filter @golden-flows/deploy-firebase exec firebase login
+   npx goldenflows host login
    ```
 
    Does it say later that you aren't signed in, though you are? Then something on your computer keeps the
@@ -49,35 +50,25 @@ You need [gcloud](https://cloud.google.com/sdk/docs/install), Node 24 and this r
 3. See what is missing. This changes nothing:
 
    ```bash
-   pnpm --filter @golden-flows/deploy-firebase set-up my-firebase-project \
-     --support-email you@example.com --owner you@example.com --allow '*@example.com'
+   npx goldenflows host setup my-firebase-project --owner you@example.com --allow '*@example.com'
    ```
 
-   `--support-email` is shown by Google to whoever signs in, and has to be your own address or that of a group
-   you manage. `--owner` is [who changes settings](#owners), and `--allow` is [who may sign in](#who-may-sign-in). Without arguments it lists the other options,
+   `--owner` is [who changes settings](#owners), and `--allow` is [who may sign in](#who-may-sign-in). Google
+   shows the first owner to whoever signs in. That has to be your own address or that of a group you manage:
+   `--support-email` names another. Without arguments it lists the other options,
    such as `--region`: **the database can't move to another region later.**
 
 4. Run it again with `--yes`. It makes what is missing, and nothing that is there is replaced. If it stops, it
-   says where: run it again to go on.
-5. Deploy. Do it again when this repo has a new version; new flows need no deploy.
+   says where: run it again to go on. It writes `site.json` in the folder. Keep that.
+5. Deploy, in the same folder:
 
    ```bash
-   pnpm build
-   pnpm --filter @golden-flows/deploy-firebase prepare-site
-   cd deploy/firebase/out
-   pnpm --filter @golden-flows/deploy-firebase exec firebase deploy --config "$PWD/firebase.json" \
-     --project my-firebase-project --only hosting,functions,firestore,storage
+   npx goldenflows host deploy
    ```
 
-   **The first time, it ends with an error about a cleanup policy.** The function is there by then, but the
-   site isn't. Say how long old builds of the function are kept, and deploy again:
-
-   ```bash
-   pnpm --filter @golden-flows/deploy-firebase exec firebase functions:artifacts:setpolicy \
-     --location europe-west1 --days 3 --project my-firebase-project
-   ```
-
-   Leave out `firestore` when an app uses the same database: this would replace its rules.
+   Do it again with `npx goldenflows@latest host deploy` when there is a new version. New flows need no deploy.
+   Is the database also used by an app? Then this would replace its rules: add
+   `--only hosting,functions,storage`.
 
 6. Open the address without signing in, and again in a private window. Both have to ask for a login. Then sign
    in, once with an account that a `*` lets in and once with one that has a rule of its own.
@@ -95,7 +86,7 @@ You need [gcloud](https://cloud.google.com/sdk/docs/install), Node 24 and this r
 | `site.json`                  | The settings. Git ignores it, and nothing in it is a secret                                                    |
 
 To do it by hand, make the same in the Firebase console, start the collection `owners` in the database, and copy
-`site.example.json` to `site.json`. A bucket that you made in Google Cloud is imported on the page Storage.
+[`site.example.json`](site.example.json) to `site.json`. A bucket that you made in Google Cloud is imported on the page Storage.
 
 ## Who may sign in
 
@@ -124,7 +115,7 @@ An owner sets this on the settings page of a project, for that project or for al
 
 ### Owners
 
-An owner sees every project, adds projects, changes who may see them, and makes keys. `set-up … --owner
+An owner sees every project, adds projects, changes who may see them, and makes keys. `setup … --owner
 <address> --yes` adds one. So does a document in the collection `owners`, in the Firebase console, with the
 address as its ID and no fields. Deleting it takes that away. The site itself can't change owners yet.
 
@@ -138,7 +129,7 @@ address as its ID and no fields. Deleting it takes that away. The site itself ca
 | "No Google Workspace manages this account, …"     | Only a rule with a `*` has it. Add a rule with their whole address                 |
 | "The site has a problem. Its log says which."     | Often the rules can't be read: is there a database, and has the function its role? |
 | The page to sign in again, though they were in    | Their rule is gone, or their account disabled                                      |
-| A Google page that says the address isn't allowed | Run `set-up` again: it allows sign-in at the address of the site                   |
+| A Google page that says the address isn't allowed | Run `setup` again: it allows sign-in at the address of the site                    |
 
 `firebase functions:log --project my-firebase-project` shows the log.
 
@@ -147,18 +138,18 @@ address as its ID and no fields. Deleting it takes that away. The site itself ca
 1. Open the site as an [owner](#owners) and choose **New project**. Its address, such as `/corner-shop/`, can't be
    changed later.
 2. It opens with the steps for this project, ready to copy. They are:
-   - **Generate a key.** It is shown once. Keep it as the secret `GOLDEN_FLOWS_API_KEY` of the repository: on
-     GitHub under **Settings → Secrets and variables → Actions**, or with `gh secret set GOLDEN_FLOWS_API_KEY`.
-   - Put the address of the project in `golden-flows.json`:
+   - **Generate a key.** It is shown once. Keep it as the secret `GOLDENFLOWS_API_KEY` of the repository: on
+     GitHub under **Settings → Secrets and variables → Actions**, or with `gh secret set GOLDENFLOWS_API_KEY`.
+   - Put the address of the project in `goldenflows.json`:
      `"site": "https://my-flows.web.app/corner-shop/"`.
-   - `golden-flows init --tool ccosnean/golden-flows` writes the workflows. Commit them.
+   - `goldenflows init --tool ccosnean/goldenflows` writes the workflows. Commit them.
    - Start `flows-main` once by hand. It records the first version, which pull requests are compared with.
 
 **Somewhere else than GitHub**, or from your own computer, the command does the same. With a key it sends the build
 to the site, and without one it keeps it in a folder:
 
 ```bash
-GOLDEN_FLOWS_API_KEY=gfk_… golden-flows build --complete
+GOLDENFLOWS_API_KEY=gfk_… goldenflows build --complete
 ```
 
 ### When a key isn't accepted
@@ -167,10 +158,10 @@ The command and the workflow show what the site says:
 
 | What it says                              | What to do                                                            |
 | ----------------------------------------- | --------------------------------------------------------------------- |
-| "GOLDEN_FLOWS_API_KEY is empty."          | The repository has no secret with that name                           |
+| "GOLDENFLOWS_API_KEY is empty."           | The repository has no secret with that name                           |
 | "This key isn't valid."                   | It was copied in part, is of another site, or its project was deleted |
 | "The key … was retracted on …"            | Someone ended it. Generate a new one                                  |
-| "The key … is for corner-shop, not for …" | `site` in `golden-flows.json` is the address of another project       |
+| "The key … is for corner-shop, not for …" | `site` in `goldenflows.json` is the address of another project        |
 
 ### Keep keys safe
 
@@ -188,7 +179,7 @@ The command and the workflow show what the site says:
 An owner can, under **Delete project** in its settings. It says what is in the project, warns when something still
 publishes to it, and asks for the address of the project before it does anything. Then it is gone for good:
 
-- every file in its folder of the bucket. `set-up` turns off the copies that Google keeps of deleted files for a
+- every file in its folder of the bucket. `setup` turns off the copies that Google keeps of deleted files for a
   week. Without that step they are still there for so long;
 - its keys, its name, and the rules that are only about it. A rule about every project stays.
 
@@ -211,8 +202,10 @@ project, `404`, and `413` for more than 20 MB.
 
 ## What is where
 
-- `scripts/steps.ts`: every step of `set-up`, and how it knows that one is done.
+- `scripts/steps.ts`: every step of `setup`, and how it knows that one is done.
 - `scripts/site.ts`: makes `out/` from `site.json`, with the function built in `apps/gateway`.
+- `scripts/host.ts`: `goldenflows host`. In this repo, after `pnpm build`:
+  `pnpm --filter @goldenflows/deploy-firebase host setup …`. It reads and writes `site.json` here.
 - `apps/gateway/src/app.ts`: every rule about who gets what. It knows nothing of Firebase.
 - `apps/gateway/src/access.ts`: who may see which project. `keys.ts`: what a key is. `api.ts`: what may come in.
 - `e2e/`: a visitor, a stranger, a guest and a colleague on the running site.

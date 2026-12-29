@@ -12,7 +12,7 @@ export default defineConfig({
     sourcemap: true,
   },
   server: {
-    // `golden-flows serve` in a project gives the data while the viewer is worked on.
+    // `goldenflows serve` in a project gives the data while the viewer is worked on.
     proxy: { "/data": "http://127.0.0.1:4400" },
   },
 });

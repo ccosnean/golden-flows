@@ -1,4 +1,4 @@
-import type { Index, Step } from "@golden-flows/core";
+import type { Index, Step } from "@goldenflows/core";
 import { useEffect, useState } from "react";
 import { ActionIcon, BackIcon, CloseIcon, NextIcon } from "../components/icons.tsx";
 import { Key } from "../components/key.tsx";

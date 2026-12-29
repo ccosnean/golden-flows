@@ -9,7 +9,7 @@ import {
   type Read,
   readBundle,
   readFlow,
-} from "@golden-flows/core";
+} from "@goldenflows/core";
 import { StoreError } from "./store.ts";
 
 const MB = 1024 * 1024;

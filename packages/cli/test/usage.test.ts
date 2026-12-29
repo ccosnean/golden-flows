@@ -8,6 +8,7 @@ describe("being used wrong", () => {
   it.each([
     [["frob"], '"frob" is not a command'],
     [["toString"], '"toString" is not a command'],
+    [["host", "deploy"], "npx goldenflows host"],
     [["release"], "was given 0 arguments"],
     [["diff", "v1", "--live"], "has no --live"],
     [["diff"], "Give either"],
@@ -31,17 +32,17 @@ describe("being used wrong", () => {
     here.project.commit("One");
     here.project.record([signIn()]);
     await run("build", "--complete");
-    here.project.write(".golden-flows-store/index/main.json", "{");
+    here.project.write(".goldenflows/store/index/main.json", "{");
     expect(await run("diff", "#1")).toMatchObject({ code: 1 });
   });
 
-  it("explains what is wrong with golden-flows.json", async () => {
-    here.project.write("golden-flows.json", '{"project":"Corner Shop","title":"x"}');
+  it("explains what is wrong with goldenflows.json", async () => {
+    here.project.write("goldenflows.json", '{"project":"Corner Shop","title":"x"}');
     expect((await run("reindex")).error).toContain("$.project: must match");
-    here.project.write("golden-flows.json", "{");
+    here.project.write("goldenflows.json", "{");
     expect((await run("reindex")).error).toContain("is not JSON");
-    rmSync(join(here.project.root, "golden-flows.json"));
+    rmSync(join(here.project.root, "goldenflows.json"));
     expect(await run("reindex")).toMatchObject({ code: 2 });
-    expect(existsSync(join(here.project.root, ".golden-flows-store"))).toBe(false);
+    expect(existsSync(join(here.project.root, ".goldenflows/store"))).toBe(false);
   });
 });

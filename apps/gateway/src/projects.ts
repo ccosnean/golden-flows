@@ -5,7 +5,7 @@ import {
   type Read,
   readIndex,
   readPulls,
-} from "@golden-flows/core";
+} from "@goldenflows/core";
 
 /** A name the address of a project can have. */
 export const isProject = (folder: string): boolean => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(folder);

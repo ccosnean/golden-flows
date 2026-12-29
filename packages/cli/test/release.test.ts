@@ -22,7 +22,7 @@ describe("release", () => {
 
   it("knows the live ones by the patterns of the project", async () => {
     here.project.write(
-      "golden-flows.json",
+      "goldenflows.json",
       JSON.stringify({ project: "shop", title: "Shop", live: ["production/*"] }),
     );
     here.project.commit("One");

@@ -1,4 +1,4 @@
-import { type FlowDifference, type FlowSummary, type Index, pullLine } from "@golden-flows/core";
+import { type FlowDifference, type FlowSummary, type Index, pullLine } from "@goldenflows/core";
 
 /** The number of the pull request a line belongs to. */
 export function pullOf(line: string): number | undefined {

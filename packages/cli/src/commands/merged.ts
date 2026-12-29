@@ -1,5 +1,5 @@
-import { paths, type Report, readBuild, readRef, readReport } from "@golden-flows/core";
-import { judgeBuilds, mainBuilds, readDocument } from "@golden-flows/store";
+import { paths, type Report, readBuild, readRef, readReport } from "@goldenflows/core";
+import { judgeBuilds, mainBuilds, readDocument } from "@goldenflows/store";
 import { exit, Failure } from "../failure.ts";
 import { Git, pullOf } from "../git.ts";
 import { identity, type Project } from "../project.ts";
@@ -28,7 +28,7 @@ export async function merged(project: Project, name: string): Promise<Outcome> {
   const after = line[at];
   if (after === undefined) {
     throw new Failure(
-      `${commit.slice(0, 7)} has no build on the main line. Run: golden-flows build`,
+      `${commit.slice(0, 7)} has no build on the main line. Run: goldenflows build`,
     );
   }
   const before = line[at - 1];

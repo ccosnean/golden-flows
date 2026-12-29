@@ -4,12 +4,12 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golden_flows/src/config.dart';
-import 'package:golden_flows/src/flow_error.dart';
-import 'package:golden_flows/src/model.dart';
-import 'package:golden_flows/src/readme.dart';
-import 'package:golden_flows/src/variants.dart';
-import 'package:golden_flows/src/version.dart';
+import 'package:goldenflows/src/config.dart';
+import 'package:goldenflows/src/flow_error.dart';
+import 'package:goldenflows/src/model.dart';
+import 'package:goldenflows/src/readme.dart';
+import 'package:goldenflows/src/variants.dart';
+import 'package:goldenflows/src/version.dart';
 
 /// Where a finished flow goes.
 abstract base class FlowOutput {
@@ -106,7 +106,7 @@ final class RecordingFolder extends FlowOutput {
 /// What is true for every flow of a recording: `bundle.json`.
 Map<String, Object?> bundleJson(GoldenFlowsConfig config) => {
   'schema': flowFormatVersion,
-  'sdk': {'name': 'golden_flows (Flutter)', 'version': goldenFlowsVersion},
+  'sdk': {'name': 'goldenflows (Flutter)', 'version': goldenFlowsVersion},
   'renderer': {
     'family': '${Platform.operatingSystem}/flutter-test',
     'versions': {

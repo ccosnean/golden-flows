@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Flow, Step } from "@golden-flows/core";
+import type { Flow, Step } from "@goldenflows/core";
 import { PNG } from "pngjs";
 
 type Color = readonly [red: number, green: number, blue: number];
@@ -36,15 +36,15 @@ const variants = {
 } as const;
 
 export class SampleProject {
-  readonly root = realpathSync(mkdtempSync(join(tmpdir(), "golden-flows-test-")));
+  readonly root = realpathSync(mkdtempSync(join(tmpdir(), "goldenflows-test-")));
   #day = 0;
 
   constructor(config: object = {}) {
     this.write(
-      "golden-flows.json",
+      "goldenflows.json",
       JSON.stringify({ project: "shop", title: "Corner Shop", ...config }),
     );
-    this.write(".gitignore", ".golden-flows/\n.golden-flows-store/\n");
+    this.write(".gitignore", ".goldenflows/recording/\n.goldenflows/store/\n");
     this.git("init", "--quiet", "--initial-branch=main");
   }
 
@@ -79,7 +79,7 @@ export class SampleProject {
   }
 
   /** Writes a recording, in the place of the one before. */
-  record(flows: readonly SampleFlow[], folder = ".golden-flows"): string {
+  record(flows: readonly SampleFlow[], folder = ".goldenflows/recording"): string {
     rmSync(join(this.root, folder), { recursive: true, force: true });
     this.write(
       `${folder}/bundle.json`,

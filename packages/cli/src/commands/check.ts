@@ -10,7 +10,7 @@ import {
   type ReadScope,
   readUnstable,
   type StoredBuild,
-} from "@golden-flows/core";
+} from "@goldenflows/core";
 import {
   buildRecording,
   judgeBuilds,
@@ -18,10 +18,11 @@ import {
   putBuild,
   type Recording,
   readDocument,
-} from "@golden-flows/store";
+} from "@goldenflows/store";
+import { setting } from "../env.ts";
 import { exit, Failure } from "../failure.ts";
 import { Git } from "../git.ts";
-import { CONFIG_FILE, identity, type Project } from "../project.ts";
+import { configFile, identity, type Project } from "../project.ts";
 import { count } from "../publish.ts";
 import { type Recorded, recordCommand, recordFlows, runInShell } from "../record.ts";
 import { reportLines } from "../report_text.ts";
@@ -58,7 +59,7 @@ export async function check(project: Project, options: CheckOptions): Promise<Ou
   const command = recordCommand(project);
   const git = new Git(project.root);
   const base = await git.leftAt(options.since);
-  const work = await mkdtemp(join(tmpdir(), "golden-flows-check-"));
+  const work = await mkdtemp(join(tmpdir(), "goldenflows-check-"));
   try {
     progress("Recording the flows as they are now…");
     const now = await recordFlows(command, { cwd: project.root, out: join(work, "now"), only });
@@ -159,7 +160,7 @@ async function recordingAt(
   try {
     const cwd = join(copy, await git.text("rev-parse", "--show-prefix"));
     // The project didn't record anything yet.
-    if ((await stat(join(cwd, CONFIG_FILE)).catch(() => undefined)) === undefined) {
+    if (configFile(cwd) === undefined) {
       return { ...like, flows: [] };
     }
     if (setup !== undefined) {
@@ -189,8 +190,8 @@ async function recordingAt(
 }
 
 const cacheFolder = (): string =>
-  process.env["GOLDEN_FLOWS_CACHE"] ??
-  join(process.env["XDG_CACHE_HOME"] ?? join(homedir(), ".cache"), "golden-flows");
+  setting("CACHE") ??
+  join(process.env["XDG_CACHE_HOME"] ?? join(homedir(), ".cache"), "goldenflows");
 
 /** How many recordings of older commits stay on this computer. */
 const KEPT = 5;

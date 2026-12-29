@@ -15,9 +15,12 @@ describe("validate", () => {
 
   it("names everything that is wrong at once", async () => {
     const folder = here.project.record([signIn()]);
-    here.project.write(".golden-flows/account/sign_in/03_extra.png", "");
-    here.project.write(".golden-flows/account/moved/flow.json", JSON.stringify({ schema: 2 }));
-    here.project.write(".golden-flows/account/broken/flow.json", "{");
+    here.project.write(".goldenflows/recording/account/sign_in/03_extra.png", "");
+    here.project.write(
+      ".goldenflows/recording/account/moved/flow.json",
+      JSON.stringify({ schema: 2 }),
+    );
+    here.project.write(".goldenflows/recording/account/broken/flow.json", "{");
     rmSync(join(folder, "account/sign_in/02_home.png"));
     rmSync(join(folder, "bundle.json"));
     const { code, error } = await run("validate");
@@ -36,7 +39,10 @@ describe("validate", () => {
   it("sees a flow in the wrong folder, an unknown variant and an empty recording", async () => {
     here.project.record([]);
     expect((await run("validate")).error).toContain("it has no flows");
-    here.project.writeFlow(".golden-flows/account/other", { ...signIn(), variant: "watch" });
+    here.project.writeFlow(".goldenflows/recording/account/other", {
+      ...signIn(),
+      variant: "watch",
+    });
     const { error } = await run("validate");
     expect(error).toContain("account/other holds the flow account/sign_in/watch");
     expect(error).toContain('"watch" is not a variant in bundle.json');

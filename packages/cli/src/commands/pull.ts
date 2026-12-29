@@ -6,7 +6,7 @@ import {
   readRef,
   readReport,
   readScope,
-} from "@golden-flows/core";
+} from "@goldenflows/core";
 import {
   buildRecording,
   builtCommits,
@@ -16,7 +16,7 @@ import {
   putRef,
   readDocument,
   writePullList,
-} from "@golden-flows/store";
+} from "@goldenflows/store";
 import { checkClosed } from "../closed.ts";
 import { Failure } from "../failure.ts";
 import { Git, pullUrl } from "../git.ts";
@@ -117,7 +117,7 @@ async function baselineOf(
   const main = await mainRef(project.store);
   if (main === undefined) {
     throw new Failure(
-      "There is nothing to compare it with yet. Build the main branch first: golden-flows build",
+      "There is nothing to compare it with yet. Build the main branch first: goldenflows build",
     );
   }
   const left = await git.text("merge-base", main.commit, sha).catch(() => "");
@@ -139,7 +139,7 @@ async function baselineOf(
   if (baseline === undefined) {
     throw new Failure(
       `The main line has no build from before ${left.slice(0, 7)}, where the pull request left it. ` +
-        `Record that commit and run: golden-flows build --commit ${left.slice(0, 7)} --complete`,
+        `Record that commit and run: goldenflows build --commit ${left.slice(0, 7)} --complete`,
     );
   }
   return { baseline: baseline.id, left };

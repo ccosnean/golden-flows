@@ -13,7 +13,7 @@ export interface Bundle {
    */
   sdk: {
     /**
-     * For example golden_flows (Flutter).
+     * For example goldenflows (Flutter).
      */
     name: string;
     /**

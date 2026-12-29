@@ -1,5 +1,5 @@
 // Compares pictures away from the page, so scrolling stays smooth.
-import { comparePixels, type Pixels } from "@golden-flows/core";
+import { comparePixels, type Pixels } from "@goldenflows/core";
 import type { Answer, Question } from "./difference.ts";
 
 /** What differs, in the colour of `--color-change`. */

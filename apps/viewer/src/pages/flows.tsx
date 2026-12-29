@@ -1,4 +1,4 @@
-import type { FlowSummary, Index, Search } from "@golden-flows/core";
+import type { FlowSummary, Index, Search } from "@goldenflows/core";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { memo, useDeferredValue, useEffect, useMemo } from "react";
 import { FlowChips } from "../components/chips.tsx";
@@ -17,6 +17,7 @@ import {
 import { focusedItem, focusItem, moveFocus } from "../focus.ts";
 import { plural, sentence } from "../format.ts";
 import { useIndex } from "../line.ts";
+import { lookIn } from "../look.ts";
 import { statusIn } from "../pull.ts";
 import { hitsIn, termsOf } from "../search.ts";
 import { useShortcuts } from "../shortcuts.ts";
@@ -155,9 +156,9 @@ const FlowCard = memo(function FlowCard({
 }) {
   const [feature = "", name = ""] = flow.id.split("/");
   const variants = Object.entries(flow.variants);
-  const [variant, summary] =
-    variants.find(([one]) => one === index.defaultVariant) ?? variants[0] ?? [];
-  if (summary === undefined || variant === undefined) return null;
+  const variant = lookIn(index, Object.keys(flow.variants));
+  const summary = flow.variants[variant];
+  if (summary === undefined) return null;
   const terms = termsOf(q);
   const hits = hitsIn(words, terms).slice(0, 3);
   const more = summary.steps - summary.cover.length;
@@ -166,6 +167,7 @@ const FlowCard = memo(function FlowCard({
       <Link
         to="/{-$line}/flow/$feature/$name"
         params={{ feature, name }}
+        search={variant === index.defaultVariant ? {} : { variant }}
         data-item={flow.id}
         className="block h-full scroll-mt-24 scroll-mb-6 focus-visible:-outline-offset-2 rounded-xl border border-line bg-sheet p-4 hover:border-edge"
       >

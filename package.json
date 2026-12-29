@@ -1,6 +1,6 @@
 {
-  "name": "golden-flows",
-  "version": "0.2.0",
+  "name": "goldenflows",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -9,17 +9,19 @@
     "node": ">=24.0.0"
   },
   "scripts": {
-    "check": "pnpm lint && pnpm same-version && tsc -p scripts && turbo run typecheck lint test e2e build binary practice emulators",
+    "check": "pnpm lint && pnpm same-version && tsc -p scripts && turbo run typecheck lint test e2e build binary npm-package practice emulators page:e2e",
     "lint": "biome check --error-on-warnings .",
     "format": "biome check --write . && turbo run format",
     "same-version": "node scripts/version.ts",
     "test": "turbo run test",
     "build": "turbo run build",
     "binary": "turbo run binary",
+    "npm-package": "turbo run npm-package",
+    "page": "turbo run page",
     "practice": "turbo run practice",
     "emulators": "turbo run emulators",
     "record": "turbo run record",
-    "demo": "turbo run history && pnpm --filter @golden-flows/flutter-demo serve"
+    "demo": "turbo run history && pnpm --filter @goldenflows/flutter-demo serve"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

@@ -32,19 +32,19 @@ jobs:
       # __PREPARE__
       - name: Set up
         run: |
-          setup="$(jq -r '.setup // empty' golden-flows.json)"
+          setup="$(jq -r '.setup // empty' goldenflows.json)"
           eval "$setup"
       - name: Record
         env:
-          GOLDEN_FLOWS_OUT: ${{ runner.temp }}/golden-flows
+          GOLDENFLOWS_OUT: ${{ runner.temp }}/goldenflows
         run: |
-          record="$(jq -re .record golden-flows.json)"
+          record="$(jq -re .record goldenflows.json)"
           eval "$record"
       # Also when a flow failed: the report then says which ones are missing.
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ inputs.name }}
-          path: ${{ runner.temp }}/golden-flows
+          path: ${{ runner.temp }}/goldenflows
           if-no-files-found: ignore
           retention-days: 3

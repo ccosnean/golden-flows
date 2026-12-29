@@ -1,4 +1,4 @@
-import type { FlowDifference, JudgedFlow, Report } from "@golden-flows/core";
+import type { FlowDifference, JudgedFlow, Report } from "@goldenflows/core";
 import { expect, it } from "vitest";
 import { orderOf, sectionsOf, withoutRepeats } from "../src/report.ts";
 

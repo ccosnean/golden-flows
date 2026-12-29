@@ -1,35 +1,35 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readUnstable } from "@golden-flows/core";
-import { FolderStore, readDocument } from "@golden-flows/store";
+import { readUnstable } from "@goldenflows/core";
+import { FolderStore, readDocument } from "@goldenflows/store";
 import { PNG } from "pngjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { declined, type SampleFlow, signIn, welcome } from "./sample.ts";
 import { here, run } from "./terminal.ts";
 
 // The recorder of these projects copies a folder that is part of the code.
-const copy = 'cp -R recorded "$GOLDEN_FLOWS_OUT" && echo "only $GOLDEN_FLOWS_ONLY" >> runs.txt';
+const copy = 'cp -R recorded "$GOLDENFLOWS_OUT" && echo "only $GOLDENFLOWS_ONLY" >> runs.txt';
 
 let outside: string;
 beforeEach(() => {
-  outside = mkdtempSync(join(tmpdir(), "golden-flows-outside-"));
-  process.env["GOLDEN_FLOWS_CACHE"] = join(outside, "cache");
+  outside = mkdtempSync(join(tmpdir(), "goldenflows-outside-"));
+  process.env["GOLDENFLOWS_CACHE"] = join(outside, "cache");
 });
 afterEach(() => {
-  delete process.env["GOLDEN_FLOWS_CACHE"];
+  delete process.env["GOLDENFLOWS_CACHE"];
   rmSync(outside, { recursive: true, force: true });
 });
 
 const configure = (more: object = { record: copy }): void =>
   here.project.write(
-    "golden-flows.json",
+    "goldenflows.json",
     JSON.stringify({ project: "shop", title: "Corner Shop", screens: ["lib/*"], ...more }),
   );
 
 /** A shop on the main branch, and work on it that isn't committed. */
 function work(before: SampleFlow[], after: SampleFlow[]): void {
-  here.project.write(".gitignore", ".golden-flows-store/\nruns.txt\n");
+  here.project.write(".gitignore", ".goldenflows/store/\nruns.txt\n");
   configure();
   here.project.record(before, "recorded");
   here.project.commit("Open the shop");
@@ -129,7 +129,7 @@ describe("check", () => {
   });
 
   it("starts from nothing when the project had no flows yet", async () => {
-    rmSync(join(here.project.root, "golden-flows.json"));
+    rmSync(join(here.project.root, "goldenflows.json"));
     here.project.commit("Before Golden Flows");
     configure();
     here.project.record([welcome], "recorded");
@@ -196,14 +196,14 @@ describe("stable", () => {
 
     // Another color every second time.
     here.project.record([signIn("green"), welcome], "other");
-    const other = 'cp -R other "$GOLDEN_FLOWS_OUT"; rm -r flip';
+    const other = 'cp -R other "$GOLDENFLOWS_OUT"; rm -r flip';
     configure({ record: `if [ -d flip ]; then ${other}; else mkdir flip; ${copy}; fi` });
     const { code, out } = await run("stable", "--times", "4", "--remember");
     expect(code).toBe(1);
     expect(out).toBe(
       "1 flow came out differently with the same code:\n  - account/sign_in phone, home: in 2 of 3",
     );
-    const store = new FolderStore(join(here.project.root, ".golden-flows-store"));
+    const store = new FolderStore(join(here.project.root, ".goldenflows/store"));
     const known = await readDocument(store, "refs/unstable.json", readUnstable);
     expect(known).toMatchObject({ times: 4, flows: ["account/sign_in"] });
 

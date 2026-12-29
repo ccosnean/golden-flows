@@ -1,8 +1,8 @@
 import { createServer, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { normalize } from "node:path";
-import { contentType, isForever, isReadable, paths, viewerHeaders } from "@golden-flows/core";
-import { type Store, StoreError } from "@golden-flows/store";
+import { contentType, isForever, isReadable, paths, viewerHeaders } from "@goldenflows/core";
+import { type Store, StoreError } from "@goldenflows/store";
 import { DraftView } from "../draft.ts";
 import { Failure } from "../failure.ts";
 import type { Project } from "../project.ts";

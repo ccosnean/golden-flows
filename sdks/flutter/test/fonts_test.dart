@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golden_flows/src/fonts.dart';
+import 'package:goldenflows/src/fonts.dart';
 
 import 'support.dart';
 

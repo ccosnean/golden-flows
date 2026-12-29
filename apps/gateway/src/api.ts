@@ -11,7 +11,7 @@ import {
   readRef,
   readReport,
   readUnstable,
-} from "@golden-flows/core";
+} from "@goldenflows/core";
 import type { Documents } from "./documents.ts";
 import { checkKey } from "./keys.ts";
 

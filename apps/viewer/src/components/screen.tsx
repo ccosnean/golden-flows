@@ -1,4 +1,4 @@
-import type { Action, Area, Variant } from "@golden-flows/core";
+import type { Action, Area, Variant } from "@goldenflows/core";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { pictureAddress } from "../data.ts";
 import { useDifference } from "../difference.ts";

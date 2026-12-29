@@ -1,4 +1,4 @@
-import type { Index, Projects, Pull, Report } from "@golden-flows/core";
+import type { Index, Projects, Pull, Report } from "@goldenflows/core";
 import { useLoaderData, useRouterState } from "@tanstack/react-router";
 import { pullOf } from "./pull.ts";
 

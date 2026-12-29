@@ -149,7 +149,7 @@ export const buildSchema: Schema = {
       "additionalProperties": false,
       "properties": {
         "name": {
-          "description": "For example golden_flows (Flutter).",
+          "description": "For example goldenflows (Flutter).",
           "type": "string",
           "minLength": 1
         },
@@ -424,7 +424,7 @@ export const bundleSchema: Schema = {
       "additionalProperties": false,
       "properties": {
         "name": {
-          "description": "For example golden_flows (Flutter).",
+          "description": "For example goldenflows (Flutter).",
           "type": "string",
           "minLength": 1
         },
@@ -633,7 +633,7 @@ export const configSchema: Schema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "config.schema.json",
   "title": "Config",
-  "description": "golden-flows.json at the top of a project: what the CLI has to know about it.",
+  "description": "goldenflows.json at the top of a project: what the CLI has to know about it.",
   "type": "object",
   "required": [
     "project",
@@ -661,12 +661,12 @@ export const configSchema: Schema = {
       "pattern": "^https?://"
     },
     "recording": {
-      "description": "The folder the SDK writes to. .golden-flows when left out.",
+      "description": "The folder the SDK writes to. .goldenflows/recording when left out.",
       "type": "string",
       "minLength": 1
     },
     "record": {
-      "description": "The command that records every flow, run in the project's folder with GOLDEN_FLOWS_OUT set: flutter test --tags flow. check and stable run it.",
+      "description": "The command that records every flow, run in the project's folder with GOLDENFLOWS_OUT set: flutter test --tags flow. check and stable run it.",
       "type": "string",
       "minLength": 1
     },
@@ -676,7 +676,7 @@ export const configSchema: Schema = {
       "minLength": 1
     },
     "store": {
-      "description": "Where builds are kept: a folder, or gs://<bucket>/<project>. .golden-flows-store when left out.",
+      "description": "Where builds are kept: a folder, or gs://<bucket>/<project>. .goldenflows/store when left out.",
       "type": "string",
       "minLength": 1
     },
@@ -702,7 +702,7 @@ export const configSchema: Schema = {
       }
     },
     "guarded": {
-      "description": "The files that decide what is recorded and how: test data, the setup of tests, workflows. The report names the ones a pull request edits. golden-flows.json and .github/workflows/* always count.",
+      "description": "The files that decide what is recorded and how: test data, the setup of tests, workflows. The report names the ones a pull request edits. goldenflows.json and .github/workflows/* always count.",
       "type": "array",
       "items": {
         "type": "string",

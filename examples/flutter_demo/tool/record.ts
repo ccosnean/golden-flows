@@ -1,4 +1,4 @@
-// Records the demo's flows into .golden-flows and checks that they follow the format.
+// Records the demo's flows into .goldenflows/recording and checks that they follow the format.
 // With --check it records into a temporary folder instead and removes it.
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -8,7 +8,9 @@ import { goldenFlows, record } from "./run.ts";
 
 const cwd = fileURLToPath(new URL("..", import.meta.url));
 const checkOnly = process.argv.includes("--check");
-const out = checkOnly ? await mkdtemp(join(tmpdir(), "golden-flows-")) : join(cwd, ".golden-flows");
+const out = checkOnly
+  ? await mkdtemp(join(tmpdir(), "goldenflows-"))
+  : join(cwd, ".goldenflows/recording");
 
 try {
   if (!checkOnly) await rm(out, { recursive: true, force: true });

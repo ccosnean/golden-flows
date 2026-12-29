@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:golden_flows/golden_flows.dart';
+import 'package:goldenflows/goldenflows.dart';
 
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   GoldenFlows.configure(
@@ -17,9 +17,6 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
           FlowOption('light', brightness: Brightness.light),
           FlowOption('dark', brightness: Brightness.dark),
         ]),
-      ],
-      skip: [
-        {'screen': 'small-phone', 'theme': 'dark'},
       ],
     ),
   );

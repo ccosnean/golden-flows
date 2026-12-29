@@ -65,7 +65,7 @@ export const practices: readonly Practice[] = [
     work: {
       added: {
         "test/flows/catalog/look_around_flow_test.dart": `import 'package:flutter_test/flutter_test.dart';
-import 'package:golden_flows/golden_flows.dart';
+import 'package:goldenflows/goldenflows.dart';
 
 import '../../support/shop.dart';
 
