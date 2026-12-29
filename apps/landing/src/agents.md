@@ -113,8 +113,9 @@ Run the project's own tests and `flutter analyze` first. Then tell the person:
 
 Then offer the next steps, and **don't do them without a yes**, because they need an account, a secret or money:
 
-- **Every pull request gets a report:** `npx goldenflows init --tool ccosnean/goldenflows` writes workflows for GitHub.
-  They need a site to publish to.
+- **Every pull request gets a report:** `npx goldenflows init --tool ccosnean/goldenflows` writes two workflows for
+  GitHub: one checks pull requests, the other updates the site after a merge. They need a site to publish to. Ask which
+  branch work is merged into, and name it with `--branch dev` when it isn't the default one.
 - **A site for the team**, on their own Firebase project: **REPO**/blob/main/deploy/firebase/README.md
 
 ## Never

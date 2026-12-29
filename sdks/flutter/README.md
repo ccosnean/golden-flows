@@ -90,6 +90,8 @@ flowTest('sign_in', title: 'Sign in', kind: FlowKind.happy, (tester, flow) async
   `tester`.
 - Give the app fakes instead of its server, in `beforeFlow` or in the widget you start with. Plugins have no
   phone behind them in a test either.
+- **Fix the time and anything random.** The SDK pumps the frames, but `DateTime.now()` is the real time: give the app a
+  clock from outside. Otherwise a screen changes when nobody changed it.
 - `settle: false` on a screen that never stops moving.
 - `masks: {find.byType(LiveMap): 'The map loads its own pictures'}` covers what can't be drawn the
   same twice. Nobody sees a change behind it, so fixed data is better. The report names each new one.

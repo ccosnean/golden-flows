@@ -2,6 +2,7 @@
   "$schema": "../../spec/schema/config.schema.json",
   "project": "corner-shop",
   "title": "Corner Shop",
+  "branches": ["main"],
   "record": "node ../../scripts/flutter.ts test --timeout 60s --tags flow",
   "setup": "node ../../scripts/flutter.ts pub get --offline --enforce-lockfile",
   "screens": ["lib/*"],
