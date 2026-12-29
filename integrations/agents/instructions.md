@@ -20,6 +20,11 @@ As narrow as the task allows: `checkout/*` when every checkout flow shows what t
 own names when only some do. One line for each pattern, each with a reason a colleague
 understands. It is about flows that are there already. One you add is listed as new by itself.
 
+**The scope is only compared with names.** Every flow whose pictures changed and whose name fits is called expected,
+whatever it looks like now. So a wide pattern hides what you broke. Look at what a pattern matches before you use it:
+`checkout/pay*` is about `checkout/payment_declined` too. Do the names not let you say what you mean, because
+everything is in one folder or is called `test_1`? Name the flows one by one, and mention it in your answer.
+
 **Is it a bug report?** Write the flow that shows the bug first, and look at its pictures before you
 change the app. If the app already does what was asked, say so, with what you found instead.
 
@@ -29,7 +34,11 @@ A new screen, or a new state of one: empty, failed, refused, loading, several in
 flag. The report can't tell you that one is missing when other flows changed. Copy the nearest flow and
 change it.
 
-- The folder is the feature. The name says what happens: `payment_declined`, not `test_2`.
+- **The name decides what later scopes can say, so take care with it.** The folder is a part of the product, in the
+  words of the people who use it: `checkout`, not `widgets`, `misc` or a ticket. Use one that is there when the flow
+  belongs in it. `<folder>/*` should be true for every flow inside.
+- The name says what happens, and how it ends when that isn't the usual way: `payment_declined`, not `test_2`,
+  `payment_screen` or `tap_pay`. Flows that belong together start the same: `sign_in`, `sign_in_wrong_code`.
 - One action leads from a screen to the next: record a step after each.
 - Name a step after what the user sees (`code_refused`), not after what was tapped.
 - Only made-up data, and never a real server. Time, random values and pictures from the network come
@@ -100,6 +109,8 @@ report is written below it by itself: leave the part between the `goldenflows` c
 - Change what other flows are recorded from, `goldenflows.json`, the recorder's setup or a workflow,
   unless that is the task.
 - Use `*` or a whole feature because it is easier than finding out what changed.
+- Rename or move a flow so that it fits the scope. A name that is wrong is changed in work of its own, with
+  `renamedFrom`, or the flow loses its history.
 - Say it is checked when `check` didn't run to its end. Say what went wrong instead.
 
 In your last answer, name the same flows, whether `check` ran to its end, and what it still says.

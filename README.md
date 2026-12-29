@@ -29,7 +29,8 @@ The [quick start](docs/quick-start.md) goes on from here to your first flow in a
 **Is an agent doing it?** Tell it: `Read https://goldenflows.web.app/agents.md and add Golden Flows to this app.`
 
 To show the flows to colleagues, [host them](deploy/firebase/README.md) on your own Firebase project with
-`npx goldenflows host`. There are also [the guide of the SDK](sdks/flutter/README.md) and
+`npx goldenflows host`. There are also [the guide of the SDK](sdks/flutter/README.md),
+[naming flows](docs/naming-flows.md), which decides how much a report can tell you, and
 [reading a report](docs/reading-a-report.md).
 
 ## Work on it

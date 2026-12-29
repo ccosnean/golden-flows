@@ -15,7 +15,17 @@ Is there a `goldenflows.json` already? Then the app has it: run `npx goldenflows
 - Find out how the app starts: what `main()` sets up, where it gets its data, how it knows who is signed in. Look for
   fakes and widget tests that are there already, and use those.
 - Choose three to five journeys that matter most, such as signing in, the main thing people do, and one that goes
-  wrong. Tell the person which ones, and go on.
+  wrong.
+- Name them before you write them, as `<part of the product>/<what happens>`: `account/sign_in`, `checkout/pay`,
+  `checkout/payment_declined`. **These names matter more than they seem to.** Later, whoever changes the app says what
+  is meant to change by name, such as `checkout/*`, and every other flow that changed is reported. With `app/test_1`
+  nobody can say anything but "everything", and nothing is ever reported. So:
+  - the folder is a part of the product, in the words of the people who use it. Not `widgets`, `misc`, a team or a
+    ticket;
+  - the name is what happens, not a screen or a button;
+  - flows that belong together start the same: `sign_in`, `sign_in_wrong_code`.
+- Tell the person which flows you chose and what they are called, and go on.
+  The reasons, with an example: **REPO**/blob/main/docs/naming-flows.md
 
 ## 2. Set it up
 
@@ -48,7 +58,8 @@ void main() {
 }
 ```
 
-- The folder is the feature. A flow is called `<feature>/<flow>`.
+- The folder is the part of the product, and the first argument is the name: this one is `settings/open_settings` in
+  `test/flows/settings/`. Use the names you chose in step 1.
 - One action leads from a screen to the next, and every screen gets a `flow.step`. Name it after what the user sees.
 - `flow.enterText(finder, 'text', into: 'Email')` types.
 

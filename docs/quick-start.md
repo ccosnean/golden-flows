@@ -43,7 +43,8 @@ Add the SDK:
 flutter pub add dev:goldenflows
 ```
 
-Write a first flow, in `test/flows/home/open_flow_test.dart`. Put your own package and widget in it:
+Write a first flow, in `test/flows/home/open_flow_test.dart`. Put your own package and widget in it. It is called
+`home/open`, after its folder and its name. [Choose those with care](naming-flows.md): later they say what may change.
 
 ```dart
 import 'package:goldenflows/goldenflows.dart';

@@ -69,6 +69,7 @@ GoldenFlowsConfig(
 ## Write a flow
 
 In a file that ends in `_flow_test.dart`. The folder it is in is the flow's feature.
+[Names decide how much a report can tell you](https://github.com/ccosnean/goldenflows/blob/main/docs/naming-flows.md).
 
 ```dart
 flowTest('sign_in', title: 'Sign in', kind: FlowKind.happy, (tester, flow) async {

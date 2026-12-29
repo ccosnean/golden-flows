@@ -15,6 +15,8 @@
 - [Quick start](__REPO__/blob/main/docs/quick-start.md): from a Flutter project to its flows in a browser
 - [The Flutter SDK](__REPO__/blob/main/sdks/flutter/README.md): writing flows, screens, themes, languages, made-up data
 - [The command](__REPO__/blob/main/packages/cli/README.md): `goldenflows`, on npm
+- [Naming flows](__REPO__/blob/main/docs/naming-flows.md): how expected and not expected are told apart, with an example,
+  and why names decide it
 - [Reading a report](__REPO__/blob/main/docs/reading-a-report.md): for whoever reviews a pull request
 - [Host it yourself](__REPO__/blob/main/deploy/firebase/README.md): on your own Firebase project, with
   `npx goldenflows host`
