@@ -1,5 +1,5 @@
-import { fits, paths } from "@golden-flows/core";
-import { mainBuilds, putRef } from "@golden-flows/store";
+import { fits, paths } from "@goldenflows/core";
+import { mainBuilds, putRef } from "@goldenflows/store";
 import { Failure } from "../failure.ts";
 import { Git } from "../git.ts";
 import type { Project } from "../project.ts";

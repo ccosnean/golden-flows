@@ -1,5 +1,5 @@
 // Gives the demo a history to look at: records the shop as it was after each change in versions.ts
-// and as pull requests would make it, and builds every recording into .golden-flows-store, the way CI
+// and as pull requests would make it, and builds every recording into .goldenflows/store, the way CI
 // does.
 //
 // With --check it only looks whether every one of them can still be made from today's code.
@@ -9,7 +9,7 @@ import { type App, type Recorded, Repo, sideBySide, Workshop } from "./apps.ts";
 import { practices } from "./practices.ts";
 import { type Change, changes, type PullRequest, pulls } from "./versions.ts";
 
-const store = fileURLToPath(new URL("../.golden-flows-store", import.meta.url));
+const store = fileURLToPath(new URL("../.goldenflows/store", import.meta.url));
 const workshop = await Workshop.open();
 
 function startOf({ number, from }: PullRequest): number {
@@ -62,7 +62,7 @@ async function make(): Promise<void> {
     }
   }
   console.log(
-    `${changes.length} versions and ${pulls.length} open pull requests are in .golden-flows-store. See them: pnpm demo`,
+    `${changes.length} versions and ${pulls.length} open pull requests are in .goldenflows/store. See them: pnpm demo`,
   );
 }
 

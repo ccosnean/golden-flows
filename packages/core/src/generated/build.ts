@@ -83,7 +83,7 @@ export interface Build {
    */
   sdk: {
     /**
-     * For example golden_flows (Flutter).
+     * For example goldenflows (Flutter).
      */
     name: string;
     /**

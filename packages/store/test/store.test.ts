@@ -1,7 +1,7 @@
 import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type Build, type Flow, type Ref, readPulls, readReport } from "@golden-flows/core";
+import { type Build, type Flow, type Ref, readPulls, readReport } from "@goldenflows/core";
 import { PNG } from "pngjs";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -28,7 +28,7 @@ const text = (content: Uint8Array | undefined): string => new TextDecoder().deco
 
 let root: string;
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "golden-flows-store-"));
+  root = await mkdtemp(join(tmpdir(), "goldenflows-store-"));
 });
 afterEach(() => rm(root, { recursive: true, force: true }));
 

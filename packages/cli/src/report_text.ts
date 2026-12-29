@@ -1,7 +1,8 @@
-import type { Config, JudgedFlow, Reduction, Report } from "@golden-flows/core";
-import { pullLine, reductionText } from "@golden-flows/core";
+import type { Config, JudgedFlow, Reduction, Report } from "@goldenflows/core";
+import { pullLine, reductionText } from "@goldenflows/core";
 import { count } from "./publish.ts";
 
+// Open pull requests have these, so they keep their name.
 const START = "<!-- golden-flows:start -->";
 const END = "<!-- golden-flows:end -->";
 /** GitHub cuts long descriptions off, and nobody reads more. The site has all of them. */

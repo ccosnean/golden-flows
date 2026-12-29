@@ -2,7 +2,7 @@
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isReadable, paths } from "@golden-flows/core";
+import { isReadable, paths } from "@goldenflows/core";
 import manifest from "../package.json" with { type: "json" };
 import {
   differenceOf,
@@ -136,7 +136,7 @@ cpSync(join(font, "LICENSE"), join(out, "fonts/LICENSE.txt"));
 
 // The demo is the viewer as it is, next to the recordings. Only what it may read goes along.
 const demo = join(out, "demo");
-const viewer = dirname(fileURLToPath(import.meta.resolve("@golden-flows/viewer")));
+const viewer = dirname(fileURLToPath(import.meta.resolve("@goldenflows/viewer")));
 cpSync(viewer, demo, { recursive: true, filter: (path) => !path.endsWith(".map") });
 cpSync(join(viewer, "icon.svg"), join(out, "icon.svg"));
 for (const entry of readdirSync(store, { recursive: true, withFileTypes: true })) {
@@ -144,4 +144,4 @@ for (const entry of readdirSync(store, { recursive: true, withFileTypes: true })
   if (entry.isFile() && isReadable(path)) cpSync(join(store, path), join(demo, "data", path));
 }
 writeFileSync(join(demo, "data", paths.projectList), '{"schema":2,"projects":[]}\n');
-console.log(`The page is in ${out}. See it: pnpm --filter @golden-flows/landing serve`);
+console.log(`The page is in ${out}. See it: pnpm --filter @goldenflows/landing serve`);

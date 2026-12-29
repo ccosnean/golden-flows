@@ -9,7 +9,7 @@ import { site } from "./sample_site.ts";
 
 let root: string;
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "golden-flows-deploy-"));
+  root = mkdtempSync(join(tmpdir(), "goldenflows-deploy-"));
   writeFileSync(join(root, "site.json"), JSON.stringify(site));
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));

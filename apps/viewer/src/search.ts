@@ -1,4 +1,4 @@
-import type { FlowSummary, Search } from "@golden-flows/core";
+import type { FlowSummary, Search } from "@goldenflows/core";
 import { flagText, human } from "./format.ts";
 
 /** `pay "card declined"` → `pay`, `card declined`: quotes keep words together. */

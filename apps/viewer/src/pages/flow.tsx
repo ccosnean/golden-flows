@@ -6,7 +6,7 @@ import {
   type StepChange,
   sameScreen,
   type Version,
-} from "@golden-flows/core";
+} from "@goldenflows/core";
 import { Link, useLoaderData, useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef } from "react";
 import { textOf } from "../address.ts";

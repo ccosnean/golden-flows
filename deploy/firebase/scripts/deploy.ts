@@ -13,7 +13,7 @@ export interface Deploy {
   readonly show: Show;
 }
 
-/** What set-up and the tests of this repo put in `out`. */
+/** What setup and the tests of this repo put in `out`. */
 const OURS = ["sign-in", "emulators", "home"];
 
 /** Puts the site together from its settings, and sends it to Firebase. */
@@ -45,14 +45,13 @@ export async function deploy({ root, gateway, only = DEPLOYED, show }: Deploy): 
 
   const about = ["--project", site.project, "--non-interactive"];
   const config = ["--config", join(out, "firebase.json")];
-  const send = () =>
-    show(process.execPath, [firebase(), "deploy", ...config, ...about, "--only", only], out);
+  const send = () => show(...firebase("deploy", ...config, ...about, "--only", only), out);
   let sent = await send();
   // The first time, Firebase wants to know how long to keep old builds, and stops before the address works.
   if (sent.code !== 0 && /could not set up cleanup policy/i.test(sent.said)) {
     console.log("\nOld builds of the function are kept for 3 days. Now the rest:\n");
     const policy = ["functions:artifacts:setpolicy", "--location", site.region, "--days", "3"];
-    await show(process.execPath, [firebase(), ...policy, "--force", ...about], out);
+    await show(...firebase(...policy, "--force", ...about), out);
     sent = await send();
   }
   if (sent.code !== 0) throw new Error("Firebase didn't take it. It says why above.");

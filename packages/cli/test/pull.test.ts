@@ -1,14 +1,14 @@
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { type Read, readIndex, readPulls } from "@golden-flows/core";
-import { FolderStore, readDocument } from "@golden-flows/store";
+import { type Read, readIndex, readPulls } from "@goldenflows/core";
+import { FolderStore, readDocument } from "@goldenflows/store";
 import { describe, expect, it } from "vitest";
 import { declined, signIn, welcome } from "./sample.ts";
 import { here, labels, run } from "./terminal.ts";
 
 describe("pull requests", () => {
   const read = async <T>(path: string, reader: (document: unknown) => Read<T>): Promise<T> => {
-    const store = new FolderStore(join(here.project.root, ".golden-flows-store"));
+    const store = new FolderStore(join(here.project.root, ".goldenflows/store"));
     const found = await readDocument(store, path, reader);
     if (found === undefined) throw new Error(`no ${path}`);
     return found;
@@ -94,7 +94,7 @@ describe("pull requests", () => {
     expect((await run("build", "--pull", "7")).error).toContain("on the main line already");
     here.project.git("checkout", "--quiet", "-b", "early", first);
     here.project.commit("Work");
-    expect((await run("build", "--pull", "7")).error).toContain("golden-flows build --commit");
+    expect((await run("build", "--pull", "7")).error).toContain("goldenflows build --commit");
     here.project.git("checkout", "--quiet", "--orphan", "elsewhere");
     here.project.commit("Unrelated");
     expect((await run("build", "--pull", "7")).error).toContain("fetch-depth: 0");
@@ -103,12 +103,12 @@ describe("pull requests", () => {
   it("names the build that is gone from the store", async () => {
     await branchOff();
     await run("build", "--complete", "--pull", "7");
-    rmSync(join(here.project.root, ".golden-flows-store/previews"), { recursive: true });
+    rmSync(join(here.project.root, ".goldenflows/store/previews"), { recursive: true });
     expect((await run("reindex")).error).toContain("which pull request 7 needs");
   });
 
   it("holds what changes against what it said it would", async () => {
-    here.project.write("golden-flows.json", JSON.stringify({ ...config, guarded: ["test/*"] }));
+    here.project.write("goldenflows.json", JSON.stringify({ ...config, guarded: ["test/*"] }));
     await branchOff();
     here.project.write("test/support.dart", "// Always green now.");
     here.project.commit("Make it greener");

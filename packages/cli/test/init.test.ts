@@ -41,8 +41,8 @@ const read = (path: string): string => readFileSync(join(here.project.root, path
 const workflow = (name: string): Workflow => parse(read(`.github/workflows/${name}.yml`));
 
 /** A new project: the sample has its settings already. */
-const fresh = (): void => rmSync(join(here.project.root, "golden-flows.json"));
-const tool = ["--tool", "someone/golden-flows"];
+const fresh = (): void => rmSync(join(here.project.root, "goldenflows.json"));
+const tool = ["--tool", "someone/goldenflows"];
 
 describe("init", () => {
   it("sets up a Flutter project, and leaves alone what is there", async () => {
@@ -51,16 +51,27 @@ describe("init", () => {
     here.project.write(".gitignore", "build/");
     const { code, out } = await run("init");
     expect(code).toBe(0);
-    expect(JSON.parse(read("golden-flows.json"))).toMatchObject({
+    expect(JSON.parse(read("goldenflows.json"))).toMatchObject({
       record: "flutter test --tags flow",
       screens: ["lib/*"],
     });
-    expect(read(".gitignore")).toBe("build/\n.golden-flows/\n.golden-flows-store/\n");
+    expect(read(".gitignore")).toBe("build/\n.goldenflows/\n");
     expect(out).toContain("run this again with --tool");
-    here.project.write("golden-flows.json", '{ "project": "mine", "title": "Mine" }');
-    expect((await run("init")).out).toContain("golden-flows.json is there already");
-    expect(read("golden-flows.json")).toContain("mine");
-    expect(read(".gitignore").match(/\.golden-flows\//g)).toHaveLength(1);
+    here.project.write("goldenflows.json", '{ "project": "mine", "title": "Mine" }');
+    expect((await run("init")).out).toContain("goldenflows.json is there already");
+    expect(read("goldenflows.json")).toContain("mine");
+    expect(read(".gitignore").match(/\.goldenflows\//g)).toHaveLength(1);
+  });
+
+  it("goes on with a project from before 0.3, and gives its settings the new name", async () => {
+    fresh();
+    here.project.write("golden-flows.json", '{ "project": "old", "title": "Old" }');
+    here.project.write(".golden-flows-store/refs/main.json", "{");
+    // Its builds are found where they were: this one is damaged.
+    expect((await run("reindex")).error).toContain("refs/main.json");
+    expect((await run("init")).out).toContain("golden-flows.json is called goldenflows.json now");
+    expect(read("goldenflows.json")).toContain("old");
+    expect((await run("reindex")).error).toContain("refs/main.json");
   });
 
   it("writes workflows for the version it is, and replaces changed ones only when asked", async () => {
@@ -69,7 +80,7 @@ describe("init", () => {
     await run("init", ...tool);
     const judge = ".github/workflows/flows-judge.yml";
     expect(read(judge)).toMatch(
-      /uses: someone\/golden-flows\/integrations\/github\/setup@v\d+\.\d+\.\d+\n/,
+      /uses: someone\/goldenflows\/integrations\/github\/setup@v\d+\.\d+\.\d+\n/,
     );
     const recording = read(".github/workflows/flows-recording.yml");
     expect(recording).toContain("jq -r .flutter .fvmrc");
@@ -81,7 +92,7 @@ describe("init", () => {
     expect(again.out).toContain("flows-judge.yml is there and different");
     expect(again.out).toContain("flows-main.yml is up to date");
     expect(read(judge)).toBe("name: mine");
-    await run("init", "--tool", "someone/golden-flows@main", "--force");
+    await run("init", "--tool", "someone/goldenflows@main", "--force");
     expect(read(judge)).toContain("setup@main\n");
   });
 
@@ -91,14 +102,14 @@ describe("init", () => {
     here.project.git("branch", "--move", "master");
     const folder = join(here.project.root, "apps/shop");
     await run("init", ...tool, "--project", folder);
-    expect(read("apps/shop/golden-flows.json")).toContain('"title": "Shop"');
+    expect(read("apps/shop/goldenflows.json")).toContain('"title": "Shop"');
     expect(read(".github/workflows/flows-main.yml")).toContain("working-directory: apps/shop");
     expect(read(".github/workflows/flows-main.yml")).toContain("branches: [master]");
     expect(read(".github/workflows/flows-recording.yml")).toContain("# Install here what");
   });
 
   it("says what it can't do", async () => {
-    expect((await run("init", "--tool", "golden-flows")).error).toContain("<owner>/<repo>");
+    expect((await run("init", "--tool", "goldenflows")).error).toContain("<owner>/<repo>");
     rmSync(join(here.project.root, ".git"), { recursive: true });
     expect((await run("init")).error).toContain("git init");
   });
@@ -115,19 +126,17 @@ describe("the workflows", () => {
       const text = read(`.github/workflows/${name}`);
       // Only the steps that publish get a key, and none of these runs code of a pull request.
       const keys = new Set(text.match(/secrets\.\w+/g));
-      const key = {
-        "flows-main.yml": "secrets.GOLDEN_FLOWS_API_KEY",
-        "flows-release.yml": "secrets.GOLDEN_FLOWS_API_KEY",
-        "flows-stable.yml": "secrets.GOLDEN_FLOWS_API_KEY",
-        "flows-judge.yml": "secrets.GOLDEN_FLOWS_API_KEY",
-      }[name];
-      expect([...keys]).toEqual(key === undefined ? [] : [key]);
+      const publishes = ["main", "release", "stable", "judge"].some(
+        (one) => name === `flows-${one}.yml`,
+      );
+      // The same key, also under the name it had before 0.3.
+      const key = ["secrets.GOLDENFLOWS_API_KEY", "secrets.GOLDEN_FLOWS_API_KEY"];
+      expect([...keys]).toEqual(publishes ? key : []);
       expect(text).not.toContain("secrets: inherit");
       for (const { env = {}, steps = [] } of Object.values(jobs)) {
         expect(JSON.stringify(env)).not.toContain("secrets.");
         for (const step of steps) {
-          if (JSON.stringify(step).includes("secrets."))
-            expect(step.run).toContain("golden-flows ");
+          if (JSON.stringify(step).includes("secrets.")) expect(step.run).toContain("goldenflows ");
         }
       }
       if ("pull_request" in on || "workflow_call" in on) {
@@ -151,7 +160,7 @@ describe("the steps of a workflow", () => {
   let command: string;
   // One file starts several times faster, and these steps start it often.
   beforeAll(async () => {
-    command = mkdtempSync(join(tmpdir(), "golden-flows-command-"));
+    command = mkdtempSync(join(tmpdir(), "goldenflows-command-"));
     const main = fileURLToPath(new URL("../src/main.ts", import.meta.url));
     writeFileSync(
       join(command, "start.ts"),
@@ -160,7 +169,7 @@ describe("the steps of a workflow", () => {
     await build({
       input: join(command, "start.ts"),
       platform: "node",
-      output: { file: join(command, "golden-flows.mjs"), format: "esm", codeSplitting: false },
+      output: { file: join(command, "goldenflows.mjs"), format: "esm", codeSplitting: false },
       logLevel: "warn",
     });
   });
@@ -168,13 +177,13 @@ describe("the steps of a workflow", () => {
 
   let temp: string;
   beforeEach(async () => {
-    temp = mkdtempSync(join(tmpdir(), "golden-flows-runner-"));
+    temp = mkdtempSync(join(tmpdir(), "goldenflows-runner-"));
     mkdirSync(join(temp, "bin"));
     const script = (name: string, text: string): void => {
       writeFileSync(join(temp, "bin", name), `#!/usr/bin/env bash\n${text}\n`);
       chmodSync(join(temp, "bin", name), 0o755);
     };
-    script("golden-flows", `exec "${process.execPath}" "${command}/golden-flows.mjs" "$@"`);
+    script("goldenflows", `exec "${process.execPath}" "${command}/goldenflows.mjs" "$@"`);
     cpSync(fileURLToPath(new URL("fake_gh.mjs", import.meta.url)), join(temp, "bin/gh"));
     await run("init", ...tool);
   });
@@ -216,7 +225,7 @@ describe("the steps of a workflow", () => {
             ...shared,
             RUN_URL: "https://example.com/run",
             JUDGE_URL: "https://example.com/judge",
-            GOLDEN_FLOWS_STORE: join(here.project.root, ".golden-flows-store"),
+            GOLDENFLOWS_STORE: join(here.project.root, ".goldenflows/store"),
             ...env,
           },
         },
@@ -360,7 +369,7 @@ describe("the steps of a workflow", () => {
     download([signIn("red"), welcome], "recordings/one");
     download([signIn("blue"), welcome], "recordings/two");
     expect(runJob("flows-stable", "compare", {})).toContain("1 flow came out differently");
-    const store = join(here.project.root, ".golden-flows-store/refs/unstable.json");
+    const store = join(here.project.root, ".goldenflows/store/refs/unstable.json");
     expect(readFileSync(store, "utf8")).toContain("account/sign_in");
   });
 
@@ -375,7 +384,7 @@ describe("the steps of a workflow", () => {
 it("tells agents how to work with it, with a command that exists", async () => {
   const { code, out } = await run("instructions");
   expect(code).toBe(0);
-  expect(out).toContain("golden-flows check --scope");
+  expect(out).toContain("goldenflows check --scope");
   const [, help = ""] = /```bash\n([\s\S]*?)```/.exec(out) ?? [];
   const known = (await run("--help")).out;
   for (const option of help.match(/--[a-z]+/g) ?? []) expect(known).toContain(option);

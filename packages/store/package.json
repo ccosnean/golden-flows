@@ -1,5 +1,5 @@
 {
-  "name": "@golden-flows/store",
+  "name": "@goldenflows/store",
   "version": "0.3.0",
   "private": true,
   "license": "MIT",
@@ -19,7 +19,7 @@
     "test": "vitest run --coverage"
   },
   "dependencies": {
-    "@golden-flows/core": "workspace:*",
+    "@goldenflows/core": "workspace:*",
     "pngjs": "7.0.0"
   },
   "devDependencies": {

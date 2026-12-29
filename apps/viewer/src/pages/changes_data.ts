@@ -1,4 +1,4 @@
-import { changesBetween, type FlowDifference, type Index } from "@golden-flows/core";
+import { changesBetween, type FlowDifference, type Index } from "@goldenflows/core";
 import { notFound } from "@tanstack/react-router";
 import { loadHistory } from "../data.ts";
 import { versionAt, versionName } from "./flow_data.ts";

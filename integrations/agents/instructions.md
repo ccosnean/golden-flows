@@ -6,7 +6,7 @@ report before they look at your code.
 
 ## 1. Before you change anything, say which flows may change
 
-Take it from the task, not from what you see later. `golden-flows.json` is in the project's folder, and
+Take it from the task, not from what you see later. `goldenflows.json` is in the project's folder, and
 the flows are in the tests that end in `_flow_test`. A flow is called `<feature>/<flow>`. Read the tests
 first to find out which flows get to the screen you will change.
 
@@ -46,7 +46,7 @@ flow first, commit it, and compare your work with that commit: `check --since <c
 ## 3. Check your work before you say it is done
 
 ```bash
-golden-flows check --scope "checkout/*: The cart says what delivery costs" --sheet /tmp/flows
+goldenflows check --scope "checkout/*: The cart says what delivery costs" --sheet /tmp/flows
 ```
 
 Repeat `--scope` for more patterns, or write `--scope none`. It records your work, committed or not, and
@@ -92,12 +92,12 @@ Did you find something that was broken before? Leave it as it is, and mention it
     ```
 
 or `none` in the place of the patterns. Above it, name the flows that changed and the ones you added. The
-report is written below it by itself: leave the part between the `golden-flows` comments alone.
+report is written below it by itself: leave the part between the `goldenflows` comments alone.
 
 ## Never
 
 - Delete, skip or shorten a flow, or cover a part of a screen, to make a report quieter.
-- Change what other flows are recorded from, `golden-flows.json`, the recorder's setup or a workflow,
+- Change what other flows are recorded from, `goldenflows.json`, the recorder's setup or a workflow,
   unless that is the task.
 - Use `*` or a whole feature because it is easier than finding out what changed.
 - Say it is checked when `check` didn't run to its end. Say what went wrong instead.

@@ -15,21 +15,21 @@ for real, on a small app so far: expect changes before 1.0. Next is phase 3: the
 You need Flutter 3.35 or newer, on macOS or Linux. Add the SDK:
 
 ```bash
-flutter pub add dev:golden_flows
+flutter pub add dev:goldenflows
 ```
 
 and run the command with Node 22.18 or newer. Without Node, it is also
 [one file](docs/quick-start.md#1-get-the-command) that needs nothing else.
 
 ```bash
-npx golden-flows init
+npx goldenflows init
 ```
 
 The [quick start](docs/quick-start.md) goes on from here to your first flow in a browser.
 **Is an agent doing it?** Tell it: `Read https://goldenflows.web.app/agents.md and add Golden Flows to this app.`
 
 To show the flows to colleagues, [host them](deploy/firebase/README.md) on your own Firebase project with
-`npx golden-flows-host`. There are also [the guide of the SDK](sdks/flutter/README.md) and
+`npx goldenflows host`. There are also [the guide of the SDK](sdks/flutter/README.md) and
 [reading a report](docs/reading-a-report.md).
 
 ## Work on it
@@ -44,12 +44,12 @@ pnpm check          # everything CI checks
 pnpm practice       # judges pull requests that do right and wrong things to the demo
 pnpm emulators      # runs the shared site on Firebase's emulators and tests it (needs Java 25)
 pnpm binary         # makes the CLI as one file that needs no Node
-pnpm npm-package    # makes the packages for npm, and tries them
+pnpm npm-package    # makes the package for npm, and tries it
 pnpm record         # records the demo as it is now: a running `pnpm demo` shows it as a draft
 ```
 
 The viewer's tests need a browser once:
-`pnpm --filter @golden-flows/cli exec playwright install --only-shell chromium`.
+`pnpm --filter @goldenflows/cli exec playwright install --only-shell chromium`.
 
 `node scripts/version.ts 0.3.0` sets the version everywhere. [Releasing](docs/releasing.md) has the rest.
 
@@ -60,7 +60,8 @@ The viewer's tests need a browser once:
 | [`spec/`](spec/README.md)                                  | The format: schemas, and samples every SDK and tool has to agree on |
 | `packages/core`                                            | Reads, checks and upgrades documents of the format. No file access  |
 | `packages/store`                                           | Keeps builds in a folder or a bucket                                |
-| [`packages/cli`](packages/cli/README.md)                   | `golden-flows`: check, build, compare and open flows                |
+| [`packages/cli`](packages/cli/README.md)                   | `goldenflows`: check, build, compare and open flows                 |
+| `packages/npm`                                             | The package on npm: the command and `goldenflows host`              |
 | [`apps/viewer`](apps/viewer/README.md)                     | The site people look at                                             |
 | `apps/landing`                                             | The public page, with the demo                                      |
 | `apps/gateway`                                             | Hands the site out only to who has a rule, and takes in new flows   |

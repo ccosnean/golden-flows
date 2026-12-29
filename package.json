@@ -1,5 +1,5 @@
 {
-  "name": "golden-flows",
+  "name": "goldenflows",
   "version": "0.3.0",
   "private": true,
   "license": "MIT",
@@ -21,7 +21,7 @@
     "practice": "turbo run practice",
     "emulators": "turbo run emulators",
     "record": "turbo run record",
-    "demo": "turbo run history && pnpm --filter @golden-flows/flutter-demo serve"
+    "demo": "turbo run history && pnpm --filter @goldenflows/flutter-demo serve"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

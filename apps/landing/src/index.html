@@ -110,7 +110,7 @@
             made the change.
           </p>
           <p>
-            Agents run <code>golden-flows check</code> first, so they find their own surprises before you do.
+            Agents run <code>goldenflows check</code> first, so they find their own surprises before you do.
           </p>
           <p><a href="/demo/#/pull-__PULL__/changes">Open this report in the demo</a></p>
         </div>
@@ -165,14 +165,14 @@
         <div class="terminal">
           <pre><code><span class="faint"># once: sign in to Google Cloud and Firebase</span>
 gcloud auth login
-npx golden-flows-host login
+npx goldenflows host login
 
 <span class="faint"># make what your project needs</span>
-npx golden-flows-host set-up my-project \
+npx goldenflows host setup my-project \
   --owner you@example.com --allow '*@example.com' --yes
 
 <span class="faint"># put the site there</span>
-npx golden-flows-host deploy</code></pre>
+npx goldenflows host deploy</code></pre>
           <button type="button" data-copy>Copy</button>
         </div>
       </section>
@@ -184,23 +184,23 @@ npx golden-flows-host deploy</code></pre>
           <li>
             <h3>Add it to your app</h3>
             <div class="copy">
-              <code>flutter pub add dev:golden_flows</code><button type="button" data-copy>Copy</button>
+              <code>flutter pub add dev:goldenflows</code><button type="button" data-copy>Copy</button>
             </div>
             <div class="copy">
-              <code>npx golden-flows init</code><button type="button" data-copy>Copy</button>
+              <code>npx goldenflows init</code><button type="button" data-copy>Copy</button>
             </div>
           </li>
           <li>
             <h3>Write a journey and record it</h3>
             <div class="copy">
-              <code>GOLDEN_FLOWS_OUT=$PWD/.golden-flows flutter test --tags flow</code
+              <code>GOLDENFLOWS_OUT=$PWD/.goldenflows/recording flutter test --tags flow</code
               ><button type="button" data-copy>Copy</button>
             </div>
           </li>
           <li>
             <h3>Look at it in your browser</h3>
             <div class="copy">
-              <code>npx golden-flows serve</code><button type="button" data-copy>Copy</button>
+              <code>npx goldenflows serve</code><button type="button" data-copy>Copy</button>
             </div>
           </li>
         </ol>

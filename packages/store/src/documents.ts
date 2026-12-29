@@ -7,7 +7,7 @@ import {
   paths,
   type Read,
   readFlow,
-} from "@golden-flows/core";
+} from "@goldenflows/core";
 import { measurePicture } from "./picture.ts";
 import { type Store, StoreError } from "./store.ts";
 

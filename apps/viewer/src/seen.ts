@@ -1,4 +1,4 @@
-import type { FlowSummary, Index } from "@golden-flows/core";
+import type { FlowSummary, Index } from "@goldenflows/core";
 import { useMemo, useSyncExternalStore } from "react";
 import { useIndex, useReport } from "./line.ts";
 

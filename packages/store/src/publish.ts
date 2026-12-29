@@ -26,7 +26,7 @@ import {
   readUnstable,
   type StoredBuild,
   type Unstable,
-} from "@golden-flows/core";
+} from "@goldenflows/core";
 import {
   putFlow,
   putObject,

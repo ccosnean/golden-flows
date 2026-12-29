@@ -5,7 +5,7 @@ import {
   type FlowDifference,
   type Index,
   type JudgedFlow,
-} from "@golden-flows/core";
+} from "@goldenflows/core";
 import { Link } from "@tanstack/react-router";
 import { memo, type ReactNode, useEffect, useState } from "react";
 import { FlowChips } from "../components/chips.tsx";

@@ -7,7 +7,7 @@ import { readSite } from "./site.ts";
 import { start } from "./start.ts";
 import { setUp, type Tools } from "./steps.ts";
 
-const usage = `Usage: golden-flows-host set-up <project> --owner <address>
+const usage = `Usage: goldenflows host setup <project> --owner <address>
   --support-email <address>  Google shows it to whoever signs in (the first owner). Yours, or a group's you manage
   --allow <rule>       who may sign in: '*@example.com' or robin@example.com. As often as you like
   --owner <address>    who changes settings and makes keys: you, to begin with. As often as you like
@@ -21,7 +21,7 @@ const tools = (project: string, root: string): Tools => ({
   run: (tool, ...args) =>
     tool === "gcloud"
       ? start("gcloud", [...args, "--quiet"], root)
-      : start(process.execPath, [firebase(), ...args, "--non-interactive"], root),
+      : start(...firebase(...args, "--non-interactive"), root),
   ask: asker(project),
   turnOnGoogle: async ({ project: id, title, supportEmail }) => {
     const folder = join(root, "out/sign-in");
@@ -35,7 +35,7 @@ const tools = (project: string, root: string): Tools => ({
     const config = { auth: { providers: { googleSignIn } } };
     writeFileSync(join(folder, "firebase.json"), JSON.stringify(config));
     const deploy = ["deploy", "--only", "auth", "--project", id, "--non-interactive"];
-    await start(process.execPath, [firebase(), ...deploy], folder);
+    await start(...firebase(...deploy), folder);
   },
   readSite: () => {
     const file = join(root, "site.json");
@@ -83,7 +83,7 @@ export async function setUpFrom(args: readonly string[], root: string): Promise<
   if (missing > 0 && !yes) {
     console.log(`\n${missing} missing (+). Nothing was changed. Add --yes to do it.`);
   } else {
-    console.log("\nReady. Next, put the site there: golden-flows-host deploy");
+    console.log("\nReady. Next, put the site there: goldenflows host deploy");
     if (allow.length + owners.length === 0) {
       console.log("Nobody can sign in without a rule or being an owner: add --owner, --allow.");
     }

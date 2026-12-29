@@ -42,7 +42,7 @@ const stale = [...outputs].filter(([file, content]) => current(file) !== content
 if (process.argv.includes("--check")) {
   if (stale.length > 0) {
     const files = stale.map(([file]) => `src/generated/${file}`).join(", ");
-    console.error(`Out of date: ${files}. Run: pnpm --filter @golden-flows/core generate`);
+    console.error(`Out of date: ${files}. Run: pnpm --filter @goldenflows/core generate`);
     process.exit(1);
   }
 } else {

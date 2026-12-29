@@ -1,4 +1,4 @@
-import type { Index, Search } from "@golden-flows/core";
+import type { Index, Search } from "@goldenflows/core";
 import { useEffect, useState } from "react";
 import { loadSearch } from "./data.ts";
 

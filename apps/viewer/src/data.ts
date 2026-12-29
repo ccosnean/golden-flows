@@ -16,7 +16,7 @@ import {
   readReport,
   readSearch,
   type Search,
-} from "@golden-flows/core";
+} from "@goldenflows/core";
 
 /** Data that can't be shown, in words for the person looking. */
 export class DataError extends Error {

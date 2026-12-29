@@ -1,5 +1,5 @@
 {
-  "name": "@golden-flows/viewer",
+  "name": "@goldenflows/viewer",
   "version": "0.3.0",
   "private": true,
   "license": "MIT",
@@ -17,7 +17,7 @@
     "test": "vitest run --coverage"
   },
   "dependencies": {
-    "@golden-flows/core": "workspace:*",
+    "@goldenflows/core": "workspace:*",
     "@tanstack/react-router": "1.171.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

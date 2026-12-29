@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { Picture } from "@golden-flows/core";
+import type { Picture } from "@goldenflows/core";
 import { PNG } from "pngjs";
 import { StoreError } from "./store.ts";
 

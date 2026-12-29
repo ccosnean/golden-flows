@@ -8,8 +8,7 @@
    ```bash
    cd sdks/flutter && fvm flutter pub publish --dry-run && fvm flutter pub publish
    pnpm npm-package
-   npm publish packages/cli/npm
-   npm publish deploy/firebase/npm
+   npm publish ./packages/npm/out
    ```
 
 5. Put the [public page](../apps/landing/README.md) there again: it names the version.

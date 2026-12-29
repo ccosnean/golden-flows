@@ -24,7 +24,7 @@ rights in Google Cloud.
 **What follows:**
 
 - Someone has to be allowed to make keys, so there are **owners**: documents in the collection `owners` of
-  Firestore, by address. They see every project. `set-up --owner` adds the first one.
+  Firestore, by address. They see every project. `setup --owner` adds the first one.
 - The function may write now, to the bucket and the database. Before, it could only read.
 - A rule about who may see the flows can name `projects`. Without that it is about all of them, as before.
 - An owner can delete a project. The function takes its keys first, so nothing new comes in, and the files last,

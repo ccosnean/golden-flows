@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { compareFlows, type Flow } from "@golden-flows/core";
+import { compareFlows, type Flow } from "@goldenflows/core";
 import {
   buildRecording,
   MemoryStore,
@@ -9,7 +9,7 @@ import {
   type Recording,
   readStoredFlow,
   type Store,
-} from "@golden-flows/store";
+} from "@goldenflows/store";
 import { exit, Failure } from "../failure.ts";
 import { Git } from "../git.ts";
 import type { Project } from "../project.ts";
@@ -48,7 +48,7 @@ export async function stable(
   /** What differs, and in how many recordings. */
   const found = new Map<string, Map<string, number>>();
   for (let time = 1; time <= times; time++) {
-    const work = await mkdtemp(join(tmpdir(), "golden-flows-stable-"));
+    const work = await mkdtemp(join(tmpdir(), "goldenflows-stable-"));
     try {
       const folder = recordings[time - 1];
       const recording =

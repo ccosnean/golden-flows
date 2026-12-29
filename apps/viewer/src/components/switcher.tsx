@@ -1,4 +1,4 @@
-import type { Pull } from "@golden-flows/core";
+import type { Pull } from "@goldenflows/core";
 import { Link, useNavigate, useParams, useRouter } from "@tanstack/react-router";
 import { type MouseEvent, type ReactNode, useEffect, useState } from "react";
 import { loadIndex } from "../data.ts";

@@ -1,4 +1,4 @@
-# golden_flows for Flutter
+# goldenflows for Flutter
 
 Records user journeys as pictures inside `flutter test`. A flow is one journey: the real screens,
 tapped and typed through with made-up data, with a picture of each screen.
@@ -8,7 +8,7 @@ tapped and typed through with made-up data, with a picture of each screen.
 It works with Flutter 3.35 and newer:
 
 ```bash
-flutter pub add dev:golden_flows
+flutter pub add dev:goldenflows
 ```
 
 That is enough for a first flow. The
@@ -21,7 +21,7 @@ To change how your app is recorded, say it once in `test/flutter_test_config.dar
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:golden_flows/golden_flows.dart';
+import 'package:goldenflows/goldenflows.dart';
 
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   GoldenFlows.configure(const GoldenFlowsConfig(size: Size(360, 800)));
@@ -95,12 +95,12 @@ flowTest('sign_in', title: 'Sign in', kind: FlowKind.happy, (tester, flow) async
 
 ## Run it
 
-| Command                                                        | What it does                                              |
-| -------------------------------------------------------------- | --------------------------------------------------------- |
-| `flutter test`                                                 | Runs every journey. A broken one fails.                   |
-| `GOLDEN_FLOWS_OUT=$PWD/.golden-flows flutter test --tags flow` | Also writes the recording to that folder. Empty it first. |
+| Command                                                                | What it does                                              |
+| ---------------------------------------------------------------------- | --------------------------------------------------------- |
+| `flutter test`                                                         | Runs every journey. A broken one fails.                   |
+| `GOLDENFLOWS_OUT=$PWD/.goldenflows/recording flutter test --tags flow` | Also writes the recording to that folder. Empty it first. |
 
-`GOLDEN_FLOWS_ONLY='checkout/*,account/sign_in'` runs only those flows.
+`GOLDENFLOWS_ONLY='checkout/*,account/sign_in'` runs only those flows.
 
 By default pictures are recorded by CI and never committed. To commit them and compare them on every
 run, set `committed: CommittedPictures(compareOn: 'macos')`, and write them with

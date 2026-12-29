@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
 
 export const store = join(
-  dirname(fileURLToPath(import.meta.resolve("@golden-flows/flutter-demo/package.json"))),
-  ".golden-flows-store",
+  dirname(fileURLToPath(import.meta.resolve("@goldenflows/flutter-demo/package.json"))),
+  ".goldenflows/store",
 );
 
 interface Box {

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { request, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
-import type { Index } from "@golden-flows/core";
+import type { Index } from "@goldenflows/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { build } from "../src/commands/build.ts";
 import { serve } from "../src/commands/serve.ts";
@@ -90,7 +90,7 @@ it("serves the viewer and what it reads, and nothing else", async () => {
   for (const path of ["/data/refs/main.json", "/data/objects/x.json", "/missing.js", "/viewer"]) {
     expect((await get(path)).status, path).toBe(404);
   }
-  for (const path of ["/%2e%2e%2fgolden-flows.json", "/..%2f..%2fetc/passwd", "/%zz", "/a%00b"]) {
+  for (const path of ["/%2e%2e%2fgoldenflows.json", "/..%2f..%2fetc/passwd", "/%zz", "/a%00b"]) {
     expect((await get(path)).status, path).toBeGreaterThanOrEqual(400);
   }
   expect((await get("/", { method: "POST" })).status).toBe(405);
@@ -118,14 +118,14 @@ it("works for a project that never built anything", async () => {
   expect((await get("/data/index/main.json")).status).toBe(404);
   project.record([signIn()]);
   expect((await index()).versions).toMatchObject([{ label: "Draft", draft: true }]);
-  expect(existsSync(join(project.root, ".golden-flows-store"))).toBe(false);
+  expect(existsSync(join(project.root, ".goldenflows/store"))).toBe(false);
 });
 
 it("leaves out a broken recording and says why", async () => {
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
   project.commit("One");
   await publish(signIn());
-  project.write(".golden-flows/account/sign_in/flow.json", "{");
+  project.write(".goldenflows/recording/account/sign_in/flow.json", "{");
   expect((await index()).versions).toHaveLength(1);
   expect(error).toHaveBeenCalledWith(expect.stringContaining("flow.json is not JSON"));
 });
@@ -134,7 +134,7 @@ it("says what is wrong when the store is damaged", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   project.commit("One");
   await publish(signIn());
-  project.write(".golden-flows-store/refs/main.json", "{");
+  project.write(".goldenflows/store/refs/main.json", "{");
   project.record([signIn("red")]);
   const answer = await get("/data/index/main.json");
   expect(answer.status).toBe(500);

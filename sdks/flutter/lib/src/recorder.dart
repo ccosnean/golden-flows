@@ -4,11 +4,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golden_flows/src/config.dart';
-import 'package:golden_flows/src/flow_error.dart';
-import 'package:golden_flows/src/fonts.dart';
-import 'package:golden_flows/src/model.dart';
-import 'package:golden_flows/src/variants.dart';
+import 'package:goldenflows/src/config.dart';
+import 'package:goldenflows/src/flow_error.dart';
+import 'package:goldenflows/src/fonts.dart';
+import 'package:goldenflows/src/model.dart';
+import 'package:goldenflows/src/variants.dart';
 
 final RegExp _snakeCase = RegExp(r'^[a-z0-9_]+$');
 

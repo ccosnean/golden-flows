@@ -1,4 +1,4 @@
-import type { FlowSummary, Search } from "@golden-flows/core";
+import type { FlowSummary, Search } from "@goldenflows/core";
 import { describe, expect, it } from "vitest";
 import { listOf, parseQuery, textOf, writeQuery } from "../src/address.ts";
 import {

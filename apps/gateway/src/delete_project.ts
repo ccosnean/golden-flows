@@ -1,5 +1,5 @@
 // Deletes a project for good: its keys, who may see it, its name, and every file.
-import { mapInTurns } from "@golden-flows/store";
+import { mapInTurns } from "@goldenflows/store";
 import type { Files } from "./api.ts";
 import type { Documents } from "./documents.ts";
 import { KEYS } from "./keys.ts";

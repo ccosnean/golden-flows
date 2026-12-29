@@ -2,12 +2,18 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
+import manifest from "../package.json" with { type: "json" };
 
-/** The `firebase` command that belongs to this version. */
-export function firebase(): string {
-  const manifest = createRequire(import.meta.url).resolve("firebase-tools/package.json");
-  const { bin } = JSON.parse(readFileSync(manifest, "utf8")) as { bin: { firebase: string } };
-  return join(dirname(manifest), bin.firebase);
+/** How `firebase` is started, at the version this was tested with: the one that is installed, or else npx gets it. */
+export function firebase(...args: string[]): [program: string, args: string[]] {
+  try {
+    const file = createRequire(import.meta.url).resolve("firebase-tools/package.json");
+    const { bin } = JSON.parse(readFileSync(file, "utf8")) as { bin: { firebase: string } };
+    return [process.execPath, [join(dirname(file), bin.firebase), ...args]];
+  } catch {
+    const version = manifest.devDependencies["firebase-tools"];
+    return ["npx", ["--yes", `firebase-tools@${version}`, ...args]];
+  }
 }
 
 /** Runs a program in this terminal, where it may ask things, and says how it ended and what it said. */

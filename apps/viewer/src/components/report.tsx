@@ -1,4 +1,4 @@
-import { type JudgedFlow, type Reduction, type Report, reductionText } from "@golden-flows/core";
+import { type JudgedFlow, type Reduction, type Report, reductionText } from "@goldenflows/core";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { human, plural } from "../format.ts";

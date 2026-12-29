@@ -3,7 +3,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { LoginSettings, Settings } from "@golden-flows/gateway/settings";
+import type { LoginSettings, Settings } from "@goldenflows/gateway/settings";
 
 export interface Site {
   /** What the sign-in page calls it. */
@@ -34,7 +34,7 @@ const host = /^[a-z0-9-]+(\.[a-z0-9-]+)*(:\d+)?$/;
 export function readSite(file: string): Site {
   if (!existsSync(file)) {
     throw new Error(
-      `There is no ${file}. Run this in the folder where you ran set-up, or run set-up again: it writes it.`,
+      `There is no ${file}. Run this in the folder where you ran setup, or run setup again: it writes it.`,
     );
   }
   const site = JSON.parse(readFileSync(file, "utf8")) as Partial<Site>;
@@ -73,7 +73,7 @@ export function loginPolicy({ web }: Pick<Site, "web">, emulator?: string): stri
 
 /** The function as this repo builds it. */
 const built = (): string =>
-  join(dirname(fileURLToPath(import.meta.resolve("@golden-flows/gateway/package.json"))), "dist");
+  join(dirname(fileURLToPath(import.meta.resolve("@goldenflows/gateway/package.json"))), "dist");
 
 /** Writes the folder, in the place of the one before. */
 export function prepare(site: Site, out: string, emulator?: string, gateway = built()): void {
@@ -137,6 +137,7 @@ service cloud.firestore {
       public: "public",
       rewrites: [{ source: "**", function: { functionId: "site", region: site.region } }],
     },
+    // Sites that run already know their function by this name. Another one would leave the old one there.
     functions: [{ source: "functions", codebase: "golden-flows", ignore: ["node_modules"] }],
     // The emulator has one set of rules for every bucket, and wants it written that way.
     storage: emulator

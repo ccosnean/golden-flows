@@ -1,4 +1,4 @@
-import type { Index, StepChange } from "@golden-flows/core";
+import type { Index, StepChange } from "@goldenflows/core";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Chip } from "../components/chips.tsx";
 import { ArrowIcon } from "../components/icons.tsx";

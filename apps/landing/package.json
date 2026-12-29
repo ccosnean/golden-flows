@@ -1,5 +1,5 @@
 {
-  "name": "@golden-flows/landing",
+  "name": "@goldenflows/landing",
   "version": "0.3.0",
   "private": true,
   "license": "MIT",
@@ -13,9 +13,9 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@fontsource-variable/schibsted-grotesk": "6.0.1",
-    "@golden-flows/core": "workspace:*",
-    "@golden-flows/flutter-demo": "workspace:*",
-    "@golden-flows/viewer": "workspace:*",
+    "@goldenflows/core": "workspace:*",
+    "@goldenflows/flutter-demo": "workspace:*",
+    "@goldenflows/viewer": "workspace:*",
     "@playwright/test": "1.66.1",
     "@types/node": "catalog:",
     "@types/pngjs": "6.0.5",

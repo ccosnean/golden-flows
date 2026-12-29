@@ -1,5 +1,5 @@
 {
-  "name": "@golden-flows/core",
+  "name": "@goldenflows/core",
   "version": "0.3.0",
   "private": true,
   "license": "MIT",
@@ -22,7 +22,7 @@
     "test": "vitest run --coverage"
   },
   "devDependencies": {
-    "@golden-flows/spec": "workspace:*",
+    "@goldenflows/spec": "workspace:*",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "ajv": "8.20.0",

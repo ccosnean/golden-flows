@@ -1,4 +1,4 @@
-import type { Index, Option } from "@golden-flows/core";
+import type { Index, Option } from "@goldenflows/core";
 import { sentence } from "./format.ts";
 
 export interface Choice {

@@ -61,5 +61,5 @@ jobs:
           done
       - name: Mark it
         env:
-          GOLDEN_FLOWS_API_KEY: ${{ secrets.GOLDEN_FLOWS_API_KEY }}
-        run: golden-flows release "$TAG"
+          GOLDENFLOWS_API_KEY: ${{ secrets.GOLDENFLOWS_API_KEY || secrets.GOLDEN_FLOWS_API_KEY }}
+        run: goldenflows release "$TAG"

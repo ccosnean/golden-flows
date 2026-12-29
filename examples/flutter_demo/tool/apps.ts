@@ -69,7 +69,7 @@ export class Workshop {
   }
 
   static async open(): Promise<Workshop> {
-    return new Workshop(await mkdtemp(join(tmpdir(), "golden-flows-demo-")));
+    return new Workshop(await mkdtemp(join(tmpdir(), "goldenflows-demo-")));
   }
 
   close(): Promise<void> {
@@ -202,9 +202,9 @@ export class Repo {
     const repo = new Repo(folder);
     await mkdir(folder, { recursive: true });
     await repo.git(["init", "--quiet", "--initial-branch=main"]);
-    const config = JSON.parse(await readFile(join(demo, "golden-flows.json"), "utf8")) as object;
+    const config = JSON.parse(await readFile(join(demo, "goldenflows.json"), "utf8")) as object;
     await writeFile(
-      join(folder, "golden-flows.json"),
+      join(folder, "goldenflows.json"),
       `${JSON.stringify({ ...config, store }, null, 2)}\n`,
     );
     return repo;
@@ -232,7 +232,7 @@ export class Repo {
   /** Commits an app as it is, with everything it no longer has gone. */
   async commit(app: App, commit: Commit): Promise<void> {
     for (const name of await readdir(this.folder)) {
-      if (name !== ".git" && name !== "golden-flows.json") {
+      if (name !== ".git" && name !== "goldenflows.json") {
         await rm(join(this.folder, name), { recursive: true });
       }
     }

@@ -12,7 +12,7 @@ const patterns: Record<string, RegExp> = {
   "package.json": new RegExp(`^(  "version": ")(${VERSION})`, "m"),
   "pubspec.yaml": new RegExp(`^(version: )(${VERSION})`, "m"),
   // The SDK that the demo uses from this repo.
-  "pubspec.lock": new RegExp(`^(  golden_flows:\\n(?: {4}.*\\n)*?    version: ")(${VERSION})`, "m"),
+  "pubspec.lock": new RegExp(`^(  goldenflows:\\n(?: {4}.*\\n)*?    version: ")(${VERSION})`, "m"),
   "version.dart": new RegExp(`^(const String goldenFlowsVersion = ')(${VERSION})`, "m"),
   "version.ts": new RegExp(`^(export const version = ")(${VERSION})`, "m"),
 };

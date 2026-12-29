@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golden_flows/src/variants.dart';
+import 'package:goldenflows/src/variants.dart';
 
 /// Pictures that are committed to git next to the tests and compared on every
 /// run, in `goldens/<flow>/`. `flutter test --update-goldens` writes them.

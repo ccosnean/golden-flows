@@ -38,7 +38,7 @@ jobs:
           cache: true
       - run: pnpm install --frozen-lockfile
       - name: Install the browser of the viewer's tests
-        run: pnpm --filter @golden-flows/cli exec playwright install --with-deps --only-shell chromium
+        run: pnpm --filter @goldenflows/cli exec playwright install --with-deps --only-shell chromium
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin

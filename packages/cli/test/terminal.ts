@@ -1,7 +1,7 @@
 // Runs commands on a sample project of their own, the way a terminal would.
 import { join } from "node:path";
-import { type Index, readIndex } from "@golden-flows/core";
-import { FolderStore, readDocument } from "@golden-flows/store";
+import { type Index, readIndex } from "@goldenflows/core";
+import { FolderStore, readDocument } from "@goldenflows/store";
 import { afterEach, beforeEach, vi } from "vitest";
 import { main } from "../src/main.ts";
 import { SampleProject } from "./sample.ts";
@@ -42,7 +42,7 @@ export async function run(
 }
 
 export async function index(): Promise<Index> {
-  const store = new FolderStore(join(here.project.root, ".golden-flows-store"));
+  const store = new FolderStore(join(here.project.root, ".goldenflows/store"));
   const found = await readDocument(store, "index/main.json", readIndex);
   if (found === undefined) throw new Error("no index");
   return found;

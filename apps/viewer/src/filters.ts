@@ -1,4 +1,4 @@
-import type { FlowSummary, Search } from "@golden-flows/core";
+import type { FlowSummary, Search } from "@goldenflows/core";
 import { listOf, textOf } from "./address.ts";
 import { flagText, human, sentence } from "./format.ts";
 import { haystack, termsOf } from "./search.ts";

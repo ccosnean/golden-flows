@@ -86,15 +86,15 @@ jobs:
       - id: publish
         name: Publish
         env:
-          GOLDEN_FLOWS_API_KEY: ${{ secrets.GOLDEN_FLOWS_API_KEY }}
+          GOLDENFLOWS_API_KEY: ${{ secrets.GOLDENFLOWS_API_KEY || secrets.GOLDEN_FLOWS_API_KEY }}
         run: |
-          golden-flows build "$RUNNER_TEMP/recording" --commit "$GITHUB_SHA" ${COMPLETE:+"$COMPLETE"}
+          goldenflows build "$RUNNER_TEMP/recording" --commit "$GITHUB_SHA" ${COMPLETE:+"$COMPLETE"}
           echo "published=yes" >> "$GITHUB_OUTPUT"
-          echo "site=$(jq -r '.site // empty' golden-flows.json)" >> "$GITHUB_OUTPUT"
+          echo "site=$(jq -r '.site // empty' goldenflows.json)" >> "$GITHUB_OUTPUT"
       - name: Did it become what the pull requests showed?
         env:
-          GOLDEN_FLOWS_API_KEY: ${{ secrets.GOLDEN_FLOWS_API_KEY }}
-        run: golden-flows merged "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+          GOLDENFLOWS_API_KEY: ${{ secrets.GOLDENFLOWS_API_KEY || secrets.GOLDEN_FLOWS_API_KEY }}
+        run: goldenflows merged "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
 
   tell:
     needs: [merged, record, publish]

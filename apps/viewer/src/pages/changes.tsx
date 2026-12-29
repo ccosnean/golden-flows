@@ -1,4 +1,4 @@
-import { countChanges, type FlowDifference, type Index, type Pull } from "@golden-flows/core";
+import { countChanges, type FlowDifference, type Index, type Pull } from "@goldenflows/core";
 import { useLoaderData, useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Chip } from "../components/chips.tsx";

@@ -1,4 +1,4 @@
-import { type Listed, paths } from "@golden-flows/core";
+import { type Listed, paths } from "@goldenflows/core";
 import type { Person } from "./access.ts";
 
 const TOOL = "ccosnean/golden-flows";
@@ -109,27 +109,27 @@ export function settingsPage(
     step(
       "key",
       "Give the repository a key",
-      '<p>Generate one, and keep it as the secret <code>GOLDEN_FLOWS_API_KEY</code>. On GitHub: Settings, then "Secrets and variables", then Actions.</p>' +
+      '<p>Generate one, and keep it as the secret <code>GOLDENFLOWS_API_KEY</code>. On GitHub: Settings, then "Secrets and variables", then Actions.</p>' +
         '<button type="button" class="button" data-new-key>Generate key</button>',
     ) +
     step(
       "config",
       "Say where the project is",
-      "<p>In <code>golden-flows.json</code> of the app:</p>" +
+      "<p>In <code>goldenflows.json</code> of the app:</p>" +
         `<div data-site-line>${code(`"site": "/${id}/"`)}</div>`,
     ) +
     step(
       "workflows",
       "Add the workflows",
       "<p>In the folder of the app. Commit what it writes.</p>" +
-        code(`golden-flows init --tool ${TOOL}`),
+        code(`goldenflows init --tool ${TOOL}`),
     ) +
     step(
       "first",
       waits ? "Publish the first version" : "Publish",
       `<p>Start the workflow <code>flows-main</code> once by hand on GitHub. After that, every merge publishes by itself.${waits ? "" : " This project has flows already."}</p>` +
         "<p>Without GitHub, from any computer:</p>" +
-        code("GOLDEN_FLOWS_API_KEY=<key> golden-flows build --complete"),
+        code("GOLDENFLOWS_API_KEY=<key> goldenflows build --complete"),
     ) +
     "</ol>";
   return html(

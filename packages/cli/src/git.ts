@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import type { Build } from "@golden-flows/core";
+import type { Build } from "@goldenflows/core";
 import { Failure } from "./failure.ts";
 
 /** How far back the first build of a store looks, so one that arrives later still finds its place. */

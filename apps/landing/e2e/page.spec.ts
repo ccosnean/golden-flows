@@ -46,7 +46,7 @@ test("copies only the commands to host it", async ({ page, url, context }) => {
   await page.locator(".terminal").getByRole("button").click();
   const lines = (await page.evaluate(() => navigator.clipboard.readText())).split("\n");
   expect(lines[0]).toBe("gcloud auth login");
-  expect(lines.at(-1)).toBe("npx golden-flows-host deploy");
+  expect(lines.at(-1)).toBe("npx goldenflows host deploy");
   expect(lines.some((text) => text.startsWith("#") || text === "")).toBe(false);
 });
 

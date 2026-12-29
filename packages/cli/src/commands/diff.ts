@@ -8,8 +8,8 @@ import {
   readHistory,
   readIndex,
   type StepChange,
-} from "@golden-flows/core";
-import { mapInTurns, readDocument, readStoredFlow } from "@golden-flows/store";
+} from "@goldenflows/core";
+import { mapInTurns, readDocument, readStoredFlow } from "@goldenflows/store";
 import { exit, Failure } from "../failure.ts";
 import type { Project } from "../project.ts";
 import { count } from "../publish.ts";
@@ -38,8 +38,7 @@ export async function diff(
   to: string | undefined,
 ): Promise<string> {
   const index = await readDocument(project.store, paths.index("main"), readIndex);
-  if (index === undefined)
-    throw new Failure("The store has no builds yet. Run: golden-flows build");
+  if (index === undefined) throw new Failure("The store has no builds yet. Run: goldenflows build");
   const older = findVersion(index, from);
   const newer = to === undefined ? index.versions.length - 1 : findVersion(index, to);
   if (older > newer) {
@@ -101,7 +100,7 @@ async function changesOf(
   const differences = await changesBetween(index, older, newer, async (id) => {
     const history = await readDocument(store, paths.document(id), readHistory);
     if (history === undefined)
-      throw new Failure("The index is out of date. Run: golden-flows reindex");
+      throw new Failure("The index is out of date. Run: goldenflows reindex");
     return history;
   });
   const read = async (id: string | undefined) =>

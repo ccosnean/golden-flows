@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:golden_flows/golden_flows.dart';
+import 'package:goldenflows/goldenflows.dart';
 
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   GoldenFlows.configure(

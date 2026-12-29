@@ -1,7 +1,7 @@
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { type Build, compareFlows, type Report, type Step } from "@golden-flows/core";
-import { readStoredFlow, type Store } from "@golden-flows/store";
+import { type Build, compareFlows, type Report, type Step } from "@goldenflows/core";
+import { readStoredFlow, type Store } from "@goldenflows/store";
 import { PNG } from "pngjs";
 
 /** Screens next to each other. More would be too small to see anything. */

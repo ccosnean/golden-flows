@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golden_flows/golden_flows.dart';
-import 'package:golden_flows/src/flow_test.dart';
+import 'package:goldenflows/goldenflows.dart';
+import 'package:goldenflows/src/flow_test.dart';
 
 import 'support.dart';
 

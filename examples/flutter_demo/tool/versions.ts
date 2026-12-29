@@ -91,7 +91,7 @@ export const changes: readonly Change[] = [
     removed: {
       "test/flows/account/welcome_flow_test.dart": `import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golden_flows/golden_flows.dart';
+import 'package:goldenflows/goldenflows.dart';
 
 void main() {
   flowTest('welcome', title: 'Welcome screen', kind: FlowKind.happy, (tester, flow) async {
@@ -179,7 +179,7 @@ export const pulls: readonly PullRequest[] = [
     edits: [deliveryLine],
     added: {
       "test/flows/checkout/keep_shopping_flow_test.dart": `import 'package:flutter_test/flutter_test.dart';
-import 'package:golden_flows/golden_flows.dart';
+import 'package:goldenflows/goldenflows.dart';
 
 import '../../support/shop.dart';
 

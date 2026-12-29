@@ -44,18 +44,18 @@ that from their indexes, so no store has it.
 The line of a pull request has two versions: the main build it is compared with, and its own newest
 build. It is read like any other line.
 
-| Schema                                                                                                              | Document                                  |
-| ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| [`flow`](schema/flow.schema.json)                                                                                   | One journey in one variant                |
-| [`bundle`](schema/bundle.schema.json)                                                                               | One recording                             |
-| [`build`](schema/build.schema.json)                                                                                 | Every flow of a project at one commit     |
-| [`ref`](schema/ref.schema.json)                                                                                     | A name that points at a build             |
-| [`index`](schema/index.schema.json), [`history`](schema/history.schema.json), [`search`](schema/search.schema.json) | What the viewer reads                     |
-| [`pulls`](schema/pulls.schema.json)                                                                                 | The pull requests someone can look at     |
-| [`projects`](schema/projects.schema.json)                                                                           | The projects of a shared site             |
-| [`report`](schema/report.schema.json)                                                                               | What a pull request changes, judged       |
-| [`unstable`](schema/unstable.schema.json)                                                                           | The flows that differ by themselves       |
-| [`config`](schema/config.schema.json)                                                                               | A project's settings: `golden-flows.json` |
+| Schema                                                                                                              | Document                                 |
+| ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| [`flow`](schema/flow.schema.json)                                                                                   | One journey in one variant               |
+| [`bundle`](schema/bundle.schema.json)                                                                               | One recording                            |
+| [`build`](schema/build.schema.json)                                                                                 | Every flow of a project at one commit    |
+| [`ref`](schema/ref.schema.json)                                                                                     | A name that points at a build            |
+| [`index`](schema/index.schema.json), [`history`](schema/history.schema.json), [`search`](schema/search.schema.json) | What the viewer reads                    |
+| [`pulls`](schema/pulls.schema.json)                                                                                 | The pull requests someone can look at    |
+| [`projects`](schema/projects.schema.json)                                                                           | The projects of a shared site            |
+| [`report`](schema/report.schema.json)                                                                               | What a pull request changes, judged      |
+| [`unstable`](schema/unstable.schema.json)                                                                           | The flows that differ by themselves      |
+| [`config`](schema/config.schema.json)                                                                               | A project's settings: `goldenflows.json` |
 
 `pixels` in a stored flow is the SHA-256 of the picture as 8-bit RGBA, row by row from the top. Two
 pictures with the same size and the same `pixels` look the same, whatever wrote the files.

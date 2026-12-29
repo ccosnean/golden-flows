@@ -1,4 +1,4 @@
-import type { FlowSummary, Index, Search } from "@golden-flows/core";
+import type { FlowSummary, Index, Search } from "@goldenflows/core";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { memo, useDeferredValue, useEffect, useMemo } from "react";
 import { FlowChips } from "../components/chips.tsx";

@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { type ReadScope, readScope } from "@golden-flows/core";
-import { StoreError } from "@golden-flows/store";
+import { type ReadScope, readScope } from "@goldenflows/core";
+import { StoreError } from "@goldenflows/store";
 import { build } from "./commands/build.ts";
 import { check, type Outcome } from "./commands/check.ts";
 import { diff, diffPull } from "./commands/diff.ts";
@@ -13,6 +13,7 @@ import { release } from "./commands/release.ts";
 import { serve } from "./commands/serve.ts";
 import { stable } from "./commands/stable.ts";
 import { validate } from "./commands/validate.ts";
+import { setting } from "./env.ts";
 import { exit, Failure } from "./failure.ts";
 import { instructions } from "./generated/integrations.ts";
 import { openProject } from "./project.ts";
@@ -22,11 +23,11 @@ import type { Viewer } from "./viewer.ts";
 
 const help = `Golden Flows: what an app looks like, journey by journey, and what changed.
 
-  golden-flows init                       set up the project in this folder
+  goldenflows init                       set up the project in this folder
       --tool <owner>/<repo>               with workflows for GitHub, which get this tool from there
       --force                             in the place of the workflows that are there
-  golden-flows serve [--port 4400]        open the flows on this computer
-  golden-flows check                      what your work changes, before you say it is done
+  goldenflows serve [--port 4400]        open the flows on this computer
+  goldenflows check                      what your work changes, before you say it is done
       --scope "<flows>: <why>"            what is meant to change: checkout/*, or none. Repeat it
       --description <file>                or read that from a block called flows in this file
       --only <flows>                      record only these: checkout/*. Repeat it
@@ -34,12 +35,12 @@ const help = `Golden Flows: what an app looks like, journey by journey, and what
       --sheet <folder>                    write a picture of each difference, before and after
       --variant <name>                    draw this variant there, such as phone-dark. Repeat it
       --json                              as data
-  golden-flows instructions               for agents: how to work with flows, from scope to report
-  golden-flows stable [--times 2]         record the same code again and again, and name the flows
+  goldenflows instructions               for agents: how to work with flows, from scope to report
+  goldenflows stable [--times 2]         record the same code again and again, and name the flows
                                           that differ. --only as above, --remember for reports
-  golden-flows stable <folder> <folder>…  the same with recordings that were made elsewhere
-  golden-flows validate [folder]          check a recording
-  golden-flows build [folder…] --complete store a recording as the build of a commit
+  goldenflows stable <folder> <folder>…  the same with recordings that were made elsewhere
+  goldenflows validate [folder]          check a recording
+  goldenflows build [folder…] --complete store a recording as the build of a commit
       --shards <number>                   it was recorded in this many parts, a folder each
       --commit <commit>                   which one (the current one when left out)
       --complete                          every flow was recorded, so a missing one was removed
@@ -47,25 +48,26 @@ const help = `Golden Flows: what an app looks like, journey by journey, and what
       --title <text>, --url <address>     what to call the pull request, and where it is
       --description <file>                what its author wrote: a block called flows in it says
                                           which flows may change
-  golden-flows report <number>            what a pull request changes, and whether it said so
+  goldenflows report <number>            what a pull request changes, and whether it said so
       --json                              as data
       --description <file>                inside this description, in the place of the last report
       --failed <address>                  nothing was recorded: say so, and where to see why
-  golden-flows describe <number>          its --description <file> or --title was edited: judge again
-  golden-flows close <number>             a pull request was given up
-  golden-flows merged [commit]            what a merge changed that no pull request had shown
-  golden-flows release <tag> [--live]     mark what a tag shipped
-  golden-flows diff <from> [to]           what changed between two versions, as Markdown
-  golden-flows diff --pull <number>       what a pull request changes
-  golden-flows import-git [--last <n>]    make builds from pictures committed to git
-  golden-flows reindex                    compute the index again
+  goldenflows describe <number>          its --description <file> or --title was edited: judge again
+  goldenflows close <number>             a pull request was given up
+  goldenflows merged [commit]            what a merge changed that no pull request had shown
+  goldenflows release <tag> [--live]     mark what a tag shipped
+  goldenflows diff <from> [to]           what changed between two versions, as Markdown
+  goldenflows diff --pull <number>       what a pull request changes
+  goldenflows import-git [--last <n>]    make builds from pictures committed to git
+  goldenflows reindex                    compute the index again
+  goldenflows host                       a site for your team, in your own Firebase project
 
-Every command works on the project in this folder, which has a golden-flows.json.
+Every command works on the project in this folder, which has a goldenflows.json.
 Use --project <folder> for another one.
-Builds are kept in a folder of the project. With a key in GOLDEN_FLOWS_API_KEY they go to the shared site
+Builds are kept in a folder of the project. With a key in GOLDENFLOWS_API_KEY they go to the shared site
 that file names in "site". An owner of the site generates keys in the settings of the project there.
---store or GOLDEN_FLOWS_STORE names another place: a folder, https://<site>/<project>, or
-gs://<bucket>/<project> with an access token in GOLDEN_FLOWS_TOKEN or a gcloud that is signed in.
+--store or GOLDENFLOWS_STORE names another place: a folder, https://<site>/<project>, or
+gs://<bucket>/<project> with an access token in GOLDENFLOWS_TOKEN or a gcloud that is signed in.
 
 It ends with 0 when all is well, 1 when something was found (check: a change nobody said would
 happen, less that is checked, or a flow that failed; merged and stable the same way), and 2 when it was called wrong.
@@ -116,7 +118,7 @@ interface Command {
 }
 
 const project = ({ project, store }: Values) =>
-  openProject(project ?? process.cwd(), store ?? (process.env["GOLDEN_FLOWS_STORE"] || undefined));
+  openProject(project ?? process.cwd(), store ?? (setting("STORE") || undefined));
 
 const commands: Record<string, Command> = {
   init: {
@@ -275,6 +277,12 @@ const commands: Record<string, Command> = {
 /** Runs a command and returns the exit code. */
 export async function main(argv: readonly string[], openViewer: OpenViewer): Promise<number> {
   try {
+    if (argv[0] === "host") {
+      throw new Failure(
+        "This one file can't host a site. With Node: npx goldenflows host",
+        exit.usage,
+      );
+    }
     const { values, positionals } = parse(argv);
     const [name, ...args] = positionals;
     if (values.version) {
@@ -287,18 +295,18 @@ export async function main(argv: readonly string[], openViewer: OpenViewer): Pro
     }
     const command = Object.hasOwn(commands, name) ? commands[name] : undefined;
     if (command === undefined) {
-      throw new Failure(`"${name}" is not a command. See golden-flows --help`, exit.usage);
+      throw new Failure(`"${name}" is not a command. See goldenflows --help`, exit.usage);
     }
     const [least, most] = command.takes;
     if (args.length < least || args.length > most) {
       throw new Failure(
-        `golden-flows ${name} was given ${args.length} arguments. See golden-flows --help`,
+        `goldenflows ${name} was given ${args.length} arguments. See goldenflows --help`,
         exit.usage,
       );
     }
     for (const option of Object.keys(values) as (keyof typeof options)[]) {
       if (option !== "project" && option !== "store" && !command.options.includes(option)) {
-        throw new Failure(`golden-flows ${name} has no --${option}.`, exit.usage);
+        throw new Failure(`goldenflows ${name} has no --${option}.`, exit.usage);
       }
     }
     const result = await command.run(args, values, openViewer);
@@ -322,7 +330,7 @@ function parse(argv: readonly string[]) {
   try {
     return parseArgs({ args: [...argv], options, allowPositionals: true, strict: true });
   } catch (error) {
-    throw new Failure(`${(error as Error).message}\nSee golden-flows --help`, exit.usage);
+    throw new Failure(`${(error as Error).message}\nSee goldenflows --help`, exit.usage);
   }
 }
 

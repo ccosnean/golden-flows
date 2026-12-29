@@ -11,13 +11,13 @@ and has nothing to do with the shared sites that people host themselves.
 
 ```bash
 pnpm page                                          # records the demo when needed, and builds
-pnpm --filter @golden-flows/landing serve          # shows it, with the headers of the real one
+pnpm --filter @goldenflows/landing serve          # shows it, with the headers of the real one
 ```
 
 To put it there, after `pnpm check`, as an owner of its Firebase project:
 
 ```bash
 cd apps/landing
-pnpm --filter @golden-flows/deploy-firebase exec firebase deploy --config "$PWD/firebase.json" \
+pnpm --filter @goldenflows/deploy-firebase exec firebase deploy --config "$PWD/firebase.json" \
   --project <project> --only hosting
 ```

@@ -4,7 +4,7 @@ In `test/flows/home/open_flow_test.dart`, with your own package and widget:
 
 ```dart
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golden_flows/golden_flows.dart';
+import 'package:goldenflows/goldenflows.dart';
 import 'package:my_app/main.dart';
 
 void main() {
@@ -20,8 +20,8 @@ void main() {
 Record it, and open it in a browser:
 
 ```bash
-GOLDEN_FLOWS_OUT=$PWD/.golden-flows flutter test --tags flow
-npx golden-flows serve
+GOLDENFLOWS_OUT=$PWD/.goldenflows/recording flutter test --tags flow
+npx goldenflows serve
 ```
 
 [A small shop](https://github.com/ccosnean/golden-flows/tree/main/examples/flutter_demo) has many more, on several

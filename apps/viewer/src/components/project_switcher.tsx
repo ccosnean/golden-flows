@@ -1,4 +1,4 @@
-import type { Listed } from "@golden-flows/core";
+import type { Listed } from "@goldenflows/core";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { projectHere } from "../data.ts";

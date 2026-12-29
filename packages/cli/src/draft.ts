@@ -1,6 +1,6 @@
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { paths } from "@golden-flows/core";
+import { paths } from "@goldenflows/core";
 import {
   buildRecording,
   computeMain,
@@ -11,7 +11,7 @@ import {
   type Store,
   sha256,
   writeLine,
-} from "@golden-flows/store";
+} from "@goldenflows/store";
 import { Git } from "./git.ts";
 import { identity, type Project } from "./project.ts";
 

@@ -1,4 +1,4 @@
-import { paths, type Ref, type Report } from "@golden-flows/core";
+import { paths, type Ref, type Report } from "@goldenflows/core";
 import {
   computePull,
   mainRef,
@@ -10,7 +10,7 @@ import {
   updateMain,
   writeLine,
   writePullList,
-} from "@golden-flows/store";
+} from "@goldenflows/store";
 import { Failure } from "./failure.ts";
 import type { Git } from "./git.ts";
 import { identity, type Project } from "./project.ts";
@@ -39,7 +39,7 @@ export async function moveMain(
 /** Computes the index of the main line again and says what is in it. */
 export async function reindex(project: Project): Promise<string> {
   const made = await updateMain(project.store, identity(project));
-  if (made === undefined) throw new Failure("The store has no builds yet. Run: golden-flows build");
+  if (made === undefined) throw new Failure("The store has no builds yet. Run: goldenflows build");
   for (const ref of await pullRefs(project.store)) {
     if (ref.state !== "open" || !made.merged.has(Number(ref.name))) continue;
     await putRef(project.store, paths.pull(Number(ref.name)), { ...ref, state: "merged" });

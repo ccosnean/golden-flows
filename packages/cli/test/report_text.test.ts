@@ -1,4 +1,4 @@
-import type { Report } from "@golden-flows/core";
+import type { Report } from "@goldenflows/core";
 import { describe, expect, it } from "vitest";
 import { headline, intoDescription, reportText } from "../src/report_text.ts";
 

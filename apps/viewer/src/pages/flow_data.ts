@@ -6,7 +6,7 @@ import {
   type FlowChange,
   type FlowSummary,
   type Index,
-} from "@golden-flows/core";
+} from "@goldenflows/core";
 import { notFound } from "@tanstack/react-router";
 import { loadFlow, loadHistory } from "../data.ts";
 

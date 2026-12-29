@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golden_flows/golden_flows.dart';
-import 'package:golden_flows/src/flow_test.dart';
-import 'package:golden_flows/src/model.dart';
-import 'package:golden_flows/src/output.dart';
+import 'package:goldenflows/goldenflows.dart';
+import 'package:goldenflows/src/flow_test.dart';
+import 'package:goldenflows/src/model.dart';
+import 'package:goldenflows/src/output.dart';
 
 const FlowDeclaration signIn = FlowDeclaration(
   feature: 'account',
@@ -17,7 +17,7 @@ const FlowDeclaration signIn = FlowDeclaration(
 
 /// A folder that is gone after the test.
 Directory temporaryFolder() {
-  final Directory folder = Directory.systemTemp.createTempSync('golden_flows');
+  final Directory folder = Directory.systemTemp.createTempSync('goldenflows');
   addTearDown(() => folder.deleteSync(recursive: true));
   return folder;
 }

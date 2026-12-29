@@ -16,7 +16,7 @@ const auth = "http://127.0.0.1:5402";
 const storage = "http://127.0.0.1:5403";
 const documents = `http://127.0.0.1:5408/v1/projects/${site.project}/databases/(default)/documents`;
 const access = `${documents}/access`;
-const command = createRequire(import.meta.url).resolve("@golden-flows/cli/bin/golden-flows.js");
+const command = createRequire(import.meta.url).resolve("@goldenflows/cli/bin/goldenflows.js");
 
 let project: SampleProject;
 
@@ -30,8 +30,8 @@ async function publishTo(folder: string, ...args: string[]): Promise<string> {
     cwd: project.root,
     env: {
       ...process.env,
-      GOLDEN_FLOWS_API_KEY: keys.get(folder),
-      GOLDEN_FLOWS_STORE: `${address}/${folder}`,
+      GOLDENFLOWS_API_KEY: keys.get(folder),
+      GOLDENFLOWS_STORE: `${address}/${folder}`,
     },
   });
   return stdout;

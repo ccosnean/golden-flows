@@ -68,10 +68,10 @@ describe("build", () => {
     const clone = join(root, "clone");
     here.project.git("clone", "--quiet", "--depth", "1", `file://${root}`, clone);
     here.project.write(
-      "clone/golden-flows.json",
-      JSON.stringify({ project: "shop", title: "Shop", store: join(root, ".golden-flows-store") }),
+      "clone/goldenflows.json",
+      JSON.stringify({ project: "shop", title: "Shop", store: join(root, ".goldenflows/store") }),
     );
-    const recording = join(root, ".golden-flows");
+    const recording = join(root, ".goldenflows/recording");
     const messages: string[] = [];
     vi.spyOn(console, "error").mockImplementation((text: string) => void messages.push(text));
     expect(await main(["build", recording, "--project", clone], noViewer)).toBe(1);

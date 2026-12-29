@@ -2,8 +2,7 @@ node_modules/
 dist/
 coverage/
 /packages/cli/binary/
-/packages/cli/npm/
-/deploy/firebase/npm/
+/packages/npm/out/
 /apps/landing/out/
 .turbo/
 .DS_Store
@@ -20,6 +19,5 @@ coverage/
 .flutter-plugins-dependencies
 
 # Recorded flows and the pictures of a failed comparison
-.golden-flows/
-.golden-flows-store/
+.goldenflows/
 failures/

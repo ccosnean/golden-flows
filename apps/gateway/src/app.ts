@@ -9,7 +9,7 @@ import {
   type Projects,
   paths,
   viewerHeaders,
-} from "@golden-flows/core";
+} from "@goldenflows/core";
 import { PEOPLE, Person, readAccess } from "./access.ts";
 import { answerApi, type Files } from "./api.ts";
 import type { Documents } from "./documents.ts";

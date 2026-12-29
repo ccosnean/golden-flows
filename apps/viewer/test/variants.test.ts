@@ -1,4 +1,4 @@
-import type { Index } from "@golden-flows/core";
+import type { Index } from "@goldenflows/core";
 import { describe, expect, it } from "vitest";
 import { axisChoices, nextOn, variantTitle } from "../src/variants.ts";
 

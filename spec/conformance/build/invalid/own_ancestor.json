@@ -17,7 +17,7 @@
       "task": "https://example.com/tickets/12"
     },
     "sdk": {
-      "name": "golden_flows (Flutter)",
+      "name": "goldenflows (Flutter)",
       "version": "0.0.0"
     },
     "renderer": {

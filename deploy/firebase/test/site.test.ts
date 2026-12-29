@@ -7,7 +7,7 @@ import { site } from "./sample_site.ts";
 
 let folder: string;
 beforeEach(() => {
-  folder = mkdtempSync(join(tmpdir(), "golden-flows-site-"));
+  folder = mkdtempSync(join(tmpdir(), "goldenflows-site-"));
 });
 afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
@@ -19,7 +19,7 @@ const saved = (value: unknown): string => {
 
 it("reads the settings, and names everything that is wrong with them", () => {
   expect(readSite(saved(site))).toEqual(site);
-  expect(() => readSite(join(folder, "none.json"))).toThrow("run set-up again");
+  expect(() => readSite(join(folder, "none.json"))).toThrow("run setup again");
   expect(() => readSite(saved({}))).toThrow(
     "title, project, site, region, bucket, web.apiKey, web.authDomain",
   );

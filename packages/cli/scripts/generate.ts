@@ -21,7 +21,7 @@ const file = `${out}integrations.ts`;
 if (process.argv.includes("--check")) {
   if (readFileSync(file, "utf8") !== content) {
     console.error(
-      "src/generated/integrations.ts is out of date. Run: pnpm --filter @golden-flows/cli generate",
+      "src/generated/integrations.ts is out of date. Run: pnpm --filter @goldenflows/cli generate",
     );
     process.exit(1);
   }
