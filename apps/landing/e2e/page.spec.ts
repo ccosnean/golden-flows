@@ -71,7 +71,7 @@ test("opens the demo at the report it shows", async ({ page, url }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Warmer words in the shop");
   await expect(page.getByRole("heading", { name: /^Not expected/ })).toContainText("4");
   // The same one that is on GitHub.
-  await expect(page.locator(`a[href="${github}/pull/6"]`).first()).toBeVisible();
+  await expect(page.locator(`a[href="${github}/pull/8"]`).first()).toBeVisible();
 });
 
 for (const colorScheme of ["light", "dark"] as const) {

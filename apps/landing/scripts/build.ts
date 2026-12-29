@@ -35,7 +35,7 @@ const rules: string[] = [];
 const percent = (part: number): string => `${(part * 100).toFixed(2)}%`;
 
 // The top: one pull request, before and after.
-const PULL = 6;
+const PULL = 8;
 const line = `pull-${PULL}`;
 const before = stepOf("account/sign_in", "products");
 const after = stepOf("account/sign_in", "products", "default", line);

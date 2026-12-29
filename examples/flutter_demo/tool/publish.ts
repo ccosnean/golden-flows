@@ -60,7 +60,9 @@ export async function publish(go: boolean): Promise<void> {
       );
     });
     // The numbers are in the links, so they have to be the same. Anything else there is somebody's own.
-    for (const { number, title } of known) {
+    // One that was closed is left as it is: GitHub never gives its number to another.
+    for (const { number, title, state } of known) {
+      if (state === "CLOSED") continue;
       const ours = pulls.find((pull) => pull.number === number);
       if (ours?.title !== title) {
         throw new Error(
@@ -69,6 +71,15 @@ export async function publish(go: boolean): Promise<void> {
         );
       }
     }
+    const closed = pulls.find(({ number }) =>
+      known.some((one) => one.number === number && one.state === "CLOSED"),
+    );
+    if (closed !== undefined) {
+      throw new Error(
+        `Pull request ${closed.number} is closed on GitHub. Open it again there, or give it the next number in ` +
+          "tool/versions.ts and in scripts/build.ts of the public page. Nothing was changed.",
+      );
+    }
     const missing = pulls.filter(({ number }) => !known.some((one) => one.number === number));
     console.log(`${github}: ${known.length} pull requests are there, ${missing.length} are new.`);
     if (!go) return console.log("Nothing was changed. To do it: --yes");
@@ -76,17 +87,27 @@ export async function publish(go: boolean): Promise<void> {
     await git("clone", "--quiet", "--mirror", join(shop, "repo.bundle"), ".");
     await git("remote", "set-url", "origin", `${github}.git`);
     await git("config", "remote.origin.mirror", "false");
-    const push = (commit: string, branch: string): Promise<string> =>
-      git("push", "--quiet", "--force", "origin", `${commit}:refs/heads/${branch}`);
+    const to = (commit: string, branch: string): string => `${commit}:refs/heads/${branch}`;
+    const push = (...refs: string[]): Promise<string> =>
+      git("push", "--quiet", "--force", "--atomic", "origin", ...refs);
     const branchOf = (number: number): string => `work-${number}`;
+    const stateOf = (number: number) => known.find((one) => one.number === number)?.state;
+
+    // A new history has nothing in common with the one that is there. GitHub closes a pull request for good
+    // when its branch and main don't, even for a moment, so they go there together.
+    const first = pulls.find(({ number, merged }) => merged && stateOf(number) !== "MERGED");
+    const open = pulls.filter(({ number, merged }) => !merged && stateOf(number) === "OPEN");
+    await push(
+      to(first?.from ?? main, "main"),
+      ...open.map(({ number, head }) => to(head, branchOf(number))),
+    );
 
     for (const { number, title, body, head, from, merged } of pulls) {
       const there = known.find((one) => one.number === number);
       // It is merged when the main branch gets its commit. Until then that has to be without it.
       const toMerge = merged && there?.state !== "MERGED";
-      if (toMerge) await push(from, "main");
-      else if (there === undefined) await push(main, "main");
-      if (toMerge || !merged) await push(head, branchOf(number));
+      if (toMerge) await push(to(from, "main"));
+      if (toMerge || there === undefined) await push(to(head, branchOf(number)));
       const text = join(folder, "body.md");
       await writeFile(text, body);
       if (there === undefined) {
@@ -101,14 +122,23 @@ export async function publish(go: boolean): Promise<void> {
         await gh("pr", "edit", `${number}`, "--repo", name, "--body-file", text);
       }
       if (toMerge) {
-        await push(head, "main");
+        await push(to(head, "main"));
         await until(async () =>
           (await list()).some((one) => one.number === number && one.state === "MERGED"),
         );
       }
       console.log(`${merged ? "Merged" : "Open"}: ${title} (#${number})`);
     }
-    await push(main, "main");
+    await push(to(main, "main"));
+    const now = await list();
+    for (const { number, merged } of pulls) {
+      const state = now.find((one) => one.number === number)?.state;
+      if (state !== (merged ? "MERGED" : "OPEN")) {
+        throw new Error(
+          `Pull request ${number} is ${state} on GitHub. It should be ${merged ? "merged" : "open"}.`,
+        );
+      }
+    }
     const tags = changes.flatMap(({ tag }) => (tag === undefined ? [] : [`refs/tags/${tag}`]));
     await git("push", "--quiet", "--force", "origin", ...tags);
     console.log(`Done: ${github}`);

@@ -2,7 +2,8 @@
 // without what came after it. The newest version is the code in this folder.
 //
 // All of it is on GitHub too, where publish.ts puts it. So pull requests are numbered there as they are here:
-// one after the other, first those that were merged and then the open ones.
+// one after the other, first those that were merged and then the open ones. 6 and 7 are closed there: GitHub
+// closed them when the history was written anew, and they are 8 and 9 now.
 
 import type { Work } from "./apps.ts";
 
@@ -161,7 +162,7 @@ export const deliveryLine = {
 export const pulls: readonly PullRequest[] = [
   {
     // It means to change a title, and changes nearly every flow: what a reviewer has to see at once.
-    number: 6,
+    number: 8,
     title: "Warmer words in the shop",
     author: "Kit Moreau",
     date: "2026-12-16T09:30:00Z",
@@ -177,7 +178,7 @@ export const pulls: readonly PullRequest[] = [
     removed: ["test/flows/catalog/products_empty_flow_test.dart"],
   },
   {
-    number: 7,
+    number: 9,
     title: "Say what delivery costs",
     author: "Sam Osei",
     date: "2026-12-21T15:10:00Z",

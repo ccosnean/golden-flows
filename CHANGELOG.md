@@ -2,6 +2,10 @@
 
 One version covers the whole repo. The format is numbered separately, in every document's `schema`.
 
+## Next
+
+- The open pull requests of the public demo stay open when its history is written anew.
+
 ## 0.4.0
 
 - **Two workflows instead of six**, named after what they do: `goldenflows-check-pull-request` takes screenshots, compares
