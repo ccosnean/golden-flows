@@ -2,7 +2,7 @@
 
 One version covers the whole repo. The format is numbered separately, in every document's `schema`.
 
-## Next
+## 0.4.0
 
 - **Two workflows instead of six**, named after what they do: `goldenflows-check-pull-request` takes screenshots, compares
   them and writes the report. `goldenflows-update-site` publishes after a merge and marks releases.
