@@ -5,6 +5,7 @@ One version covers the whole repo. The format is numbered separately, in every d
 ## Next
 
 - The pull requests and commits in the public demo are real ones, on [GitHub](https://github.com/ccosnean/corner-shop).
+- The public page and its demo are never an old copy that a browser kept.
 
 ## 0.3.0
 

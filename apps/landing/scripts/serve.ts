@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { extname, join, normalize } from "node:path";
+import { extname, join, matchesGlob, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -23,11 +23,14 @@ export async function serve(port: number): Promise<{ readonly url: string; serve
   const { hosting } = JSON.parse(readFileSync(join(root, "firebase.json"), "utf8")) as {
     hosting: { headers: { source: string; headers: { key: string; value: string }[] }[] };
   };
-  const everywhere = hosting.headers.find(({ source }) => source === "**")?.headers ?? [];
   const server = createServer(async (request, response) => {
     const asked = normalize(decodeURIComponent(new URL(request.url ?? "/", "http://x").pathname));
     const path = asked.endsWith("/") ? `${asked}index.html` : asked;
-    for (const { key, value } of everywhere) response.setHeader(key, value);
+    // Of two that say the same thing, the later one counts.
+    for (const { source, headers } of hosting.headers) {
+      if (!matchesGlob(path, source.startsWith("/") ? source : `/${source}`)) continue;
+      for (const { key, value } of headers) response.setHeader(key, value);
+    }
     const content = await readFile(join(root, "out", path)).catch(() => undefined);
     response.writeHead(content === undefined ? 404 : 200, {
       "Content-Type": types[content === undefined ? ".html" : extname(path)] ?? "text/plain",
