@@ -1,6 +1,10 @@
 # golden-flows
 
-The command line of Golden Flows. It works on a project: a folder with a `golden-flows.json`.
+The command line of [Golden Flows](https://goldenflows.web.app): what an app looks like, journey by journey, and
+what changed. `npx golden-flows init` starts a project, and the
+[quick start](https://github.com/ccosnean/golden-flows/blob/main/docs/quick-start.md) goes on from there.
+
+It works on a project: a folder with a `golden-flows.json`.
 
 ```json
 { "project": "corner-shop", "title": "Corner Shop", "url": "https://github.com/<owner>/<repo>" }

@@ -1,6 +1,6 @@
 {
   "name": "@golden-flows/cli",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -21,7 +21,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --coverage",
     "e2e": "playwright test",
-    "binary": "node scripts/binary.ts"
+    "binary": "node scripts/binary.ts",
+    "npm-package": "node scripts/npm.ts"
   },
   "dependencies": {
     "@golden-flows/core": "workspace:*",

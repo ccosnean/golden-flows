@@ -7,16 +7,12 @@ tapped and typed through with made-up data, with a picture of each screen.
 
 It works with Flutter 3.35 and newer:
 
-```yaml
-dev_dependencies:
-  golden_flows:
-    git:
-      url: https://github.com/ccosnean/golden-flows.git
-      path: sdks/flutter
-      ref: v0.2.0
+```bash
+flutter pub add dev:golden_flows
 ```
 
-That is enough for a first flow. The [quick start](../../docs/quick-start.md) has one, and the command that
+That is enough for a first flow. The
+[quick start](https://github.com/ccosnean/golden-flows/blob/main/docs/quick-start.md) has one, and the command that
 shows it.
 
 To change how your app is recorded, say it once in `test/flutter_test_config.dart`:

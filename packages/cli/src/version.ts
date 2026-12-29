@@ -1,2 +1,2 @@
 /** The same as in package.json, which a single binary doesn't have. */
-export const version = "0.2.0";
+export const version = "0.3.0";

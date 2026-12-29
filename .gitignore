@@ -2,6 +2,9 @@ node_modules/
 dist/
 coverage/
 /packages/cli/binary/
+/packages/cli/npm/
+/deploy/firebase/npm/
+/apps/landing/out/
 .turbo/
 .DS_Store
 *.log

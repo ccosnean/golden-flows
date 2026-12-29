@@ -33,7 +33,9 @@ const host = /^[a-z0-9-]+(\.[a-z0-9-]+)*(:\d+)?$/;
 /** The settings in a file, or an error that names everything that is wrong with them. */
 export function readSite(file: string): Site {
   if (!existsSync(file)) {
-    throw new Error(`There is no ${file}. Copy site.example.json to it and fill it in.`);
+    throw new Error(
+      `There is no ${file}. Run this in the folder where you ran set-up, or run set-up again: it writes it.`,
+    );
   }
   const site = JSON.parse(readFileSync(file, "utf8")) as Partial<Site>;
   const wrong = Object.entries(patterns).flatMap(([name, pattern]) => {
@@ -69,12 +71,12 @@ export function loginPolicy({ web }: Pick<Site, "web">, emulator?: string): stri
   ].join("; ");
 }
 
+/** The function as this repo builds it. */
+const built = (): string =>
+  join(dirname(fileURLToPath(import.meta.resolve("@golden-flows/gateway/package.json"))), "dist");
+
 /** Writes the folder, in the place of the one before. */
-export function prepare(site: Site, out: string, emulator?: string): void {
-  const gateway = join(
-    dirname(fileURLToPath(import.meta.resolve("@golden-flows/gateway/package.json"))),
-    "dist",
-  );
+export function prepare(site: Site, out: string, emulator?: string, gateway = built()): void {
   if (!existsSync(gateway)) throw new Error("Build the gateway first: pnpm build");
   rmSync(out, { recursive: true, force: true });
   const functions = join(out, "functions");

@@ -253,6 +253,39 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
+  apps/landing:
+    devDependencies:
+      '@axe-core/playwright':
+        specifier: 4.14.1
+        version: 4.14.1(playwright-core@1.66.1)
+      '@fontsource-variable/schibsted-grotesk':
+        specifier: 6.0.1
+        version: 6.0.1
+      '@golden-flows/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@golden-flows/flutter-demo':
+        specifier: workspace:*
+        version: link:../../examples/flutter_demo
+      '@golden-flows/viewer':
+        specifier: workspace:*
+        version: link:../viewer
+      '@playwright/test':
+        specifier: 1.66.1
+        version: 1.66.1
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      '@types/pngjs':
+        specifier: 6.0.5
+        version: 6.0.5
+      pngjs:
+        specifier: 7.0.0
+        version: 7.0.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
   apps/viewer:
     dependencies:
       '@golden-flows/core':
@@ -328,6 +361,9 @@ importers:
       pngjs:
         specifier: 7.0.0
         version: 7.0.0
+      rolldown:
+        specifier: 1.5.1
+        version: 1.5.1
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -840,6 +876,9 @@ packages:
 
   '@firebase/webchannel-wrapper@1.0.7':
     resolution: {integrity: sha512-phBFwieDLvkZGYN9CE9ZFNEIoBVksprzsnCzQejCmCHtgwCXReeuRpoEGN9C4EbhONztv8NRV1tau6Rb9pONwQ==}
+
+  '@fontsource-variable/schibsted-grotesk@6.0.1':
+    resolution: {integrity: sha512-zFRV+tYg8CNX9I22UvAG/RGOj+oeobfH2DeyVcyoDWvsiXXjpPx/hs0glx5LDWc3kAB99RvncrB5gG2yJfv+pw==}
 
   '@google-cloud/cloud-sql-connector@1.13.2':
     resolution: {integrity: sha512-eDrP18VXRwJ5k6XflHwDW2wpydO6cF5Kuyyvku7bFKH3rpsL2dkXqCMUmsFVZ5IfhIgdLCWsSZrAdrwodWjoBA==}
@@ -4534,6 +4573,8 @@ snapshots:
       tslib: 2.9.1
 
   '@firebase/webchannel-wrapper@1.0.7': {}
+
+  '@fontsource-variable/schibsted-grotesk@6.0.1': {}
 
   '@google-cloud/cloud-sql-connector@1.13.2(supports-color@7.2.0)':
     dependencies:

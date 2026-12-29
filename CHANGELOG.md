@@ -2,6 +2,15 @@
 
 One version covers the whole repo. The format is numbered separately, in every document's `schema`.
 
+## 0.3.0
+
+- **Nothing has to be cloned anymore.** The SDK is on pub.dev, `flutter pub add dev:golden_flows`, and the command on
+  npm, `npx golden-flows`. The one file without Node is still in every release.
+- **Host it with one command:** `npx golden-flows-host` sets up your Firebase project and deploys the site. It replaces
+  the scripts `set-up` and `prepare-site`, reads the same `site.json`, and says itself how long old builds are kept.
+- [goldenflows.web.app](https://goldenflows.web.app): what it does, a live demo, and a guide for agents that add Golden
+  Flows to an app.
+
 ## 0.2.0
 
 - Pull requests on GitHub show where they are: a check `flows` while one is recorded and compared, and a note

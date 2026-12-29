@@ -1,12 +1,12 @@
 {
   "name": "@golden-flows/deploy-firebase",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "set-up": "node scripts/set_up.ts",
-    "prepare-site": "node scripts/prepare.ts",
+    "host": "node scripts/host.ts",
+    "npm-package": "node scripts/npm.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "emulators": "node test/emulators.ts"
@@ -21,6 +21,7 @@
     "firebase-functions": "7.4.1",
     "firebase-tools": "16.0.1",
     "pngjs": "7.0.0",
+    "rolldown": "1.5.1",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

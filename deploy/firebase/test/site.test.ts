@@ -19,7 +19,7 @@ const saved = (value: unknown): string => {
 
 it("reads the settings, and names everything that is wrong with them", () => {
   expect(readSite(saved(site))).toEqual(site);
-  expect(() => readSite(join(folder, "none.json"))).toThrow("Copy site.example.json");
+  expect(() => readSite(join(folder, "none.json"))).toThrow("run set-up again");
   expect(() => readSite(saved({}))).toThrow(
     "title, project, site, region, bucket, web.apiKey, web.authDomain",
   );
@@ -36,11 +36,9 @@ it("makes everything firebase deploy needs", () => {
   expect(config.hosting.rewrites).toEqual([
     { source: "**", function: { functionId: "site", region: site.region } },
   ]);
-  // Everything in it is deployed, also by who follows the guide.
+  // Everything in it is deployed.
   const { emulators: _, ...parts } = config;
   expect(Object.keys(parts).sort()).toEqual(DEPLOYED.split(",").sort());
-  const guide = readFileSync(new URL("../README.md", import.meta.url), "utf8");
-  expect(guide).toContain(`--only ${DEPLOYED}\n`);
   expect(config.storage).toEqual([{ bucket: site.bucket, rules: "storage.rules" }]);
   expect(read("firestore.rules")).toContain("allow read, write: if false;");
   expect(read("storage.rules")).toContain("allow read, write: if false;");

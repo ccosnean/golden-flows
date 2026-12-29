@@ -7,6 +7,11 @@ Linux.
 
 ## 1. Get the command
 
+With Node 22.18 or newer there is nothing to install: write `npx golden-flows` wherever this guide says
+`golden-flows`. Or install it once, with `npm install -g golden-flows`.
+
+**Without Node**, take the one file that has everything inside:
+
 ```bash
 platform=macos-arm64     # or linux-x64, linux-arm64
 mkdir -p ~/.local/bin
@@ -16,15 +21,7 @@ golden-flows --version
 ```
 
 Not found? Then `~/.local/bin` isn't on your `PATH`: add `export PATH="$HOME/.local/bin:$PATH"` to
-`~/.zshrc` or `~/.bashrc`. The command is one file and needs no Node.
-
-On a Mac with an Intel processor there is no such file yet. With Node 24, make the command from the source:
-
-```bash
-git clone --branch v0.2.0 https://github.com/ccosnean/golden-flows.git ~/golden-flows
-cd ~/golden-flows && corepack enable && pnpm install && pnpm --filter "@golden-flows/cli..." build
-mkdir -p ~/.local/bin && ln -s ~/golden-flows/packages/cli/bin/golden-flows.js ~/.local/bin/golden-flows
-```
+`~/.zshrc` or `~/.bashrc`. A Mac with an Intel processor has no such file yet, and needs Node.
 
 ## 2. Name the project
 
@@ -43,7 +40,7 @@ recorded to `.gitignore`. Look through the file, and add
 Add the SDK:
 
 ```bash
-flutter pub add 'dev:golden_flows:{"git":{"url":"https://github.com/ccosnean/golden-flows.git","path":"sdks/flutter","ref":"v0.2.0"}}'
+flutter pub add dev:golden_flows
 ```
 
 Write a first flow, in `test/flows/home/open_flow_test.dart`. Put your own package and widget in it:

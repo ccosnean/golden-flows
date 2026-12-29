@@ -43,6 +43,19 @@
       "dependsOn": ["^build"],
       "outputs": ["binary/**"]
     },
+    "npm-package": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/npm_package.ts", "$TURBO_ROOT$/LICENSE"],
+      "outputs": ["npm/**"]
+    },
+    "page": {
+      "dependsOn": ["^build", "@golden-flows/flutter-demo#history"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/integrations/agents/instructions.md"],
+      "outputs": ["out/**"]
+    },
+    "page:e2e": {
+      "dependsOn": ["page"]
+    },
     "e2e": {
       "dependsOn": ["build", "^build"]
     },

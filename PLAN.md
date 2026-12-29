@@ -28,7 +28,7 @@ In this order. When two ideas compete, the higher goal wins.
 
 ### Not in scope
 
-- Hosted SaaS, billing, packages on pub.dev or npm, running apps on real devices, and replacing Figma or Maestro.
+- Hosted SaaS, billing, running apps on real devices, and replacing Figma or Maestro.
 - Business logic with no visible effect. Unit tests still own that.
 
 ## 2. Architecture
@@ -77,6 +77,7 @@ One monorepo, because the file format connects every part. pnpm workspaces and T
 - `apps/viewer`, `apps/gateway`
 - `sdks/flutter`, `sdks/playwright`
 - `examples/flutter_demo`, `examples/web_demo`: small apps with made-up data that use the SDKs the way any project would
+- `apps/landing`: the public page, with the demo. The SDK is on pub.dev, and `golden-flows` and `golden-flows-host` on npm.
 - `integrations/github`: actions and workflow templates. `integrations/agents`: instructions agents load to write and check flows
 - `deploy/firebase`
 - `docs/`, with a short note for each big decision
