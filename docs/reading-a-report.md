@@ -49,20 +49,20 @@ The link opens the pull request with everything before and after.
 
 ## While you wait
 
-A check called `flows` on the pull request says where it is: recording, comparing, and then what came out,
-with a link to it. It is green whatever changed, and only red when nothing could be recorded or compared.
+A check called `flows` on the pull request says when it is being compared, and then what came out, with a link
+to it. Before that, `Take screenshots` is running. It is green whatever changed, and only red when nothing could be recorded or compared.
 
 ## After the merge
 
-The main branch is recorded again, which takes a few minutes. A note above the report says where that is:
+The branch it was merged into is recorded again, which takes a few minutes. A note above the report says where that is:
 
 | It says                                                   | What it means                                                                                           |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | ⏳ **Merged**                                             | It is being recorded. The site still shows what was before.                                             |
-| ✅ **On the main line**                                   | The site shows it.                                                                                      |
+| ✅ **On the site**                                        | The site shows it.                                                                                      |
 | ⚠️ … **some flows became what no pull request had shown** | The site shows it, but look at those flows. Two pull requests that are fine apart can do that together. |
 | ⚠️ … **some flows failed**                                | The site shows the rest.                                                                                |
 | ❌ **Merged, but the site doesn't show it**               | It could not be recorded or published. The site still shows what was before.                            |
 
-For the first of the two warnings the workflow `flows-main` is red too, and names the flows. What was merged
+For the first of the two warnings the workflow `goldenflows-update-site` is red too, and names the flows. What was merged
 is published all the same.

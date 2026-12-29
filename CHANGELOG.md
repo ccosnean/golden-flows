@@ -4,6 +4,14 @@ One version covers the whole repo. The format is numbered separately, in every d
 
 ## Next
 
+- **Two workflows instead of six**, named after what they do: `goldenflows-check-pull-request` takes screenshots, compares
+  them and writes the report. `goldenflows-update-site` publishes after a merge and marks releases.
+  **For a project that is there already:** run `npx goldenflows init --tool … --force`. It writes the two, keeps steps you
+  added before `setup`, and removes the six old ones. The check is still called `flows`.
+  Dependabot needs `GOLDENFLOWS_API_KEY` among its own secrets now, or its pull requests get no report.
+- **Name the branch the site shows:** `"branches": ["dev"]` in `goldenflows.json`, or `init --branch dev`. Reports and
+  messages say its name. A pull request from that branch to another one isn't compared, and its check says so.
+- Nothing is recorded at night anymore. `goldenflows stable` still finds flows that differ from themselves.
 - The pull requests and commits in the public demo are real ones, on [GitHub](https://github.com/ccosnean/corner-shop).
 
 ## 0.3.0

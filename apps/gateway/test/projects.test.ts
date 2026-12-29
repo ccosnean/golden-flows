@@ -78,7 +78,7 @@ it("lists the projects by title, also one without a main line or that can't be r
   const page = homePage("Our flows", list.projects, { email: "kit@example.com", isOwner: false });
   expect(page).toContain("3 flows · 1 open pull request · updated 23 Dec 2026");
   expect(page).toContain(`src="/shop/data/objects/${image("1")}"`);
-  expect(page).toContain("Nothing on its main line yet");
+  expect(page).toContain("Nothing published yet");
   // A title is text, whatever is in it.
   const [one] = list.projects;
   const odd = homePage("<b>", [{ ...one, id: "a", title: "<i>", flows: 0, pulls: 0, cover: [] }], {

@@ -186,7 +186,7 @@ This serves goals 1 and 2. It is the biggest addition to today's tool.
 ### How it works
 
 1. **Record.** CI records every flow of the pull request in one pinned environment. This job runs the agent's code, so it has no secrets and can publish nothing.
-2. **Judge.** A second job, **always taken from the main branch**, compares the recording with main's. It publishes the preview and writes the report. A pull request can't change its own judge.
+2. **Judge.** A second job compares the recording with the branch it goes to. It has the key, and never runs code of the pull request. It publishes the preview and writes the report.
 3. **Report.** Results in the pull request, worst first.
 
 - The comparison is the pull request's latest commit against the point where it left main, so other people's merges never show up as the agent's changes.
@@ -392,11 +392,8 @@ This serves goals 1 and 2. It is the biggest addition to today's tool.
 
 ## 9. GitHub integration
 
-- `flows-recording.yml`: the one place that sets up the project and records it, with no rights. The others use it.
-- `flows-main.yml`: on merge, record, publish, and compare with the previous main.
-- `flows-record.yml`: on a pull request, record. No secrets.
-- `flows-judge.yml`: runs after it from the main branch: compare, publish the preview, report. Also when the description is edited, and when a pull request is closed.
-- `flows-release.yml`: on a tag, record the release. `flows-stable.yml`: every night, record main twice.
+- `goldenflows-check-pull-request.yml`: records the pull request in a job without a key, then compares, publishes the preview and reports in a second one that never runs its code. Also when the description is edited, and when it is closed ([decision 16](docs/decisions/0016-two-workflows-and-one-branch.md)).
+- `goldenflows-update-site.yml`: on a merge, record, publish, and compare with the version before. On a tag, mark the release.
 - `goldenflows init` writes them. They are thin wrappers over the CLI.
 - **The report** sits between markers in the pull request description: verdict, counts, link, folded list (first 40 per kind, then "and N more"). The rest of the text is untouched, and re-runs replace the block (today).
 - "No flow changed" without a link when nothing did (today). New pushes cancel older runs (today).

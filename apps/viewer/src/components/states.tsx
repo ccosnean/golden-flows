@@ -38,7 +38,7 @@ export function Failed({ error }: ErrorComponentProps) {
         </button>
         {location.hash.startsWith("#/pull-") && (
           <a className="control text-ink" href="#/">
-            Back to main
+            Back to the current flows
           </a>
         )}
       </p>

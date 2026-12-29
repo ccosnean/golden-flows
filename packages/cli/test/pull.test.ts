@@ -91,7 +91,7 @@ describe("pull requests", () => {
     const first = here.project.git("rev-parse", "HEAD");
     here.project.commit("Two");
     await run("build", "--complete");
-    expect((await run("build", "--pull", "7")).error).toContain("on the main line already");
+    expect((await run("build", "--pull", "7")).error).toContain("on the main branch already");
     here.project.git("checkout", "--quiet", "-b", "early", first);
     here.project.commit("Work");
     expect((await run("build", "--pull", "7")).error).toContain("goldenflows build --commit");

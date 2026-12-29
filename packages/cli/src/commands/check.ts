@@ -58,7 +58,7 @@ export async function check(project: Project, options: CheckOptions): Promise<Ou
   const { only, progress, sheet, variants: draw = [] } = options;
   const command = recordCommand(project);
   const git = new Git(project.root);
-  const base = await git.leftAt(options.since);
+  const base = await git.leftAt(options.since, project.config.branches?.[0]);
   const work = await mkdtemp(join(tmpdir(), "goldenflows-check-"));
   try {
     progress("Recording the flows as they are now…");

@@ -1,0 +1,249 @@
+# Takes screenshots of what a pull request makes of the app, compares them with __BRANCH__, and writes what
+# changed into its description. It blocks nothing.
+#
+# The first job runs the code of the pull request, so it gets no key and no rights. The second one has the
+# key, and never runs that code.
+name: goldenflows-check-pull-request
+run-name: "${{ github.event.pull_request.title }}"
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, closed]
+    # Files that never change a screen.
+    paths-ignore: ["**/*.md", "docs/**"]
+
+permissions:
+  contents: read
+
+# A new commit takes the place of the one before it. An edited description doesn't stop a recording.
+concurrency:
+  group: >-
+    goldenflows-${{ github.event.pull_request.number }}-${{
+    contains(fromJSON('["edited", "closed"]'), github.event.action) && github.run_id || 'commits' }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    name: Take screenshots
+    # __BRANCH__ itself is on the site already.
+    if: >-
+      github.event.action != 'edited' &&
+      github.event.action != 'closed' &&
+      github.head_ref != '__BRANCH__'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: __FOLDER__
+    steps:
+      # goldenflows-update-site has the same steps. Change them in both.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The work itself, not what it would be merged with today.
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      # __PREPARE__
+      - name: Set up
+        run: |
+          setup="$(jq -r '.setup // empty' goldenflows.json)"
+          eval "$setup"
+      - name: Record
+        env:
+          GOLDENFLOWS_OUT: ${{ runner.temp }}/goldenflows
+        run: |
+          record="$(jq -re .record goldenflows.json)"
+          eval "$record"
+      # Also when a flow failed: the report then says which ones are missing.
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flows
+          path: ${{ runner.temp }}/goldenflows
+          if-no-files-found: ignore
+          retention-days: 3
+
+  compare:
+    name: Compare screenshots
+    needs: screenshots
+    # Pull requests of forks get no key. One that was merged is marked by goldenflows-update-site.
+    if: >-
+      !cancelled() &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'edited' || github.event.sender.type != 'Bot') &&
+      (github.event.action != 'closed' || !github.event.pull_request.merged ||
+      github.event.pull_request.base.ref != '__BRANCH__')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    # Both write in the description, so one at a time.
+    concurrency:
+      group: goldenflows-report-${{ github.event.pull_request.number }}
+      cancel-in-progress: ${{ github.event.action != 'edited' && github.event.action != 'closed' }}
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: "__BRANCH__"
+      FOLDER: "__FOLDER__"
+      NUMBER: ${{ github.event.pull_request.number }}
+      COMMIT: ${{ github.event.pull_request.head.sha }}
+      HEAD_BRANCH: ${{ github.head_ref }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      # Only GitHub knows whether every flow ran to its end. The recording could say anything.
+      COMPLETE: ${{ needs.screenshots.result == 'success' && '--complete' || '' }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: __FOLDER__
+    steps:
+      # The settings of __BRANCH__, and never the files of the pull request.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: "__BRANCH__"
+          fetch-depth: 0
+      - id: ready
+        name: Is there something to compare?
+        if: github.event.action != 'edited' && github.event.action != 'closed'
+        working-directory: .
+        run: |
+          state=success
+          if [ "$HEAD_BRANCH" = "$BRANCH" ]; then
+            said="Not compared: the site shows $BRANCH already"
+          elif [ ! -f "$FOLDER/goldenflows.json" ] && [ ! -f "$FOLDER/golden-flows.json" ]; then
+            said="Not compared: $BRANCH has no flows before this is merged"
+          else
+            state=pending said="Comparing with $BRANCH"
+            echo "compare=yes" >> "$GITHUB_OUTPUT"
+          fi
+          echo "$said"
+          gh api "repos/$GH_REPO/statuses/$COMMIT" --silent --raw-field context=flows \
+            --raw-field "state=$state" --raw-field "description=${said:0:140}" \
+            --raw-field "target_url=$RUN_URL"
+      - name: Get the commits of the pull request, without its files
+        if: steps.ready.outputs.compare == 'yes'
+        run: git fetch --quiet origin "$COMMIT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.ready.outputs.compare == 'yes'
+        continue-on-error: true
+        with:
+          name: flows
+          path: ${{ runner.temp }}/recording
+      - uses: __TOOL__
+        if: steps.ready.outputs.compare == 'yes' || github.event.action == 'edited' || github.event.action == 'closed'
+      - name: Wait for the version it is compared with
+        if: steps.ready.outputs.compare == 'yes'
+        run: |
+          left="$(git merge-base HEAD "$COMMIT")"
+          for _ in $(seq 100); do
+            busy="$(gh run list --workflow goldenflows-update-site.yml --branch "$BRANCH" --commit "$left" \
+              --json status --jq 'any(.[]; .status != "completed")')" || break
+            [ "$busy" = true ] || break
+            sleep 15
+          done
+      - id: compare
+        name: Compare
+        if: steps.ready.outputs.compare == 'yes'
+        env:
+          GOLDENFLOWS_API_KEY: ${{ secrets.GOLDENFLOWS_API_KEY || secrets.GOLDEN_FLOWS_API_KEY }}
+        run: |
+          if [ -z "$GOLDENFLOWS_API_KEY" ]; then
+            where="secrets of this repository"
+            [[ "$HEAD_BRANCH" != dependabot/* ]] || where="Dependabot secrets of this repository"
+            echo "said=No report: add GOLDENFLOWS_API_KEY to the $where" >> "$GITHUB_OUTPUT"
+            echo "GOLDENFLOWS_API_KEY isn't in the $where. Add it under Settings, Secrets and variables."
+            exit 1
+          fi
+          pull="repos/$GH_REPO/pulls/$NUMBER"
+          if [ "$(gh api "$pull" --jq .head.sha)" != "$COMMIT" ]; then
+            echo "Something newer was pushed. That gets the report."
+            exit 0
+          fi
+          if [ "$(gh api "$pull" --jq .state)" != open ]; then
+            echo "It isn't open anymore."
+            exit 0
+          fi
+          body="$(gh api "$pull" --jq '.body // ""')"
+          printf '%s' "$body" > "$RUNNER_TEMP/before.md"
+          if [ -f "$RUNNER_TEMP/recording/bundle.json" ]; then
+            title="$(gh api "$pull" --jq .title)"
+            url="$(gh api "$pull" --jq .html_url)"
+            goldenflows build "$RUNNER_TEMP/recording" --pull "$NUMBER" --commit "$COMMIT" \
+              --title="$title" --url "$url" --description "$RUNNER_TEMP/before.md" ${COMPLETE:+"$COMPLETE"}
+            goldenflows report "$NUMBER" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          # Read again: someone may have written in it meanwhile.
+          body="$(gh api "$pull" --jq '.body // ""')"
+          printf '%s' "$body" > "$RUNNER_TEMP/before.md"
+          if [ -f "$RUNNER_TEMP/recording/bundle.json" ]; then
+            body="$(goldenflows report "$NUMBER" --description "$RUNNER_TEMP/before.md")"
+          else
+            body="$(goldenflows report "$NUMBER" --failed "$RUN_URL" \
+              --description "$RUNNER_TEMP/before.md")"
+          fi
+          printf '%s' "$body" > "$RUNNER_TEMP/after.md"
+          gh api --method PATCH "$pull" --field "body=@$RUNNER_TEMP/after.md" --silent
+          if [ -f "$RUNNER_TEMP/recording/bundle.json" ]; then
+            echo "said=$(goldenflows report "$NUMBER" | sed -n 's/^### Flows: //p')" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Say how it went
+        if: "!cancelled() && steps.ready.outputs.compare == 'yes'"
+        env:
+          COMPARED: ${{ steps.compare.outcome }}
+          SAID: ${{ steps.compare.outputs.said }}
+        run: |
+          # The check is green whatever changed: the report blocks nothing.
+          state=success
+          url="$(jq -r '.site // empty' goldenflows.json || true)"
+          url="${url:+${url%/}/#/pull-$NUMBER/changes}"
+          if [ "$COMPARED" != success ]; then
+            state=error SAID="${SAID:-The flows could not be compared}" url="$RUN_URL"
+          elif [ -z "$SAID" ]; then
+            SAID="Not compared: see the run" url="$RUN_URL"
+            [ -f "$RUNNER_TEMP/recording/bundle.json" ] || state=failure SAID="Nothing could be recorded"
+          fi
+          gh api "repos/$GH_REPO/statuses/$COMMIT" --silent --raw-field context=flows \
+            --raw-field "state=$state" --raw-field "description=${SAID:0:140}" \
+            --raw-field "target_url=${url:-$RUN_URL}"
+
+      # Someone changed what they say it changes. The pictures stay, and what this writes starts nothing.
+      - name: Read the description again
+        if: github.event.action == 'edited'
+        env:
+          GOLDENFLOWS_API_KEY: ${{ secrets.GOLDENFLOWS_API_KEY || secrets.GOLDEN_FLOWS_API_KEY }}
+        run: |
+          if [ ! -f goldenflows.json ] && [ ! -f golden-flows.json ]; then
+            echo "$BRANCH has no flows yet."
+            exit 0
+          fi
+          pull="repos/$GH_REPO/pulls/$NUMBER"
+          body="$(gh api "$pull" --jq '.body // ""')"
+          printf '%s' "$body" > "$RUNNER_TEMP/before.md"
+          title="$(gh api "$pull" --jq .title)"
+          said="$(goldenflows describe "$NUMBER" --title="$title" --description "$RUNNER_TEMP/before.md")"
+          echo "$said"
+          # Not recorded yet, or closed: there is no report to write again.
+          [[ "$said" == Read* ]] || exit 0
+          body="$(goldenflows report "$NUMBER" --description "$RUNNER_TEMP/before.md")"
+          printf '%s' "$body" > "$RUNNER_TEMP/after.md"
+          if ! cmp -s "$RUNNER_TEMP/before.md" "$RUNNER_TEMP/after.md"; then
+            gh api --method PATCH "$pull" --field "body=@$RUNNER_TEMP/after.md" --silent
+          fi
+          # While a newer commit is recorded, the check is about that one.
+          report="$(goldenflows report "$NUMBER")"
+          [[ "$report" == *"Recorded at ${COMMIT:0:7}."* ]] || exit 0
+          said="$(sed -n 's/^### Flows: //p' <<< "$report")"
+          url="$(jq -r '.site // empty' goldenflows.json || true)"
+          url="${url:+${url%/}/#/pull-$NUMBER/changes}"
+          gh api "repos/$GH_REPO/statuses/$COMMIT" --silent --raw-field context=flows \
+            --raw-field state=success --raw-field "description=${said:0:140}" \
+            --raw-field "target_url=${url:-$RUN_URL}"
+
+      - name: Close it on the site
+        if: github.event.action == 'closed'
+        env:
+          GOLDENFLOWS_API_KEY: ${{ secrets.GOLDENFLOWS_API_KEY || secrets.GOLDEN_FLOWS_API_KEY }}
+        run: goldenflows close "$NUMBER" || echo "It was never recorded."

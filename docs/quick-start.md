@@ -86,7 +86,7 @@ marked. Press `?` for the keys.
 ## 5. Keep it
 
 ```bash
-goldenflows build --complete              # the flows of this commit, on the main line
+goldenflows build --complete              # the flows of this commit, of the branch you merge into
 goldenflows build --complete --pull 21    # or what pull request 21 would make of the product
 goldenflows diff --pull 21                # what it changes, as Markdown
 ```
@@ -99,7 +99,7 @@ goldenflows diff --pull 21                # what it changes, as Markdown
 goldenflows check --scope "checkout/*: The cart says what delivery costs" --sheet /tmp/flows
 ```
 
-It compares your work with where it left the main branch, and says what changed that you didn't name.
+It compares your work with where it left the branch you merge into, and says what changed that you didn't name.
 Agents do the same: put "Before you change the app, run `goldenflows instructions` and
 follow them" in `AGENTS.md` or `CLAUDE.md`.
 
@@ -110,8 +110,22 @@ already? Then ask an owner of it for a project and a key, and:
 
 1. Add its address to `goldenflows.json`: `"site": "https://my-flows.web.app/corner-shop/"`.
 2. Keep the key as the secret `GOLDENFLOWS_API_KEY` of the repository.
-3. `goldenflows init --tool ccosnean/goldenflows` writes the workflows that record and judge every pull
-   request. Commit them, and start `flows-main` once by hand.
+3. `goldenflows init --tool ccosnean/goldenflows` writes two workflows. Commit them in a pull request and merge it:
+   that publishes the first version.
+
+| Workflow                         | What it does                                                                                         | When                                                            |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `goldenflows-check-pull-request` | Takes the screenshots, compares them with your branch, and writes what changed into the pull request | A pull request is opened, gets new commits, is edited or closed |
+| `goldenflows-update-site`        | Keeps the site up to date with your branch, and marks which version a tag shipped                    | A merge, a tag, or started by hand                              |
+
+**Which branch?** The one your pull requests are merged into. `init` takes the default branch of the repository, says so,
+and keeps it in `goldenflows.json` as `"branches": ["dev"]`. For another one, `goldenflows init --tool
+ccosnean/goldenflows --branch dev --force` changes both that and the workflows. The site shows one branch for now. A pull
+request from that branch to another one, such as a release from `dev` to `main`, isn't compared: the site shows it already.
+GitHub only offers to start a workflow by hand when it is on the default branch too.
+
+**Dependabot** gets no normal secrets. For a report on its pull requests, add `GOLDENFLOWS_API_KEY` once more under
+**Settings → Secrets and variables → Dependabot**.
 
 Without GitHub, `GOLDENFLOWS_API_KEY=<key> goldenflows build --complete` sends a build there. [Reading a report](reading-a-report.md) is for whoever looks at one.
 

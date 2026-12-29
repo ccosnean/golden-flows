@@ -1,10 +1,16 @@
-# On a merge: records the main branch, publishes it, and says when it became something that no pull
-# request had shown. Start it by hand once, for the first version.
-name: flows-main
+# Keeps the site up to date with __BRANCH__. After a merge it takes screenshots, publishes them, and says when
+# __BRANCH__ became something that no pull request had shown. On a tag it marks which version that shipped.
+name: goldenflows-update-site
+run-name: >-
+  ${{ github.ref_type == 'tag' && format('Mark release {0}', github.ref_name) ||
+  github.event_name == 'push' && format('Show merged changes: {0}', github.event.head_commit.message) ||
+  'Update the site' }}
 
 on:
   push:
-    branches: [__BRANCH__]
+    branches: ["__BRANCH__"]
+    tags: ["**"]
+    # Doesn't count for tags.
     paths-ignore: ["**/*.md", "docs/**"]
   workflow_dispatch:
 
@@ -12,6 +18,7 @@ permissions:
   contents: read
 
 env:
+  BRANCH: "__BRANCH__"
   RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
   # Puts a note above the report in a description, in the place of the one before.
   WITH_NOTE: |
@@ -25,7 +32,8 @@ env:
 jobs:
   # What was merged isn't on the site at once, and the pull request is where people look.
   merged:
-    if: github.event_name == 'push'
+    name: Tell the pull request
+    if: github.event_name == 'push' && github.ref == 'refs/heads/__BRANCH__'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -47,26 +55,57 @@ jobs:
             exit 0
           fi
           echo "pull=$number" >> "$GITHUB_OUTPUT"
-          note="⏳ **Merged.** The main line is being recorded, so the site doesn't show it yet. [Follow it]($RUN_URL)"
+          note="⏳ **Merged.** \`$BRANCH\` is being recorded, so the site doesn't show it yet. [Follow it]($RUN_URL)"
           pull="repos/$GH_REPO/pulls/$number"
           body="$(gh api "$pull" --jq '.body // ""')"
           printf '%s' "$body" | jq -Rrsj --arg note "$note" "$WITH_NOTE" > "$RUNNER_TEMP/after.md"
           gh api --method PATCH "$pull" --field "body=@$RUNNER_TEMP/after.md" --silent
 
-  record:
-    uses: ./.github/workflows/flows-recording.yml
-    with:
-      commit: ${{ github.sha }}
+  screenshots:
+    name: Take screenshots
+    if: github.ref == 'refs/heads/__BRANCH__'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: __FOLDER__
+    steps:
+      # goldenflows-check-pull-request has the same steps. Change them in both.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      # __PREPARE__
+      - name: Set up
+        run: |
+          setup="$(jq -r '.setup // empty' goldenflows.json)"
+          eval "$setup"
+      - name: Record
+        env:
+          GOLDENFLOWS_OUT: ${{ runner.temp }}/goldenflows
+        run: |
+          record="$(jq -re .record goldenflows.json)"
+          eval "$record"
+      # Also when a flow failed: the rest is published.
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flows
+          path: ${{ runner.temp }}/goldenflows
+          if-no-files-found: ignore
+          retention-days: 3
 
   publish:
-    needs: record
-    if: "!cancelled()"
+    name: Publish
+    needs: screenshots
+    if: "!cancelled() && needs.screenshots.result != 'skipped'"
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
     env:
-      COMPLETE: ${{ needs.record.result == 'success' && '--complete' || '' }}
+      COMPLETE: ${{ needs.screenshots.result == 'success' && '--complete' || '' }}
     outputs:
       published: ${{ steps.publish.outputs.published }}
       site: ${{ steps.publish.outputs.site }}
@@ -97,7 +136,8 @@ jobs:
         run: goldenflows merged "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
 
   tell:
-    needs: [merged, record, publish]
+    name: Tell the pull request how it ended
+    needs: [merged, screenshots, publish]
     if: always() && needs.merged.outputs.pull
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -108,7 +148,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       NUMBER: ${{ needs.merged.outputs.pull }}
-      RECORDED: ${{ needs.record.result }}
+      RECORDED: ${{ needs.screenshots.result }}
       PUBLISHED: ${{ needs.publish.outputs.published }}
       AS_SHOWN: ${{ needs.publish.result }}
       SITE: ${{ needs.publish.outputs.site }}
@@ -120,13 +160,50 @@ jobs:
           if [ "$PUBLISHED" != yes ]; then
             note="❌ **Merged, but the site doesn't show it:** it could not be recorded or published. [See why]($RUN_URL)"
           elif [ "$RECORDED" != success ]; then
-            note="⚠️ **On the main line** $at, but some flows failed, so nobody knows how they look now. [Which ones]($RUN_URL)$look"
+            note="⚠️ **On the site** $at, but some flows failed, so nobody knows how they look now. [Which ones]($RUN_URL)$look"
           elif [ "$AS_SHOWN" != success ]; then
-            note="⚠️ **On the main line** $at, but some flows became what no pull request had shown. [Which ones]($RUN_URL)$look"
+            note="⚠️ **On the site** $at, but some flows became what no pull request had shown. [Which ones]($RUN_URL)$look"
           else
-            note="✅ **On the main line** $at.$look"
+            note="✅ **On the site** $at.$look"
           fi
           pull="repos/$GH_REPO/pulls/$NUMBER"
           body="$(gh api "$pull" --jq '.body // ""')"
           printf '%s' "$body" | jq -Rrsj --arg note "$note" "$WITH_NOTE" > "$RUNNER_TEMP/after.md"
           gh api --method PATCH "$pull" --field "body=@$RUNNER_TEMP/after.md" --silent
+
+  release:
+    name: Mark the release
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      actions: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: __FOLDER__
+    steps:
+      # A tag can be on any commit, also one from before there were flows. The settings are those of now.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: "__BRANCH__"
+          fetch-depth: 0
+      - uses: __TOOL__
+      - name: Wait until what it ships is recorded
+        run: |
+          commit="$(git merge-base HEAD "refs/tags/$TAG^{commit}")"
+          for _ in $(seq 100); do
+            busy="$(gh run list --workflow goldenflows-update-site.yml --branch "$BRANCH" --commit "$commit" \
+              --json status --jq 'any(.[]; .status != "completed")')" || break
+            [ "$busy" = true ] || break
+            sleep 15
+          done
+      - name: Mark it
+        env:
+          GOLDENFLOWS_API_KEY: ${{ secrets.GOLDENFLOWS_API_KEY || secrets.GOLDEN_FLOWS_API_KEY }}
+        run: goldenflows release "$TAG"

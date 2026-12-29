@@ -25,13 +25,14 @@ const help = `Golden Flows: what an app looks like, journey by journey, and what
 
   goldenflows init                       set up the project in this folder
       --tool <owner>/<repo>               with workflows for GitHub, which get this tool from there
+      --branch <name>                     the branch the site shows, where work is merged: dev
       --force                             in the place of the workflows that are there
   goldenflows serve [--port 4400]        open the flows on this computer
   goldenflows check                      what your work changes, before you say it is done
       --scope "<flows>: <why>"            what is meant to change: checkout/*, or none. Repeat it
       --description <file>                or read that from a block called flows in this file
       --only <flows>                      record only these: checkout/*. Repeat it
-      --since <commit>                    compare with this, not with where the main branch was left
+      --since <commit>                    compare with this, not with where its branch was left
       --sheet <folder>                    write a picture of each difference, before and after
       --variant <name>                    draw this variant there, such as phone-dark. Repeat it
       --json                              as data
@@ -44,7 +45,7 @@ const help = `Golden Flows: what an app looks like, journey by journey, and what
       --shards <number>                   it was recorded in this many parts, a folder each
       --commit <commit>                   which one (the current one when left out)
       --complete                          every flow was recorded, so a missing one was removed
-      --pull <number>                     it belongs to a pull request, not to the main branch
+      --pull <number>                     it belongs to a pull request, not to the branch itself
       --title <text>, --url <address>     what to call the pull request, and where it is
       --description <file>                what its author wrote: a block called flows in it says
                                           which flows may change
@@ -79,6 +80,7 @@ const options = {
   project: { type: "string" },
   store: { type: "string" },
   tool: { type: "string" },
+  branch: { type: "string" },
   force: { type: "boolean" },
   complete: { type: "boolean" },
   commit: { type: "string" },
@@ -123,9 +125,13 @@ const project = ({ project, store }: Values) =>
 const commands: Record<string, Command> = {
   init: {
     takes: [0, 0],
-    options: ["tool", "force"],
-    run: async (_, { project = process.cwd(), tool, force = false }) =>
-      init(project, { force, ...(tool !== undefined && { tool }) }),
+    options: ["tool", "branch", "force"],
+    run: async (_, { project = process.cwd(), tool, branch, force = false }) =>
+      init(project, {
+        force,
+        ...(tool !== undefined && { tool }),
+        ...(branch !== undefined && { branch }),
+      }),
   },
   check: {
     takes: [0, 0],

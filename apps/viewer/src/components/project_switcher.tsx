@@ -128,7 +128,7 @@ function ProjectList({ onClose }: { readonly onClose: () => void }) {
 }
 
 function factsOf({ flows, pulls, updated }: Listed): string {
-  if (updated === undefined) return "Nothing on its main line yet";
+  if (updated === undefined) return "Nothing published yet";
   const open = pulls > 0 ? `, ${plural(pulls, "open pull request")}` : "";
   return `${plural(flows, "flow")}${open}, updated ${dateOf(updated)}`;
 }

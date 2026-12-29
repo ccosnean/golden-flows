@@ -142,8 +142,10 @@ address as its ID and no fields. Deleting it takes that away. The site itself ca
      GitHub under **Settings → Secrets and variables → Actions**, or with `gh secret set GOLDENFLOWS_API_KEY`.
    - Put the address of the project in `goldenflows.json`:
      `"site": "https://my-flows.web.app/corner-shop/"`.
-   - `goldenflows init --tool ccosnean/goldenflows` writes the workflows. Commit them.
-   - Start `flows-main` once by hand. It records the first version, which pull requests are compared with.
+   - `goldenflows init --tool ccosnean/goldenflows` writes the [two workflows](../../docs/quick-start.md#7-share-it). Commit them.
+   - Merge them. That records the first version, which pull requests are compared with. Was the key added later? Then
+     start `goldenflows-update-site` once by hand.
+   - Dependabot needs the same key under **Settings → Secrets and variables → Dependabot**.
 
 **Somewhere else than GitHub**, or from your own computer, the command does the same. With a key it sends the build
 to the site, and without one it keeps it in a folder:

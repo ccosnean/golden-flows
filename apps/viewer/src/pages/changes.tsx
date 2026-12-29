@@ -287,8 +287,8 @@ function PullHeader({ pull, index }: { pull: Pull; index: Index }) {
       <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-quiet">
         <p>
           <span className="text-ink">#{pull.number}</span>
-          {pull.author && ` by ${pull.author}`}, {dateOf(pull.updated)}. Compared with main
-          {base && ` as it was at ${base.label}, ${dateOf(base.date)}`}.
+          {pull.author && ` by ${pull.author}`}, {dateOf(pull.updated)}. Compared with the app
+          {base ? ` as it was at ${base.label}, ${dateOf(base.date)}` : " before it"}.
         </p>
         {pull.url && <ReviewLink url={pull.url} />}
       </div>

@@ -42,7 +42,7 @@ function card(project: Listed, isOwner: boolean): string {
         .map((image) => `<img src="/${id}/data/${paths.picture(image)}" alt="" loading="lazy">`)
         .join("");
   const facts = [
-    updated === undefined ? "Nothing on its main line yet" : plural(flows, "flow"),
+    updated === undefined ? "Nothing published yet" : plural(flows, "flow"),
     ...(pulls > 0 ? [plural(pulls, "open pull request")] : []),
     ...(updated === undefined ? [] : [`updated ${day.format(new Date(updated))}`]),
   ];
@@ -127,7 +127,7 @@ export function settingsPage(
     step(
       "first",
       waits ? "Publish the first version" : "Publish",
-      `<p>Start the workflow <code>flows-main</code> once by hand on GitHub. After that, every merge publishes by itself.${waits ? "" : " This project has flows already."}</p>` +
+      `<p>Merge the workflows on GitHub. That publishes the first version, and so does every merge after it. Was the key added later? Then start <code>goldenflows-update-site</code> once by hand.${waits ? "" : " This project has flows already."}</p>` +
         "<p>Without GitHub, from any computer:</p>" +
         code("GOLDENFLOWS_API_KEY=<key> goldenflows build --complete"),
     ) +

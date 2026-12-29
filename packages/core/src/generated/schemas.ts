@@ -660,6 +660,16 @@ export const configSchema: Schema = {
       "type": "string",
       "pattern": "^https?://"
     },
+    "branches": {
+      "description": "The branch whose flows the site shows, where work is merged: dev. One for now. The default branch of the repository when left out. The workflows name it too: init --branch writes both.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_][A-Za-z0-9._/-]*$"
+      }
+    },
     "recording": {
       "description": "The folder the SDK writes to. .goldenflows/recording when left out.",
       "type": "string",

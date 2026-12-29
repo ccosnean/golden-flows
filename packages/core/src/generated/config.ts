@@ -21,6 +21,13 @@ export interface Config {
    */
   url?: string;
   /**
+   * The branch whose flows the site shows, where work is merged: dev. One for now. The default branch of the repository when left out. The workflows name it too: init --branch writes both.
+   *
+   * @minItems 1
+   * @maxItems 1
+   */
+  branches?: string[];
+  /**
    * The folder the SDK writes to. .goldenflows/recording when left out.
    */
   recording?: string;

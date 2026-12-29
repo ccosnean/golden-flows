@@ -1,5 +1,7 @@
 # 12. Recording and judging are two workflows
 
+**Replaced by [decision 16](0016-two-workflows-and-one-branch.md)**: they are two jobs of one workflow now.
+
 **Decision:** one workflow records a pull request, with its own code and without any rights. Another one,
 always as it is on the main branch, compares, publishes and writes the report. It never runs or checks
 out code of the pull request.
