@@ -2,6 +2,10 @@
 
 One version covers the whole repo. The format is numbered separately, in every document's `schema`.
 
+## Next
+
+- The pull requests and commits in the public demo are real ones, on [GitHub](https://github.com/ccosnean/corner-shop).
+
 ## 0.3.0
 
 - **One name everywhere: `goldenflows`**, without dashes or underscores. It is the command, the packages on npm and

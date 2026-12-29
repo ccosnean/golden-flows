@@ -13,7 +13,7 @@ import {
   stepsOf,
   store,
 } from "./recorded.ts";
-import { address, repo } from "./site.ts";
+import { address, github, repo } from "./site.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const top = join(root, "../..");
@@ -35,7 +35,7 @@ const rules: string[] = [];
 const percent = (part: number): string => `${(part * 100).toFixed(2)}%`;
 
 // The top: one pull request, before and after.
-const PULL = 17;
+const PULL = 6;
 const line = `pull-${PULL}`;
 const before = stepOf("account/sign_in", "products");
 const after = stepOf("account/sign_in", "products", "default", line);
@@ -98,6 +98,7 @@ const values: Record<string, string> = {
   REPO: repo,
   VERSION: manifest.version,
   PULL: String(PULL),
+  SHOP: github,
   BEFORE: screen(before, "The shop before: its title is “Today in the shop”"),
   AFTER: screen(after, "The shop after: its title is “Fresh today”"),
   PATTERN: said.pattern,

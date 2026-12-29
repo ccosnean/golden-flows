@@ -14,6 +14,7 @@ import {
 import { cpus, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import manifest from "../package.json" with { type: "json" };
 import { flutterRun, goldenFlows, record, run } from "./run.ts";
 import { type Change, changes } from "./versions.ts";
 
@@ -190,22 +191,39 @@ export interface Commit {
   readonly date: string;
 }
 
+export interface PublicRepo {
+  readonly url: string;
+  readonly site: string;
+  /** Files that only the repo has, such as its README. */
+  readonly extra: string;
+}
+
 /** A git repo with the app in it, and its builds in `store`: a folder, seen from the repo. */
 export class Repo {
   readonly folder: string;
+  /** Set when others get the repo: then nothing in it is about this computer or this folder. */
+  readonly #shared: (PublicRepo & { readonly store: string }) | undefined;
 
-  private constructor(folder: string) {
+  private constructor(folder: string, shared?: PublicRepo & { readonly store: string }) {
     this.folder = folder;
+    this.#shared = shared;
   }
 
-  static async create(folder: string, store: string): Promise<Repo> {
-    const repo = new Repo(folder);
+  static async create(folder: string, store: string, shared?: PublicRepo): Promise<Repo> {
+    const repo = new Repo(folder, shared && { ...shared, store });
     await mkdir(folder, { recursive: true });
     await repo.git(["init", "--quiet", "--initial-branch=main"]);
     const config = JSON.parse(await readFile(join(demo, "goldenflows.json"), "utf8")) as object;
+    const own = shared && {
+      $schema: undefined,
+      record: "flutter test --tags flow",
+      setup: "flutter pub get",
+      url: shared.url,
+      site: shared.site,
+    };
     await writeFile(
       join(folder, "goldenflows.json"),
-      `${JSON.stringify({ ...config, store }, null, 2)}\n`,
+      `${JSON.stringify({ ...config, ...(own ?? { store }) }, null, 2)}\n`,
     );
     return repo;
   }
@@ -243,12 +261,32 @@ export class Repo {
         if (name !== ".github") throw error;
       });
     }
+    if (this.#shared !== undefined) await this.#share(this.#shared);
     await this.git(["add", "--all"]);
     await this.git(["commit", "--quiet", "--allow-empty", "--message", commit.message], commit);
   }
 
+  /** Takes the SDK from pub.dev, because its folder isn't there. */
+  async #share({ extra }: PublicRepo): Promise<void> {
+    await cp(extra, this.folder, { recursive: true });
+    await rm(join(this.folder, "pubspec.lock"));
+    const pubspec = join(this.folder, "pubspec.yaml");
+    const before = await readFile(pubspec, "utf8");
+    const after = before.replace(
+      "  goldenflows:\n    path: ../../sdks/flutter\n",
+      `  goldenflows: ^${manifest.version}\n`,
+    );
+    if (after === before) throw new Error("pubspec.yaml doesn't take the SDK from its folder.");
+    await writeFile(pubspec, after);
+  }
+
   cli(args: readonly string[]): Promise<string> {
-    return goldenFlows(args, { cwd: this.folder, quiet: true });
+    const store = this.#shared?.store;
+    return goldenFlows(args, {
+      cwd: this.folder,
+      quiet: true,
+      ...(store !== undefined && { env: { GOLDENFLOWS_STORE: store } }),
+    });
   }
 
   /** Builds work on a branch as a pull request, and goes back to main. */
@@ -277,7 +315,7 @@ export class Repo {
       ...(complete ? ["--complete"] : []),
       ...(shards === undefined ? [] : ["--shards", `${shards}`]),
       ...["--pull", `${number}`, "--title", title],
-      ...["--url", `https://example.com/corner-shop/pull/${number}`],
+      ...["--url", `${this.#shared?.url ?? "https://example.com/corner-shop"}/pull/${number}`],
       ...["--description", description],
     ]);
     await this.git(["checkout", "--quiet", "main"]);

@@ -29,7 +29,7 @@
     },
     "history": {
       "dependsOn": ["^build", "deps"],
-      "outputs": [".goldenflows/store/**"]
+      "outputs": [".goldenflows/store/**", ".goldenflows/shop/**"]
     },
     "practice:record": {
       "dependsOn": ["deps", "^deps"],

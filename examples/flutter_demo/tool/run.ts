@@ -11,7 +11,7 @@ export interface RunOptions {
   readonly quiet?: boolean;
 }
 
-/** Runs a program and returns what it wrote, or fails with that when it does. */
+/** Runs a program and returns its answer. When it fails, the error has everything that it wrote. */
 export async function run(
   command: string,
   args: readonly string[],
@@ -23,17 +23,20 @@ export async function run(
     stdio: options.quiet ? "pipe" : "inherit",
   });
   let output = "";
-  for (const stream of [child.stdout, child.stderr]) {
-    stream?.on("data", (chunk: Buffer) => {
-      output += chunk.toString();
-    });
-  }
+  let answer = "";
+  child.stdout?.on("data", (chunk: Buffer) => {
+    output += chunk.toString();
+    answer += chunk.toString();
+  });
+  child.stderr?.on("data", (chunk: Buffer) => {
+    output += chunk.toString();
+  });
   const code = await new Promise<number | null>((done, failed) => {
     child.on("error", failed);
     child.on("close", done);
   });
   if (code !== 0) throw new Error(`${command} ${args.join(" ")} failed (${code}).\n${output}`);
-  return output;
+  return answer;
 }
 
 /** Records every flow of the app in `cwd` into `out`. */

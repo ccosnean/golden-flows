@@ -11,4 +11,5 @@
    npm publish ./packages/npm/out
    ```
 
-5. Put the [public page](../apps/landing/README.md) there again: it names the version.
+5. Put [the shop of the demo](../examples/flutter_demo/README.md) on GitHub again: the demo links to its commits.
+6. Put the [public page](../apps/landing/README.md) there again: it names the version.

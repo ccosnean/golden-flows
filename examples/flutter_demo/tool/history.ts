@@ -3,13 +3,16 @@
 // does.
 //
 // With --check it only looks whether every one of them can still be made from today's code.
-import { rm } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { type App, type Recorded, Repo, sideBySide, Workshop } from "./apps.ts";
 import { practices } from "./practices.ts";
-import { type Change, changes, type PullRequest, pulls } from "./versions.ts";
+import type { Shared } from "./publish.ts";
+import { type Change, changes, github, type PullRequest, pulls, site } from "./versions.ts";
 
 const store = fileURLToPath(new URL("../.goldenflows/store", import.meta.url));
+const shop = fileURLToPath(new URL("../.goldenflows/shop", import.meta.url));
+const extra = fileURLToPath(new URL("public", import.meta.url));
 const workshop = await Workshop.open();
 
 function startOf({ number, from }: PullRequest): number {
@@ -41,7 +44,12 @@ async function make(): Promise<void> {
   };
 
   await rm(store, { recursive: true, force: true });
-  const repo = await Repo.create(workshop.place("repo"), store);
+  const repo = await Repo.create(workshop.place("repo"), store, { url: github, site, extra });
+  const shared: Shared["pulls"][number][] = [];
+  /** The description of a pull request, with the report in it, as the workflow on GitHub writes it. */
+  const described = async (number: number): Promise<string> =>
+    repo.cli(["report", `${number}`, "--description", `${repo.folder}-${number}.md`]);
+  let last = "";
   for (const [version, change] of changes.entries()) {
     const app = find(change);
     const recordings = [app.recorded.folder];
@@ -51,6 +59,13 @@ async function make(): Promise<void> {
       await repo.pullRequest(app, recordings, { ...change, title, number: Number(number) });
     }
     await repo.commit(app, change);
+    const commit = (await repo.git(["rev-parse", "HEAD"])).trim();
+    if (number !== undefined) {
+      const seen = `[See what it changed](${site}#/changes?from=${last.slice(0, 10)}&to=${commit.slice(0, 10)})`;
+      const body = version === changes.length - 1 ? await described(Number(number)) : seen;
+      shared.push({ number: Number(number), title, body, head: commit, from: last, merged: true });
+    }
+    last = commit;
     await repo.cli(["build", ...recordings, "--complete"]);
     if (change.tag !== undefined) {
       await repo.git(["tag", change.tag]);
@@ -59,8 +74,26 @@ async function make(): Promise<void> {
     for (const pull of pulls.filter((one) => startOf(one) === version)) {
       const its = find(pull);
       await repo.pullRequest(its, [its.recorded.folder], pull);
+      const { number, title } = pull;
+      const head = (await repo.git(["rev-parse", `work-${number}`])).trim();
+      shared.push({
+        number,
+        title,
+        body: await described(number),
+        head,
+        from: commit,
+        merged: false,
+      });
     }
   }
+  await rm(shop, { recursive: true, force: true });
+  await mkdir(shop, { recursive: true });
+  await repo.git(["bundle", "create", "--quiet", `${shop}/repo.bundle`, "--all"]);
+  const all: Shared = {
+    main: last,
+    pulls: shared.sort((a, b) => a.number - b.number),
+  };
+  await writeFile(`${shop}/pulls.json`, `${JSON.stringify(all, null, 2)}\n`);
   console.log(
     `${changes.length} versions and ${pulls.length} open pull requests are in .goldenflows/store. See them: pnpm demo`,
   );

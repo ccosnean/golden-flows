@@ -11,6 +11,7 @@
     "lint": "node ../../scripts/flutter.ts --dart format --output=none --set-exit-if-changed lib test && node ../../scripts/flutter.ts --dart analyze --fatal-infos && node tool/history.ts --check",
     "practice": "node tool/practice.ts",
     "practice:record": "node tool/practice.ts --record",
+    "publish-shop": "node tool/publish.ts",
     "record": "node tool/record.ts",
     "serve": "goldenflows serve",
     "test": "node ../../scripts/flutter.ts test --timeout 60s && node tool/record.ts --check",
