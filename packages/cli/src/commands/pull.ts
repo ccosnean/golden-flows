@@ -20,7 +20,7 @@ import {
 import { checkClosed } from "../closed.ts";
 import { Failure } from "../failure.ts";
 import { Git, pullUrl } from "../git.ts";
-import type { Project } from "../project.ts";
+import { branchOf, type Project } from "../project.ts";
 import { publishPull } from "../publish.ts";
 import { failedText, headline, intoDescription, reportText } from "../report_text.ts";
 import { joinedRecording } from "./validate.ts";
@@ -117,19 +117,19 @@ async function baselineOf(
   const main = await mainRef(project.store);
   if (main === undefined) {
     throw new Failure(
-      "There is nothing to compare it with yet. Build the main branch first: goldenflows build",
+      `There is nothing to compare it with yet. Build ${branchOf(project)} first: goldenflows build`,
     );
   }
   const left = await git.text("merge-base", main.commit, sha).catch(() => "");
   if (left === "") {
     throw new Failure(
-      `Git can't find where ${sha.slice(0, 7)} left the main line. ` +
+      `Git can't find where ${sha.slice(0, 7)} left ${branchOf(project)}. ` +
         "Fetch all of the history: `git fetch --unshallow`, or `fetch-depth: 0` in actions/checkout.",
     );
   }
   if (left === sha) {
     throw new Failure(
-      `${sha.slice(0, 7)} is on the main line already. Build it without --pull, or give the ` +
+      `${sha.slice(0, 7)} is on ${branchOf(project)} already. Build it without --pull, or give the ` +
         "newest commit of the pull request with --commit.",
     );
   }
@@ -138,7 +138,7 @@ async function baselineOf(
   const baseline = line.findLast(({ build }) => before.has(build.commit.sha));
   if (baseline === undefined) {
     throw new Failure(
-      `The main line has no build from before ${left.slice(0, 7)}, where the pull request left it. ` +
+      `There is no build of ${branchOf(project)} from before ${left.slice(0, 7)}, where the pull request left it. ` +
         `Record that commit and run: goldenflows build --commit ${left.slice(0, 7)} --complete`,
     );
   }

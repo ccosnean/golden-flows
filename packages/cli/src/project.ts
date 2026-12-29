@@ -57,6 +57,9 @@ function keptIn(root: string): string {
   return existsSync(join(root, old)) ? old : ".goldenflows/store";
 }
 
+/** What messages call the branch that the site shows. */
+export const branchOf = ({ config }: Project): string => config.branches?.[0] ?? "the main branch";
+
 /** The project as the viewer names it. */
 export function identity({ config }: Project): { id: string; title: string; url?: string } {
   return {

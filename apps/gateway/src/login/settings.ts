@@ -299,11 +299,7 @@ byId("delete-project").addEventListener("click", async () => {
   try {
     const { files, versions, pulls } = await ask<ProjectContents>("GET", `${settings}/contents`);
     lost.replaceChildren(
-      h(
-        "li",
-        {},
-        `${plural(versions, "version")} of its main line and ${plural(pulls, "pull request")}`,
-      ),
+      h("li", {}, `${plural(versions, "version")} and ${plural(pulls, "pull request")}`),
       h("li", {}, `${plural(files, "file")} in all, with every picture`),
       h("li", {}, `${plural(keys.length, "key")} that can publish now`),
       h("li", {}, `${plural(own.length, "rule")} about who may see only this project`),

@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import {
+  appendFileSync,
   chmodSync,
   cpSync,
   mkdirSync,
@@ -23,7 +24,9 @@ import { here, run } from "./terminal.ts";
 vi.setConfig({ testTimeout: 20_000 });
 
 interface Step {
+  readonly id?: string;
   readonly name?: string;
+  readonly if?: string;
   readonly uses?: string;
   readonly run?: string;
 }
@@ -78,19 +81,18 @@ describe("init", () => {
     here.project.write("pubspec.yaml", "name: shop");
     here.project.write(".fvmrc", '{"flutter":"3.0.0"}');
     await run("init", ...tool);
-    const judge = ".github/workflows/flows-judge.yml";
+    const judge = ".github/workflows/goldenflows-check-pull-request.yml";
     expect(read(judge)).toMatch(
       /uses: someone\/goldenflows\/integrations\/github\/setup@v\d+\.\d+\.\d+\n/,
     );
-    const recording = read(".github/workflows/flows-recording.yml");
-    expect(recording).toContain("jq -r .flutter .fvmrc");
+    expect(read(judge)).toContain("jq -r .flutter .fvmrc");
     for (const file of readdirSync(join(here.project.root, ".github/workflows"))) {
       expect(read(`.github/workflows/${file}`)).not.toContain("__");
     }
     here.project.write(judge, "name: mine");
     const again = await run("init", ...tool);
-    expect(again.out).toContain("flows-judge.yml is there and different");
-    expect(again.out).toContain("flows-main.yml is up to date");
+    expect(again.out).toContain("goldenflows-check-pull-request.yml is there and different");
+    expect(again.out).toContain("goldenflows-update-site.yml is up to date");
     expect(read(judge)).toBe("name: mine");
     await run("init", "--tool", "someone/goldenflows@main", "--force");
     expect(read(judge)).toContain("setup@main\n");
@@ -103,9 +105,61 @@ describe("init", () => {
     const folder = join(here.project.root, "apps/shop");
     await run("init", ...tool, "--project", folder);
     expect(read("apps/shop/goldenflows.json")).toContain('"title": "Shop"');
-    expect(read(".github/workflows/flows-main.yml")).toContain("working-directory: apps/shop");
-    expect(read(".github/workflows/flows-main.yml")).toContain("branches: [master]");
-    expect(read(".github/workflows/flows-recording.yml")).toContain("# Install here what");
+    expect(read(".github/workflows/goldenflows-update-site.yml")).toContain(
+      "working-directory: apps/shop",
+    );
+    expect(read(".github/workflows/goldenflows-update-site.yml")).toContain('branches: ["master"]');
+    expect(read(".github/workflows/goldenflows-update-site.yml")).toContain("# Install here what");
+  });
+
+  it("follows the branch it is told, and says which one", async () => {
+    here.project.write("goldenflows.json", '{\n  "project": "mine",\n  "title": "Mine"\n}\n');
+    const first = await run("init", ...tool);
+    expect(first.out).toContain("The site shows the flows of main.");
+    // The rest stays as it was written.
+    expect(read("goldenflows.json")).toBe(
+      '{\n  "project": "mine",\n  "title": "Mine",\n  "branches": ["main"]\n}\n',
+    );
+    await run("init", ...tool, "--branch", "dev", "--force");
+    expect(JSON.parse(read("goldenflows.json")).branches).toEqual(["dev"]);
+    // It is remembered.
+    await run("init", ...tool, "--force");
+    expect(workflow("goldenflows-update-site").on["push"]).toMatchObject({ branches: ["dev"] });
+    const check = read(".github/workflows/goldenflows-check-pull-request.yml");
+    expect(check).toContain("github.head_ref != 'dev'");
+    expect(check).not.toMatch(/\bmain\b/);
+    expect((await run("init", "--branch", "a b")).error).toContain("--branch needs");
+  });
+
+  it("puts two workflows in the place of the six from before, and keeps someone's own steps", async () => {
+    const at = ".github/workflows";
+    const old = ["judge", "main", "record", "recording", "release", "stable"];
+    for (const name of old) here.project.write(`${at}/flows-${name}.yml`, `name: flows-${name}`);
+    here.project.write(
+      `${at}/flows-recording.yml`,
+      "          persist-credentials: false\n      - run: ./our-own.sh\n      - name: Set up\n",
+    );
+    here.project.write(`${at}/flows.yml`, "name: not ours");
+    here.project.commit("Use workflows");
+    here.project.write(`${at}/flows-stable.yml`, "name: edited");
+
+    expect((await run("init", ...tool)).out).toContain("Both would run, so nothing was written");
+    expect(readdirSync(join(here.project.root, at))).toHaveLength(7);
+
+    const { out } = await run("init", ...tool, "--force");
+    expect(readdirSync(join(here.project.root, at)).sort()).toEqual([
+      // Git doesn't have what was changed in it.
+      "flows-stable.yml",
+      "flows.yml",
+      "goldenflows-check-pull-request.yml",
+      "goldenflows-update-site.yml",
+    ]);
+    expect(out).toContain("Removed .github/workflows/flows-judge.yml");
+    expect(out).toContain("flows-stable.yml has changes that git doesn't have");
+    expect(out).toContain("Kept your own steps");
+    for (const name of ["check-pull-request", "update-site"]) {
+      expect(read(`${at}/goldenflows-${name}.yml`)).toContain("      - run: ./our-own.sh\n");
+    }
   });
 
   it("says what it can't do", async () => {
@@ -116,42 +170,49 @@ describe("init", () => {
 });
 
 describe("the workflows", () => {
-  it("give rights only to what never runs code of a pull request", async () => {
+  const names = ["goldenflows-check-pull-request", "goldenflows-update-site"];
+
+  it("give the key only to steps that never run the code of the app", async () => {
     await run("init", ...tool);
-    const names = readdirSync(join(here.project.root, ".github/workflows"));
-    expect(names).toHaveLength(6);
+    expect(readdirSync(join(here.project.root, ".github/workflows")).sort()).toEqual(
+      names.map((name) => `${name}.yml`),
+    );
     for (const name of names) {
-      const { permissions, jobs, on } = workflow(name.replace(".yml", ""));
+      const { permissions, jobs, env: shared = {} } = workflow(name);
       expect(permissions).toEqual({ contents: "read" });
-      const text = read(`.github/workflows/${name}`);
-      // Only the steps that publish get a key, and none of these runs code of a pull request.
-      const keys = new Set(text.match(/secrets\.\w+/g));
-      const publishes = ["main", "release", "stable", "judge"].some(
-        (one) => name === `flows-${one}.yml`,
-      );
+      expect(JSON.stringify(shared)).not.toContain("secrets.");
+      const text = read(`.github/workflows/${name}.yml`);
       // The same key, also under the name it had before 0.3.
       const key = ["secrets.GOLDENFLOWS_API_KEY", "secrets.GOLDEN_FLOWS_API_KEY"];
-      expect([...keys]).toEqual(publishes ? key : []);
+      expect([...new Set(text.match(/secrets\.\w+/g))]).toEqual(key);
       expect(text).not.toContain("secrets: inherit");
-      for (const { env = {}, steps = [] } of Object.values(jobs)) {
+      expect(text).not.toContain("pull_request_target");
+      for (const { env = {}, permissions: rights, steps = [] } of Object.values(jobs)) {
         expect(JSON.stringify(env)).not.toContain("secrets.");
+        const runsTheApp = steps.some(({ run = "" }) => run.includes("eval "));
+        if (runsTheApp) {
+          expect(rights).toBeUndefined();
+          expect(JSON.stringify(steps)).not.toMatch(/secrets\.|github\.token/);
+        } else {
+          // It has rights, so it never takes the files of a pull request.
+          expect(JSON.stringify(steps)).not.toMatch(/"ref":"[^"]*(head|COMMIT)/);
+        }
         for (const step of steps) {
           if (JSON.stringify(step).includes("secrets.")) expect(step.run).toContain("goldenflows ");
-        }
-      }
-      if ("pull_request" in on || "workflow_call" in on) {
-        for (const job of Object.values(jobs)) expect(job.permissions).toBeUndefined();
-      }
-      for (const { steps = [] } of Object.values(jobs)) {
-        // Text of others must never become part of a script.
-        for (const step of steps) expect(step.run ?? "").not.toContain("${{");
-        for (const { uses } of steps) {
-          if (uses?.startsWith("someone/")) continue;
-          if (uses !== undefined) expect(uses).toMatch(/@[0-9a-f]{40}$/);
+          // Text of others must never become part of a script.
+          expect(step.run ?? "").not.toContain("${{");
+          if (step.uses === undefined || step.uses.startsWith("someone/")) continue;
+          expect(step.uses).toMatch(/@[0-9a-f]{40}$/);
         }
       }
     }
-    expect(read(".github/workflows/flows-judge.yml")).not.toMatch(/ref: .*(head|COMMIT)/);
+  });
+
+  it("take screenshots the same way in both", async () => {
+    await run("init", ...tool);
+    const [one, two] = names.map((name) => workflow(name).jobs["screenshots"]?.steps?.slice(1));
+    expect(one?.length).toBeGreaterThan(2);
+    expect(one).toEqual(two);
   });
 });
 
@@ -206,7 +267,13 @@ describe("the steps of a workflow", () => {
     let output = "";
     const { jobs, env: shared = {} } = workflow(name);
     const { steps = [] } = jobs[job] ?? {};
+    const done: Record<string, { outputs: Record<string, string> }> = {};
+    const github = { event: { action: env["ACTION"] ?? "synchronize" } };
     for (const step of steps) {
+      // One that is skipped has outputs too: none.
+      if (step.id !== undefined) done[step.id] = { outputs: {} };
+      if (step.if !== undefined && !holds(step.if, { github, steps: done })) continue;
+      writeFileSync(join(temp, "output"), "");
       if (step.run === undefined || step.name?.startsWith("Get the commits")) continue;
       const { status, stdout, stderr } = spawnSync(
         "bash",
@@ -224,16 +291,37 @@ describe("the steps of a workflow", () => {
             GITHUB_OUTPUT: join(temp, "output"),
             ...shared,
             RUN_URL: "https://example.com/run",
-            JUDGE_URL: "https://example.com/judge",
+            BRANCH: "main",
+            FOLDER: ".",
+            HEAD_BRANCH: "work",
+            GOLDENFLOWS_API_KEY: "a key",
             GOLDENFLOWS_STORE: join(here.project.root, ".goldenflows/store"),
             ...env,
           },
         },
       );
       output += stdout + stderr;
+      const written = readFileSync(join(temp, "output"), "utf8");
+      appendFileSync(join(temp, "outputs"), written);
+      if (step.id !== undefined) {
+        const pairs = written.split("\n").map((line) => line.split(/=(.*)/s).slice(0, 2));
+        done[step.id] = { outputs: Object.fromEntries(pairs) };
+      }
       if (status !== 0) return `${step.name} failed: ${output}`;
     }
     return output;
+  }
+
+  /** A condition of a step, which is written the same way in JavaScript. */
+  function holds(condition: string, known: { github: object; steps: object }): boolean {
+    const { github, steps } = known;
+    return Boolean(
+      new Function("github", "steps", "cancelled", `return ${condition}`)(
+        github,
+        steps,
+        () => false,
+      ),
+    );
   }
 
   /** The main branch at its first version, and work that left it. */
@@ -241,7 +329,7 @@ describe("the steps of a workflow", () => {
     const first = here.project.commit("Open the shop (#1)");
     download([signIn("blue"), welcome]);
     expect(
-      runJob("flows-main", "publish", { GITHUB_SHA: first, COMPLETE: "--complete" }),
+      runJob("goldenflows-update-site", "publish", { GITHUB_SHA: first, COMPLETE: "--complete" }),
     ).toContain("This is the first version.");
     rmSync(join(temp, "recording"), { recursive: true });
     here.project.git("checkout", "--quiet", "-b", "work");
@@ -255,41 +343,53 @@ describe("the steps of a workflow", () => {
     COMMIT: commit,
     RUN_URL: "https://example.com/run",
     COMPLETE: "--complete",
-    JUDGED: "success",
+    COMPARED: "success",
     ...more,
   });
 
   it("judge a pull request, and close it", () => {
     const commit = start();
     download([signIn("green"), welcome]);
-    expect(runJob("flows-judge", "judge", judging(commit))).toContain("Built pull request 7.");
+    expect(runJob("goldenflows-check-pull-request", "compare", judging(commit))).toContain(
+      "Built pull request 7.",
+    );
     const { body } = saved();
     expect(body).toMatch(/^Why\.\n\n<!-- golden-flows:start -->/);
     expect(body).toContain("Changed, not declared (1)");
     expect(summary()).toContain("Changed, not declared (1)");
-    expect(runJob("flows-judge", "close", { NUMBER: "7" })).toContain("Closed pull request 7");
+    expect(
+      runJob("goldenflows-check-pull-request", "compare", { NUMBER: "7", ACTION: "closed" }),
+    ).toContain("Closed pull request 7");
   });
 
   it("judge again when its author says more, and write only what is new", () => {
     const commit = start();
     download([signIn("green"), welcome]);
-    runJob("flows-judge", "judge", judging(commit));
+    runJob("goldenflows-check-pull-request", "compare", judging(commit));
     const { body } = saved();
     save({ ...saved(), body: `${body}\n\n\`\`\`flows\naccount/*: Green is calmer\n\`\`\`` });
-    const again = runJob("flows-judge", "describe", { NUMBER: "7" });
+    const again = runJob("goldenflows-check-pull-request", "compare", {
+      NUMBER: "7",
+      COMMIT: commit,
+      ACTION: "edited",
+    });
     expect(again).toContain("1 flow changed as expected");
     expect(saved().body).toContain("Changed as expected (1)");
     expect(saved().body).toContain("Green is calmer\n```");
     // Nothing is written when nothing is different, or it would never end.
     const log = () => readFileSync(join(temp, "github.json.log"), "utf8").match(/PATCH/g)?.length;
     const before = log();
-    runJob("flows-judge", "describe", { NUMBER: "7" });
+    runJob("goldenflows-check-pull-request", "compare", {
+      NUMBER: "7",
+      COMMIT: commit,
+      ACTION: "edited",
+    });
     expect(log()).toBe(before);
   });
 
   it("say when nothing was recorded, when flows failed, and leave newer work alone", () => {
     const commit = start();
-    runJob("flows-judge", "judge", judging(commit, { COMPLETE: "" }));
+    runJob("goldenflows-check-pull-request", "compare", judging(commit, { COMPLETE: "" }));
     expect(saved().body).toContain("nothing could be recorded");
     expect(saved().body).toContain("https://example.com/run");
 
@@ -297,30 +397,57 @@ describe("the steps of a workflow", () => {
 
     // The welcome flow failed, so the recording doesn't have it.
     download([signIn("blue")]);
-    runJob("flows-judge", "judge", judging(commit, { COMPLETE: "" }));
+    runJob("goldenflows-check-pull-request", "compare", judging(commit, { COMPLETE: "" }));
     expect(saved().body).toContain("Checked less than before (1)");
 
     save({ ...saved(), head: "something newer", body: "Untouched" });
-    expect(runJob("flows-judge", "judge", judging(commit))).toContain("Something newer was pushed");
+    expect(runJob("goldenflows-check-pull-request", "compare", judging(commit))).toContain(
+      "Something newer was pushed",
+    );
     expect(saved().body).toBe("Untouched");
     save({ ...saved(), head: commit, state: "closed" });
-    expect(runJob("flows-judge", "judge", judging(commit))).toContain("isn't open anymore");
+    expect(runJob("goldenflows-check-pull-request", "compare", judging(commit))).toContain(
+      "isn't open anymore",
+    );
     expect(saved().body).toBe("Untouched");
   });
 
   it("show in a check what is going on", () => {
     const commit = start();
-    runJob("flows-judge", "started", { COMMIT: commit });
     download([signIn("green"), welcome]);
-    runJob("flows-judge", "judge", judging(commit, { SAID: "1 flow changed" }));
-    runJob("flows-judge", "describe", { NUMBER: "7", COMMIT: commit });
+    runJob(
+      "goldenflows-check-pull-request",
+      "compare",
+      judging(commit, { SAID: "1 flow changed" }),
+    );
+    runJob("goldenflows-check-pull-request", "compare", {
+      NUMBER: "7",
+      COMMIT: commit,
+      ACTION: "edited",
+    });
     expect(saved().checks).toEqual([
-      "pending: Recording the flows, https://example.com/run",
-      "pending: Comparing with the main branch, https://example.com/judge",
-      "success: 1 flow changed, https://example.com/judge",
-      "success: 1 flow changed, https://example.com/judge",
+      "pending: Comparing with main, https://example.com/run",
+      "success: 1 flow changed, https://example.com/run",
+      "success: 1 flow changed, https://example.com/run",
     ]);
-    expect(readFileSync(join(temp, "output"), "utf8")).toContain("said=1 flow changed\n");
+    expect(readFileSync(join(temp, "outputs"), "utf8")).toContain("said=1 flow changed\n");
+  });
+
+  it("say why something isn't compared", () => {
+    const commit = start();
+    const last = () => saved().checks.at(-1);
+    runJob("goldenflows-check-pull-request", "compare", judging(commit, { HEAD_BRANCH: "main" }));
+    expect(last()).toMatch(/^success: Not compared: the site shows main already/);
+    const check = (more: object) =>
+      runJob("goldenflows-check-pull-request", "compare", judging(commit, more));
+    expect(check({ GOLDENFLOWS_API_KEY: "" })).toContain("Settings, Secrets and variables");
+    const robot = { GOLDENFLOWS_API_KEY: "", HEAD_BRANCH: "dependabot/pub/http-2" };
+    expect(check(robot)).toContain("isn't in the Dependabot secrets");
+    // Before the first pull request with flows is merged.
+    fresh();
+    check({});
+    expect(last()).toMatch(/^success: Not compared: main has no flows before this is merged/);
+    expect(saved().body).toBe("Why.");
   });
 
   it("say in a merged pull request where it is, in one note", () => {
@@ -328,28 +455,30 @@ describe("the steps of a workflow", () => {
     const report = "<!-- golden-flows:start -->\n\nReport\n\n<!-- golden-flows:end -->";
     save({ ...saved(), body: `Why, "$HOME" \\1.\n\n${report}`, merged: 7 });
     const sha = { GITHUB_SHA: "abcdef1234" };
-    runJob("flows-main", "merged", sha);
-    expect(readFileSync(join(temp, "output"), "utf8")).toContain("pull=7\n");
+    runJob("goldenflows-update-site", "merged", sha);
+    expect(readFileSync(join(temp, "outputs"), "utf8")).toContain("pull=7\n");
     expect(saved().body).toMatch(/^Why, "\$HOME" \\1\.\n\n<!-- [\s\S]*⏳ \*\*Merged[\s\S]*Report/);
     const ended = (more: object): string => {
       const good = { RECORDED: "success", PUBLISHED: "yes", AS_SHOWN: "success", SITE: "" };
-      runJob("flows-main", "tell", { NUMBER: "7", ...sha, ...good, ...more });
+      runJob("goldenflows-update-site", "tell", { NUMBER: "7", ...sha, ...good, ...more });
       const { body } = saved();
       expect(body.match(/golden-flows:merged -->/g)).toHaveLength(1);
       expect(body.endsWith(report)).toBe(true);
       return body;
     };
     expect(ended({ SITE: "https://example.com/shop/" })).toContain(
-      "✅ **On the main line** as of `abcdef1`. [Look at it](https://example.com/shop/)",
+      "✅ **On the site** as of `abcdef1`. [Look at it](https://example.com/shop/)",
     );
     expect(ended({ AS_SHOWN: "failure" })).toContain("what no pull request had shown");
     expect(ended({ RECORDED: "failure" })).toContain("some flows failed");
     expect(ended({ PUBLISHED: "", AS_SHOWN: "failure" })).toContain("the site doesn't show it");
     // A description can be empty, and a push can come without a pull request.
     save({ ...saved(), body: "", merged: undefined });
-    expect(runJob("flows-main", "merged", sha)).toContain("No pull request was merged");
+    expect(runJob("goldenflows-update-site", "merged", sha)).toContain(
+      "No pull request was merged",
+    );
     save({ ...saved(), merged: 7 });
-    runJob("flows-main", "merged", sha);
+    runJob("goldenflows-update-site", "merged", sha);
     expect(saved().body).toContain("⏳ **Merged");
   });
 
@@ -357,20 +486,20 @@ describe("the steps of a workflow", () => {
     start();
     const second = here.project.commit("A quick fix");
     download([signIn("red"), welcome]);
-    const out = runJob("flows-main", "publish", { GITHUB_SHA: second, COMPLETE: "--complete" });
+    const out = runJob("goldenflows-update-site", "publish", {
+      GITHUB_SHA: second,
+      COMPLETE: "--complete",
+    });
     expect(out).toMatch(/^Did it become what the pull requests showed\? failed/);
     expect(summary()).toContain("in a way that no pull request showed");
   });
 
-  it("mark a release, and remember what is unstable", () => {
+  it("mark a release", () => {
     start();
     here.project.git("tag", "v1.0.0");
-    expect(runJob("flows-release", "release", { TAG: "v1.0.0" })).toContain("v1.0.0 shipped");
-    download([signIn("red"), welcome], "recordings/one");
-    download([signIn("blue"), welcome], "recordings/two");
-    expect(runJob("flows-stable", "compare", {})).toContain("1 flow came out differently");
-    const store = join(here.project.root, ".goldenflows/store/refs/unstable.json");
-    expect(readFileSync(store, "utf8")).toContain("account/sign_in");
+    expect(runJob("goldenflows-update-site", "release", { TAG: "v1.0.0" })).toContain(
+      "v1.0.0 shipped",
+    );
   });
 
   it("have no mistakes that a linter knows", () => {

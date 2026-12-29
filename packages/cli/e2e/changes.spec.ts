@@ -19,11 +19,11 @@ test("switches to a pull request and back, from any page", async ({ page, served
   await expect(page).toHaveURL(/#\/pull-4\/changes$/);
   await expect(title(page)).toHaveText("Pay in 30 days");
   // Compared with main as it was when the pull request left it, not as it is now.
-  await expect(page.getByRole("main")).toContainText("Compared with main as it was at #2");
+  await expect(page.getByRole("main")).toContainText("Compared with the app as it was at #2");
   await page.keyboard.press("p");
   await expect(list.getByRole("link", { name: /^Main/ })).not.toHaveAttribute("aria-current");
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Back to main" }).click();
+  await page.getByRole("button", { name: "Back to the current flows" }).click();
   await expect(page).toHaveURL(/#\/$/);
   await expect(cards(page)).toHaveCount(2);
 });
@@ -216,7 +216,7 @@ test("compares any two versions of the main line", async ({ page, served }) => {
 test("says what is wrong with a pull request that isn't there", async ({ page, served }) => {
   await page.goto(`${served.url}#/pull-99/changes`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("99");
-  await page.getByRole("link", { name: "Back to main" }).click();
+  await page.getByRole("link", { name: "Back to the current flows" }).click();
   await expect(cards(page)).toHaveCount(2);
 });
 

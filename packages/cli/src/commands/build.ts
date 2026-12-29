@@ -1,7 +1,7 @@
 import { buildRecording, builtCommits, putBuild } from "@goldenflows/store";
 import { checkClosed } from "../closed.ts";
 import { Git, pullOf } from "../git.ts";
-import type { Project } from "../project.ts";
+import { branchOf, type Project } from "../project.ts";
 import { count, moveMain, reindex } from "../publish.ts";
 import { joinedRecording } from "./validate.ts";
 
@@ -42,5 +42,5 @@ export async function build(project: Project, options: BuildOptions): Promise<st
       ? `\n${count(missing, "part")} of the recording ${missing === 1 ? "is" : "are"} missing, so it is stored as a partial build: flows that are not in it are not taken as removed.`
       : "\nStored as a partial build: flows that are missing are not taken as removed. " +
         "Add --complete when every flow was recorded.";
-  return `Built ${sha.slice(0, 7)}. The main line has ${summary}${partial}`;
+  return `Built ${sha.slice(0, 7)}. ${branchOf(project).replace(/^the/, "The")} has ${summary}${partial}`;
 }

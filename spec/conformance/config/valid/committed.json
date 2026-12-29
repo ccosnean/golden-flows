@@ -4,6 +4,7 @@
     "project": "corner-shop",
     "title": "Corner Shop",
     "url": "https://example.com/shop",
+    "branches": ["dev"],
     "live": ["production/*", "v*-live"],
     "committed": {
       "folder": "test/flows",

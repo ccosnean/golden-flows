@@ -36,7 +36,7 @@ describe("merged", () => {
     await onMain("Green (#2)", [signIn("red")]);
     const { code, out } = await run("merged");
     expect(code).toBe(1);
-    expect(out).toContain("1 flow changed on the main line in a way that no pull request showed");
+    expect(out).toContain("1 flow changed on the main branch in a way that no pull request showed");
     expect(out).toContain("Sign in, account/sign_in: changed");
   });
 
@@ -60,7 +60,7 @@ describe("merged", () => {
   it("needs a build of the commit", async () => {
     await onMain("Open the shop (#1)", [welcome]);
     here.project.commit("Not recorded");
-    expect((await run("merged")).error).toContain("has no build on the main line");
+    expect((await run("merged")).error).toContain("has no build on the main branch");
   });
 });
 

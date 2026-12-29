@@ -13,7 +13,7 @@ import {
 } from "@goldenflows/store";
 import { Failure } from "./failure.ts";
 import type { Git } from "./git.ts";
-import { identity, type Project } from "./project.ts";
+import { branchOf, identity, type Project } from "./project.ts";
 
 /** Moves the main line to a commit, never back: a build of an older commit only fills its place. */
 export async function moveMain(
@@ -28,8 +28,8 @@ export async function moveMain(
     if (await git.contains(now.commit, to.commit)) return undefined;
     if (!(await git.contains(to.commit, now.commit))) {
       throw new Failure(
-        `${to.commit.slice(0, 7)} doesn't follow ${now.commit.slice(0, 7)}, where the main line is. ` +
-          "Build from the main branch. If its history was rewritten, delete refs/main.json in the store.",
+        `${to.commit.slice(0, 7)} doesn't follow ${now.commit.slice(0, 7)}, where ${branchOf(project)} is. ` +
+          `Build from there. If its history was rewritten, delete refs/main.json in the store.`,
       );
     }
     return moved;
@@ -47,7 +47,9 @@ export async function reindex(project: Project): Promise<string> {
   await writePullList(project.store);
   const { flows, versions } = made.index;
   const left =
-    made.outside > 0 ? ` ${made.outside} builds are not on the main line and are left out.` : "";
+    made.outside > 0
+      ? ` ${made.outside} builds are not on ${branchOf(project)} and are left out.`
+      : "";
   const present = flows.filter((flow) => !flow.removed).length;
   return `${count(present, "flow")} in ${count(versions.length, "version")}.${left}`;
 }

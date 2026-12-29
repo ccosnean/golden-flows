@@ -98,18 +98,21 @@ export class Git {
       .map((file) => (file.startsWith(inside) ? file.slice(inside.length) : file));
   }
 
-  /** Where the work in this folder left the main branch: `since`, or what looks like that branch. */
-  async leftAt(since: string | undefined): Promise<string> {
+  /** Where this work left the branch it goes to: `since`, the one in the settings, or what looks like it. */
+  async leftAt(since: string | undefined, named: string | undefined): Promise<string> {
     const branches =
       since === undefined
-        ? ["origin/HEAD", "origin/main", "main", "origin/master", "master"]
+        ? named !== undefined
+          ? [`origin/${named}`, named]
+          : ["origin/HEAD", "origin/main", "main", "origin/master", "master"]
         : [await this.commit(since)];
     for (const branch of branches) {
       const left = await this.text("merge-base", "HEAD", branch).catch(() => "");
       if (left !== "") return left;
     }
     throw new Failure(
-      "Git can't find where this work left the main branch. Say it with --since <branch or commit>.",
+      `Git can't find where this work left ${named ?? "the main branch"}. ` +
+        "Say it with --since <branch or commit>.",
     );
   }
 

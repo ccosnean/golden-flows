@@ -34,7 +34,13 @@ export function Switcher() {
     { keys: ["p"], does: "Pull requests", run: show },
     ...(pull === undefined
       ? []
-      : [{ keys: ["shift+p"], does: "Back to main", run: () => void switchTo(undefined) }]),
+      : [
+          {
+            keys: ["shift+p"],
+            does: "Back to the current flows",
+            run: () => void switchTo(undefined),
+          },
+        ]),
   ]);
   return (
     <div className="flex min-w-0 items-center gap-1.5">
@@ -66,7 +72,7 @@ export function Switcher() {
             className="control whitespace-nowrap"
             onClick={() => void switchTo(undefined)}
           >
-            <CloseIcon /> Back to main
+            <CloseIcon /> Back to the current flows
           </button>
         </>
       )}

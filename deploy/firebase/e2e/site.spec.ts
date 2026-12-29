@@ -376,7 +376,7 @@ test("lets an owner delete a project, with everything in it", async ({ page }) =
   await page.goto("/night-bus/settings#delete");
   await page.getByRole("button", { name: "Delete project…" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("1 version of its main line");
+  await expect(dialog).toContainText("1 version and");
   const send = dialog.getByRole("button", { name: "Delete for good" });
   await expect(send).toBeDisabled();
   await dialog.getByLabel("Address of the project").fill("night-bus");

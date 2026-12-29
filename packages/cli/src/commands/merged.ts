@@ -2,7 +2,7 @@ import { paths, type Report, readBuild, readRef, readReport } from "@goldenflows
 import { judgeBuilds, mainBuilds, readDocument } from "@goldenflows/store";
 import { exit, Failure } from "../failure.ts";
 import { Git, pullOf } from "../git.ts";
-import { identity, type Project } from "../project.ts";
+import { branchOf, identity, type Project } from "../project.ts";
 import { count } from "../publish.ts";
 import type { Outcome } from "./check.ts";
 
@@ -28,7 +28,7 @@ export async function merged(project: Project, name: string): Promise<Outcome> {
   const after = line[at];
   if (after === undefined) {
     throw new Failure(
-      `${commit.slice(0, 7)} has no build on the main line. Run: goldenflows build`,
+      `${commit.slice(0, 7)} has no build on ${branchOf(project)}. Run: goldenflows build`,
     );
   }
   const before = line[at - 1];
@@ -72,7 +72,7 @@ export async function merged(project: Project, name: string): Promise<Outcome> {
   return {
     code: exit.failed,
     text: [
-      `${count(surprises.length, "flow")} changed on the main line in a way that no pull request showed:`,
+      `${count(surprises.length, "flow")} changed on ${branchOf(project)} in a way that no pull request showed:`,
       ...surprises.map(({ id, title, status }) => `  - ${title}, ${id}: ${status}`),
       names === "" ? "No pull request was merged." : `Merged since ${since}: ${names}.`,
       ...(unseen.length > 0
