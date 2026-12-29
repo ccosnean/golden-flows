@@ -17,6 +17,9 @@ One version covers the whole repo. The format is numbered separately, in every d
   the scripts `set-up` and `prepare-site`, reads the same `site.json`, and says itself how long old builds are kept.
 - [goldenflows.web.app](https://goldenflows.web.app): what it does, a live demo, and a guide for agents that add Golden
   Flows to an app.
+- Viewer: the size and the theme don't change each other anymore, and stay as you picked them from flow to flow. What
+  isn't recorded together can't be picked, and the page says so.
+- A guide on [how expected is told from not expected, and why names decide it](docs/naming-flows.md), also for agents.
 
 ## 0.2.0
 

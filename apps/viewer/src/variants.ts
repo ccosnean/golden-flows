@@ -4,9 +4,11 @@ import { sentence } from "./format.ts";
 export interface Choice {
   readonly id: string;
   readonly title: string;
-  /** The variant that picking it shows, when the flow has one. */
+  /** The variant that picking it shows, when there is one. */
   readonly variant?: string;
-  /** What picking it changes on other axes, because the flow isn't recorded in both. */
+  /** What is shown on other axes, that the flow isn't recorded in together with this. */
+  readonly notWith?: string;
+  /** What picking it changes on other axes. Only for what can't be reached in another way. */
   readonly instead?: string;
 }
 
@@ -25,7 +27,10 @@ type Variants = Index["variants"];
 const titleOf = ({ id, title }: Pick<Option, "id" | "title">): string =>
   title ?? sentence(id.replaceAll("-", "_"));
 
-/** What can be picked for a flow that is recorded in `recorded`, while it shows `shown`. */
+/**
+ * What can be picked for a flow that is recorded in `recorded`, while it shows `shown`. Picking on one axis
+ * leaves the others as they are.
+ */
 export function axisChoices(
   index: Pick<Index, "axes" | "variants">,
   recorded: readonly string[],
@@ -33,6 +38,7 @@ export function axisChoices(
 ): AxisChoices[] {
   const axes = (index.axes ?? []).filter((axis) => axis.options.length > 1);
   const current = index.variants[shown];
+  const near = reachable(index.variants, recorded, shown);
   return axes.map((axis) => ({
     id: axis.id,
     title: titleOf(axis),
@@ -40,38 +46,58 @@ export function axisChoices(
     ...(current &&
       axis.options[0]?.width !== undefined && { size: `${current.width} × ${current.height}` }),
     choices: axis.options.map((option) => {
-      const variant = nearest(index.variants, recorded, shown, axis.id, option.id);
-      if (variant === undefined) return { id: option.id, title: titleOf(option) };
+      const choice = { id: option.id, title: titleOf(option) };
+      const has = (variant: string): boolean =>
+        index.variants[variant]?.options?.[axis.id] === option.id;
+      const wanted = { ...current?.options, [axis.id]: option.id };
+      const variant = closest(index, recorded.filter(has), wanted);
+      if (variant === undefined) return choice;
       const others = axes.filter(
         ({ id }) =>
           id !== axis.id && index.variants[variant]?.options?.[id] !== current?.options?.[id],
       );
-      const instead = others
-        .map(({ id, options }) => {
-          const other = options.find((one) => one.id === index.variants[variant]?.options?.[id]);
-          return other && titleOf(other);
-        })
-        .join(", ");
-      return { id: option.id, title: titleOf(option), variant, ...(instead && { instead }) };
+      if (current === undefined || others.length === 0) return { ...choice, variant };
+      const titles = (from: Options): string =>
+        others
+          .map(({ id, options }) => options.find((one) => one.id === from?.[id]))
+          .map((one) => one && titleOf(one))
+          .filter((title) => title !== undefined)
+          .join(", ");
+      return near.some(has)
+        ? { ...choice, notWith: titles(current.options) }
+        : { ...choice, variant, instead: titles(index.variants[variant]?.options) };
     }),
   }));
 }
 
-/** The recorded variant with this option that differs least from the one shown. */
-function nearest(
-  variants: Variants,
+type Options = Variants[string]["options"];
+
+/** How many axes two variants differ on. */
+const apart = (a: Options = {}, b: Options = {}): number =>
+  [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((id) => a[id] !== b[id]).length;
+
+/** The recorded variants that someone gets to by changing one axis at a time. */
+function reachable(variants: Variants, recorded: readonly string[], shown: string): string[] {
+  const found = [shown];
+  for (const at of found) {
+    for (const next of recorded) {
+      if (found.includes(next)) continue;
+      if (apart(variants[at]?.options, variants[next]?.options) === 1) found.push(next);
+    }
+  }
+  return found;
+}
+
+/** The recorded variant that is most like the wanted one. */
+export function closest(
+  { variants }: Pick<Index, "variants">,
   recorded: readonly string[],
-  shown: string,
-  axis: string,
-  option: string,
+  wanted: Options,
 ): string | undefined {
-  const current = variants[shown]?.options ?? {};
-  let best: { variant: string; same: number } | undefined;
+  let best: { readonly variant: string; readonly apart: number } | undefined;
   for (const variant of recorded) {
-    const options = variants[variant]?.options ?? {};
-    if (options[axis] !== option) continue;
-    const same = Object.keys(current).filter((id) => options[id] === current[id]).length;
-    if (best === undefined || same > best.same) best = { variant, same };
+    const distance = apart(variants[variant]?.options, wanted);
+    if (best === undefined || distance < best.apart) best = { variant, apart: distance };
   }
   return best?.variant;
 }

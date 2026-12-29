@@ -30,6 +30,7 @@ import { featureOf, labelOf } from "../filters.ts";
 import { focusedItem, focusItem, moveFocus } from "../focus.ts";
 import { dateOf, flagText, human, sentence } from "../format.ts";
 import { useIndex, useReport } from "../line.ts";
+import { lookIn, rememberLook } from "../look.ts";
 import { statuses, statusIn } from "../pull.ts";
 import { orderOf } from "../report.ts";
 import { useSeen } from "../seen.ts";
@@ -74,7 +75,10 @@ function Journey({ data }: { data: FlowPageData }) {
   // An address can name a screen that another version or variant doesn't have.
   const walking = search.step && Math.min(Number(search.step), flow.steps.length);
   const axes = axisChoices(index, Object.keys(summary.variants), data.variant);
-  const pick = (variant: string): void => go({ variant });
+  const pick = (variant: string): void => {
+    rememberLook(index, variant);
+    go({ variant });
+  };
   const walk = (step: number | undefined): void => go({ step });
 
   useEffect(() => rememberFlow(summary.id), [summary.id]);
@@ -349,13 +353,21 @@ function everyFlow(index: Index, shown: FlowSummary): string[] {
 }
 
 /** The address of another flow in the list, shown the same way as this one. */
-function addressOf(id: string, { variant }: FlowPageData, index: Index, search: FlowQuery) {
+function addressOf(
+  id: string,
+  { variant, summary }: FlowPageData,
+  index: Index,
+  search: FlowQuery,
+) {
   const [feature = "", name = ""] = id.split("/");
   const { page, flows, query } = listFrom(index.line);
   const stop = flows.find((one) => one.id === id);
   // A change can be in some variants only: then it is shown in one of those.
-  const [first = variant] = stop?.variants ?? [];
-  const shown = stop?.variants === undefined || stop.variants.includes(variant) ? variant : first;
+  const recorded =
+    stop?.variants ?? Object.keys(index.flows.find((one) => one.id === id)?.variants ?? {});
+  // This flow may not have what was picked. The next one can. An address with another variant goes first.
+  const isPicked = lookIn(index, Object.keys(summary.variants)) === variant;
+  const shown = lookIn(index, recorded, isPicked ? undefined : variant);
   const range = page === "changes" && stop !== undefined ? query : {};
   const from = textOf(range["from"]);
   const to = textOf(range["to"]);

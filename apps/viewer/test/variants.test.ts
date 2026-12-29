@@ -1,6 +1,6 @@
 import type { Index } from "@goldenflows/core";
 import { describe, expect, it } from "vitest";
-import { axisChoices, nextOn, variantTitle } from "../src/variants.ts";
+import { axisChoices, closest, nextOn, variantTitle } from "../src/variants.ts";
 
 const screens = {
   phone: { width: 393, height: 852 },
@@ -58,9 +58,22 @@ describe("what can be picked", () => {
     });
   });
 
-  it("goes to the closest that is recorded, and says what else changes", () => {
-    expect(pick("dark", "screen", "tablet")).toMatchObject({ variant: "tablet", instead: "Light" });
-    expect(pick("dark", "text", "very-large")).toMatchObject({ variant: "large" });
+  it("never changes another axis, and says what isn't recorded together", () => {
+    expect(pick("dark", "screen", "tablet")).toEqual({
+      id: "tablet",
+      title: "Large tablet",
+      notWith: "Dark",
+    });
+    expect(pick("tablet", "theme", "dark")).toMatchObject({ notWith: "Large tablet" });
+    expect(pick("dark", "text", "very-large")?.variant).toBeUndefined();
+  });
+
+  it("still leads to a recording that differs on every axis, when nothing is in between", () => {
+    const recorded = ["dark", "tablet"];
+    expect(pick("dark", "screen", "tablet", recorded)).toMatchObject({
+      variant: "tablet",
+      instead: "Light",
+    });
   });
 
   it("has nothing to go to for what a flow isn't recorded in", () => {
@@ -83,6 +96,13 @@ describe("what can be picked", () => {
     expect(next("dark", 1)).toBe("default");
     expect(next("default", 1, ["default", "tablet"])).toBeUndefined();
   });
+});
+
+it("finds what is most like the wanted one", () => {
+  const wanted = index.variants["tablet-large"]?.options;
+  expect(closest(index, all, wanted)).toBe("tablet-large");
+  expect(closest(index, ["default", "dark", "large"], wanted)).toBe("large");
+  expect(closest(index, [], wanted)).toBeUndefined();
 });
 
 it("names a variant as people call it", () => {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 /** Only these are kept: simple enough that what comes back can be checked. */
-type Kept = { number: number; boolean: boolean };
+type Kept = { number: number; boolean: boolean; string: string };
 
 /** What this browser kept under `key`, when it lets us. */
 export function readRemembered<K extends keyof Kept>(

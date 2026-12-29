@@ -18,9 +18,6 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
           FlowOption('dark', brightness: Brightness.dark),
         ]),
       ],
-      skip: [
-        {'screen': 'small-phone', 'theme': 'dark'},
-      ],
     ),
   );
   await testMain();
