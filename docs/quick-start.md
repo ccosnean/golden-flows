@@ -15,7 +15,7 @@ With Node 22.18 or newer there is nothing to install: write `npx goldenflows` wh
 ```bash
 platform=macos-arm64     # or linux-x64, linux-arm64
 mkdir -p ~/.local/bin
-curl -fsSL https://github.com/ccosnean/golden-flows/releases/latest/download/goldenflows-$platform.tar.gz |
+curl -fsSL https://github.com/ccosnean/goldenflows/releases/latest/download/goldenflows-$platform.tar.gz |
   tar -xz -C ~/.local/bin
 goldenflows --version
 ```
@@ -109,7 +109,7 @@ already? Then ask an owner of it for a project and a key, and:
 
 1. Add its address to `goldenflows.json`: `"site": "https://my-flows.web.app/corner-shop/"`.
 2. Keep the key as the secret `GOLDENFLOWS_API_KEY` of the repository.
-3. `goldenflows init --tool ccosnean/golden-flows` writes the workflows that record and judge every pull
+3. `goldenflows init --tool ccosnean/goldenflows` writes the workflows that record and judge every pull
    request. Commit them, and start `flows-main` once by hand.
 
 Without GitHub, `GOLDENFLOWS_API_KEY=<key> goldenflows build --complete` sends a build there. [Reading a report](reading-a-report.md) is for whoever looks at one.

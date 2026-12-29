@@ -142,7 +142,7 @@ address as its ID and no fields. Deleting it takes that away. The site itself ca
      GitHub under **Settings → Secrets and variables → Actions**, or with `gh secret set GOLDENFLOWS_API_KEY`.
    - Put the address of the project in `goldenflows.json`:
      `"site": "https://my-flows.web.app/corner-shop/"`.
-   - `goldenflows init --tool ccosnean/golden-flows` writes the workflows. Commit them.
+   - `goldenflows init --tool ccosnean/goldenflows` writes the workflows. Commit them.
    - Start `flows-main` once by hand. It records the first version, which pull requests are compared with.
 
 **Somewhere else than GitHub**, or from your own computer, the command does the same. With a key it sends the build

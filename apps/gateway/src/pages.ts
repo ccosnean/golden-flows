@@ -1,7 +1,7 @@
 import { type Listed, paths } from "@goldenflows/core";
 import type { Person } from "./access.ts";
 
-const TOOL = "ccosnean/golden-flows";
+const TOOL = "ccosnean/goldenflows";
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 const escaped = (text: string): string =>

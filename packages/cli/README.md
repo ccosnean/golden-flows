@@ -2,7 +2,7 @@
 
 The command line of [Golden Flows](https://goldenflows.web.app): what an app looks like, journey by journey, and
 what changed. `npx goldenflows init` starts a project, and the
-[quick start](https://github.com/ccosnean/golden-flows/blob/main/docs/quick-start.md) goes on from there.
+[quick start](https://github.com/ccosnean/goldenflows/blob/main/docs/quick-start.md) goes on from there.
 
 It works on a project: a folder with a `goldenflows.json`.
 

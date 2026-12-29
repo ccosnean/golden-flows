@@ -13,7 +13,7 @@ const help = `The flows of your apps, on a site in your own Firebase project.
 
 Run it in a folder only for the site: setup writes site.json there, and deploy reads it.
 goldenflows host setup, without anything else, lists its options.
-The guide: https://github.com/ccosnean/golden-flows/blob/main/deploy/firebase/README.md`;
+The guide: https://github.com/ccosnean/goldenflows/blob/main/deploy/firebase/README.md`;
 
 /** `goldenflows host`. `gateway` is the function of the site, when it isn't the one this repo builds. */
 export async function host(argv: readonly string[], gateway?: string): Promise<number> {

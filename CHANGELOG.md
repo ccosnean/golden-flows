@@ -9,6 +9,8 @@ One version covers the whole repo. The format is numbered separately, in every d
   **For a project that is there already:** use the new SDK, `package:goldenflows/goldenflows.dart`, and run
   `npx goldenflows init --tool … --force`. It renames `golden-flows.json` and writes the workflows again. The old names of
   the file, the key and the other variables are still understood, so a secret can stay as it is.
+  The repository on GitHub has the new name too, and **GitHub doesn't redirect workflows**: until they are written again,
+  they stop with "repository not found".
 - **Nothing has to be cloned anymore.** The SDK is on pub.dev, `flutter pub add dev:goldenflows`, and the command on
   npm, `npx goldenflows`. The one file without Node is still in every release.
 - **Host it with one command:** `npx goldenflows host` sets up your Firebase project and deploys the site. It replaces

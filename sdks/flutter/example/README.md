@@ -24,5 +24,5 @@ GOLDENFLOWS_OUT=$PWD/.goldenflows/recording flutter test --tags flow
 npx goldenflows serve
 ```
 
-[A small shop](https://github.com/ccosnean/golden-flows/tree/main/examples/flutter_demo) has many more, on several
+[A small shop](https://github.com/ccosnean/goldenflows/tree/main/examples/flutter_demo) has many more, on several
 screens and in dark mode.

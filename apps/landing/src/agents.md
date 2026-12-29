@@ -102,7 +102,7 @@ Run the project's own tests and `flutter analyze` first. Then tell the person:
 
 Then offer the next steps, and **don't do them without a yes**, because they need an account, a secret or money:
 
-- **Every pull request gets a report:** `npx goldenflows init --tool ccosnean/golden-flows` writes workflows for GitHub.
+- **Every pull request gets a report:** `npx goldenflows init --tool ccosnean/goldenflows` writes workflows for GitHub.
   They need a site to publish to.
 - **A site for the team**, on their own Firebase project: **REPO**/blob/main/deploy/firebase/README.md
 

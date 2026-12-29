@@ -12,7 +12,7 @@ flutter pub add dev:goldenflows
 ```
 
 That is enough for a first flow. The
-[quick start](https://github.com/ccosnean/golden-flows/blob/main/docs/quick-start.md) has one, and the command that
+[quick start](https://github.com/ccosnean/goldenflows/blob/main/docs/quick-start.md) has one, and the command that
 shows it.
 
 To change how your app is recorded, say it once in `test/flutter_test_config.dart`:
