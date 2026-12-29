@@ -1,10 +1,10 @@
 # Keeps the site up to date with __BRANCH__. After a merge it takes screenshots, publishes them, and says when
 # __BRANCH__ became something that no pull request had shown. On a tag it marks which version that shipped.
 name: goldenflows-update-site
+# Empty after a merge: GitHub then takes the first line of the commit. An expression only has all of it.
 run-name: >-
   ${{ github.ref_type == 'tag' && format('Mark release {0}', github.ref_name) ||
-  github.event_name == 'push' && format('Show merged changes: {0}', github.event.head_commit.message) ||
-  'Update the site' }}
+  github.event_name == 'workflow_dispatch' && 'Update the site' || '' }}
 
 on:
   push:
