@@ -13,6 +13,7 @@ One version covers the whole repo. The format is numbered separately, in every d
   messages say its name. A pull request from that branch to another one isn't compared, and its check says so.
 - Nothing is recorded at night anymore. `goldenflows stable` still finds flows that differ from themselves.
 - The pull requests and commits in the public demo are real ones, on [GitHub](https://github.com/ccosnean/corner-shop).
+- The public page and its demo are never an old copy that a browser kept.
 
 ## 0.3.0
 

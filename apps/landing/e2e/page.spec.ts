@@ -95,3 +95,14 @@ test("every link inside it leads somewhere", async ({ page, url }) => {
     else expect((await page.request.get(new URL(link, url).href)).ok(), link).toBe(true);
   }
 });
+
+test("is never an old one, and what can't change is kept", async ({ page, url }) => {
+  const kept = async (path: string) =>
+    (await page.request.get(url + path)).headers()["cache-control"] ?? "";
+  for (const path of ["", "agents.md", "demo/", "demo/data/index/pulls.json"]) {
+    expect(await kept(path), path).toBe("no-cache");
+  }
+  await page.goto(url);
+  const picture = await page.locator('img[src^="/pictures/"]').first().getAttribute("src");
+  expect(await kept(picture?.slice(1) ?? "")).toContain("immutable");
+});
