@@ -30,6 +30,12 @@ export interface Change {
   readonly removed?: Readonly<Record<string, string>>;
 }
 
+/**
+ * The version that the shop on GitHub names, of itself and of the SDK. It isn't the one of this repo: every
+ * commit there has it, so with another one the links of the demo lead nowhere until publish.ts put the shop there again.
+ */
+export const shopVersion = "0.4.0";
+
 /** Where the shop is on GitHub, and where its flows can be seen. */
 export const github = "https://github.com/ccosnean/corner-shop";
 export const site = "https://goldenflows.web.app/demo/";
