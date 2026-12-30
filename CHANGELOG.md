@@ -2,6 +2,14 @@
 
 One version covers the whole repo. The format is numbered separately, in every document's `schema`.
 
+## Next
+
+- **A pull request that changes no flow is left alone:** no report or link in its description, no note after the merge, and it
+  isn't in the list on the site. There still is one when a screen isn't checked anymore or a flow failed.
+  **For a project that is there already:** run `npx goldenflows init --tool … --force`.
+- A merge into `main` of this repository deploys the public page, and one with a new version releases it on npm, pub.dev
+  and GitHub.
+
 ## 0.4.1
 
 - The open pull requests of the public demo stay open when its history is written anew.

@@ -58,6 +58,10 @@ jobs:
           note="⏳ **Merged.** \`$BRANCH\` is being recorded, so the site doesn't show it yet. [Follow it]($RUN_URL)"
           pull="repos/$GH_REPO/pulls/$number"
           body="$(gh api "$pull" --jq '.body // ""')"
+          if [[ "$body" != *"<!-- golden-flows:start -->"* ]]; then
+            echo "It has no report: no flow changed with it."
+            exit 0
+          fi
           printf '%s' "$body" | jq -Rrsj --arg note "$note" "$WITH_NOTE" > "$RUNNER_TEMP/after.md"
           gh api --method PATCH "$pull" --field "body=@$RUNNER_TEMP/after.md" --silent
 
@@ -168,6 +172,11 @@ jobs:
           fi
           pull="repos/$GH_REPO/pulls/$NUMBER"
           body="$(gh api "$pull" --jq '.body // ""')"
+          # Nothing changed with it and nothing went wrong: then there is nothing to say.
+          if [[ "$note" == "✅"* && "$body" != *"<!-- golden-flows:"* ]]; then
+            echo "It has no report: no flow changed with it."
+            exit 0
+          fi
           printf '%s' "$body" | jq -Rrsj --arg note "$note" "$WITH_NOTE" > "$RUNNER_TEMP/after.md"
           gh api --method PATCH "$pull" --field "body=@$RUNNER_TEMP/after.md" --silent
 

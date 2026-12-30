@@ -14,9 +14,8 @@ import {
 import { cpus, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import manifest from "../package.json" with { type: "json" };
 import { flutterRun, goldenFlows, record, run } from "./run.ts";
-import { type Change, changes } from "./versions.ts";
+import { type Change, changes, shopVersion } from "./versions.ts";
 
 const demo = fileURLToPath(new URL("..", import.meta.url));
 const root = fileURLToPath(new URL("../../..", import.meta.url));
@@ -272,12 +271,12 @@ export class Repo {
     await rm(join(this.folder, "pubspec.lock"));
     const pubspec = join(this.folder, "pubspec.yaml");
     const before = await readFile(pubspec, "utf8");
-    const after = before.replace(
+    const own = before.replace(
       "  goldenflows:\n    path: ../../sdks/flutter\n",
-      `  goldenflows: ^${manifest.version}\n`,
+      `  goldenflows: ^${shopVersion}\n`,
     );
-    if (after === before) throw new Error("pubspec.yaml doesn't take the SDK from its folder.");
-    await writeFile(pubspec, after);
+    if (own === before) throw new Error("pubspec.yaml doesn't take the SDK from its folder.");
+    await writeFile(pubspec, own.replace(/^version: .*$/m, `version: ${shopVersion}`));
   }
 
   cli(args: readonly string[]): Promise<string> {

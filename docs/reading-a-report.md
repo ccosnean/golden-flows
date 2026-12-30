@@ -1,10 +1,16 @@
 # Reading a report
 
-Every pull request that touches code gets one, in its description. An agent gets the same one from
+Every pull request that changes a flow gets one, in its description. An agent gets the same one from
 `goldenflows check` before it opens the pull request. It says what the app looks like now that it
 didn't before, held against what the author said would change.
 
 How it knows, step by step: [expected or not, and why names matter](naming-flows.md).
+
+**Nothing changed? Then nothing is written.** A pull request without a different flow gets no report and no link,
+and isn't in the list on the site. The check `flows` still says that it was compared. There is a report when a screen
+isn't checked anymore or a flow failed, because nobody would notice that otherwise. A file that was edited without
+an effect, or a flow that is known to be unstable, is no reason for one. When a later push takes every change back,
+the report goes away again.
 
 **It blocks nothing.** It is there so that whoever decides has seen it.
 

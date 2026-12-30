@@ -9,6 +9,7 @@ import {
   type Flow,
   flowId,
   type Index,
+  isWorthShowing,
   type JudgeSettings,
   judge,
   type Line,
@@ -23,6 +24,7 @@ import {
   readBuild,
   readHistory,
   readRef,
+  readReport,
   readUnstable,
   type StoredBuild,
   type Unstable,
@@ -279,14 +281,18 @@ export async function putUnstable(store: Store, unstable: Unstable): Promise<voi
   await store.write(paths.unstable, toBytes(`${JSON.stringify(unstable, null, 2)}\n`));
 }
 
-/** Writes the list of pull requests from their refs. */
+/** Writes the list of pull requests from their refs, without those that change nothing anybody would see. */
 export async function writePullList(store: Store): Promise<void> {
   await store.update(paths.pullList, () => pullList(store));
 }
 
 async function pullList(store: Store): Promise<Uint8Array> {
-  const refs = await pullRefs(store);
-  const pulls = refs.map(
+  const refs = await mapInTurns(await pullRefs(store), async (ref) => {
+    const report = await readDocument(store, paths.report(Number(ref.name)), readReport);
+    // An old one has no report, so nobody knows.
+    return report === undefined || isWorthShowing(report) ? [ref] : [];
+  });
+  const pulls = refs.flat().map(
     ({ name, title, state = "open", author, url, updated, changes }): Pull => ({
       number: Number(name),
       title: title ?? `Pull request ${name}`,

@@ -1,5 +1,5 @@
 # Takes screenshots of what a pull request makes of the app, compares them with __BRANCH__, and writes what
-# changed into its description. It blocks nothing.
+# changed into its description. It blocks nothing. When no flow changed, the description stays as it is.
 #
 # The first job runs the code of the pull request, so it gets no key and no rights. The second one has the
 # key, and never runs that code.
@@ -185,7 +185,13 @@ jobs:
               --description "$RUNNER_TEMP/before.md")"
           fi
           printf '%s' "$body" > "$RUNNER_TEMP/after.md"
-          gh api --method PATCH "$pull" --field "body=@$RUNNER_TEMP/after.md" --silent
+          if ! cmp -s "$RUNNER_TEMP/before.md" "$RUNNER_TEMP/after.md"; then
+            gh api --method PATCH "$pull" --field "body=@$RUNNER_TEMP/after.md" --silent
+          fi
+          # Without a report there is nothing to look at on the site.
+          if grep -q "golden-flows:start" "$RUNNER_TEMP/after.md"; then
+            echo "shown=yes" >> "$GITHUB_OUTPUT"
+          fi
           if [ -f "$RUNNER_TEMP/recording/bundle.json" ]; then
             echo "said=$(goldenflows report "$NUMBER" | sed -n 's/^### Flows: //p')" >> "$GITHUB_OUTPUT"
           fi
@@ -194,11 +200,13 @@ jobs:
         env:
           COMPARED: ${{ steps.compare.outcome }}
           SAID: ${{ steps.compare.outputs.said }}
+          SHOWN: ${{ steps.compare.outputs.shown }}
         run: |
           # The check is green whatever changed: the report blocks nothing.
           state=success
           url="$(jq -r '.site // empty' goldenflows.json || true)"
           url="${url:+${url%/}/#/pull-$NUMBER/changes}"
+          [ "$SHOWN" = yes ] || url="$RUN_URL"
           if [ "$COMPARED" != success ]; then
             state=error SAID="${SAID:-The flows could not be compared}" url="$RUN_URL"
           elif [ -z "$SAID" ]; then
@@ -238,6 +246,7 @@ jobs:
           said="$(sed -n 's/^### Flows: //p' <<< "$report")"
           url="$(jq -r '.site // empty' goldenflows.json || true)"
           url="${url:+${url%/}/#/pull-$NUMBER/changes}"
+          grep -q "golden-flows:start" "$RUNNER_TEMP/after.md" || url="$RUN_URL"
           gh api "repos/$GH_REPO/statuses/$COMMIT" --silent --raw-field context=flows \
             --raw-field state=success --raw-field "description=${said:0:140}" \
             --raw-field "target_url=${url:-$RUN_URL}"

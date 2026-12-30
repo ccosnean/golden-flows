@@ -1,9 +1,11 @@
 name: release
 
-# A tag such as v0.2.0 makes a release with the CLI as one file for each platform.
+# A tag such as v0.2.0 makes a release with the CLI as one file for each platform, and publishes the packages on
+# npm and pub.dev. The deploy workflow makes the tag and starts this after a merge with a new version.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -23,7 +25,7 @@ jobs:
           persist-credentials: false
       - name: Check that the tag is the version
         run: test "$TAG" = "v$(jq -r .version package.json)"
-      - run: gh release create "$TAG" --draft --title "$TAG" --notes "See CHANGELOG.md"
+      - run: gh release view "$TAG" || gh release create "$TAG" --draft --title "$TAG" --notes "See CHANGELOG.md"
 
   binary:
     needs: create
@@ -52,7 +54,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm binary
       - run: tar -czf "$ARCHIVE" -C packages/cli/binary goldenflows
-      - run: gh release upload "$GITHUB_REF_NAME" "$ARCHIVE"
+      - run: gh release upload "$GITHUB_REF_NAME" "$ARCHIVE" --clobber
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -68,3 +70,34 @@ jobs:
       GH_REPO: ${{ github.repository }}
     steps:
       - run: gh release edit "$GITHUB_REF_NAME" --draft=false --latest
+
+  # Both know this repository and this file, so no token is kept anywhere: docs/releasing.md.
+  npm:
+    needs: create
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TURBO_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm npm-package
+      - run: npm publish ./packages/npm/out
+
+  pub-dev:
+    needs: create
+    permissions:
+      contents: read
+      id-token: write
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+    with:
+      working-directory: sdks/flutter

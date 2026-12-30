@@ -1,0 +1,112 @@
+name: deploy
+
+# After every merge whose checks passed: the public page goes to Firebase, and a version that wasn't released
+# yet gets its tag. The release workflow does the rest.
+on:
+  workflow_run:
+    workflows: [check]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  COMMIT: ${{ github.event.workflow_run.head_sha }}
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  page:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # One after the other, or an older page could arrive last.
+    concurrency: deploy-page
+    permissions:
+      contents: read
+      # Signs in to Google as this workflow. No key is kept anywhere.
+      id-token: write
+    env:
+      TURBO_TELEMETRY_DISABLED: "1"
+      TURBO_CONCURRENCY: "2"
+    steps:
+      - id: newest
+        name: Is it still the newest?
+        run: |
+          if [ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$COMMIT" ]; then
+            echo "yes=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "Something newer was merged. That is deployed when its checks pass."
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.newest.outputs.yes
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.newest.outputs.yes
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.newest.outputs.yes
+        with:
+          node-version-file: .nvmrc
+      - name: Read the Flutter version
+        if: steps.newest.outputs.yes
+        id: flutter
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        if: steps.newest.outputs.yes
+        with:
+          flutter-version: ${{ steps.flutter.outputs.version }}
+      - if: steps.newest.outputs.yes
+        run: pnpm install --frozen-lockfile
+      - if: steps.newest.outputs.yes
+        run: pnpm page
+      - name: Do the links of the demo lead somewhere?
+        if: steps.newest.outputs.yes
+        run: |
+          here="$(jq -r .main examples/flutter_demo/.goldenflows/shop/pulls.json)"
+          there="$(gh api repos/ccosnean/corner-shop/commits/main --jq .sha)"
+          if [ "$here" != "$there" ]; then
+            echo "The shop of the demo changed, and its repository on GitHub didn't. Put it there first:"
+            echo "  pnpm --filter @goldenflows/flutter-demo history"
+            echo "  pnpm --filter @goldenflows/flutter-demo publish-shop --yes"
+            echo "Then run this job again. Until then the page stays as it is."
+            exit 1
+          fi
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        if: steps.newest.outputs.yes
+        with:
+          project_id: goldenflows
+          workload_identity_provider: projects/348630364817/locations/global/workloadIdentityPools/github/providers/goldenflows
+          service_account: deploy-page@goldenflows.iam.gserviceaccount.com
+      - name: Deploy
+        if: steps.newest.outputs.yes
+        run: |
+          pnpm --filter @goldenflows/deploy-firebase exec firebase deploy \
+            --config "$PWD/apps/landing/firebase.json" --project goldenflows --only hosting --non-interactive
+
+  release:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency: deploy-release
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Release the version, if it is new
+        run: |
+          version="$(gh api "repos/$GH_REPO/contents/package.json?ref=$COMMIT" \
+            --header "Accept: application/vnd.github.raw+json" | jq -r .version)"
+          tag="v$version"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "$tag is released already."
+            exit 0
+          fi
+          if ! gh api "repos/$GH_REPO/git/ref/tags/$tag" --silent 2> /dev/null; then
+            gh api "repos/$GH_REPO/git/refs" --raw-field "ref=refs/tags/$tag" --raw-field "sha=$COMMIT" --silent
+          fi
+          # A tag that a workflow pushes starts nothing by itself.
+          gh workflow run release.yml --ref "$tag"
+          echo "Releasing $tag."

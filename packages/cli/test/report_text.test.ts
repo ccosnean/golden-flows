@@ -1,6 +1,6 @@
 import type { Report } from "@goldenflows/core";
 import { describe, expect, it } from "vitest";
-import { headline, intoDescription, reportText } from "../src/report_text.ts";
+import { headline, intoDescription, reportText, withoutReport } from "../src/report_text.ts";
 
 const nothing: Report = {
   schema: 2,
@@ -153,4 +153,12 @@ it("takes the place of the report before it, and leaves the rest alone", () => {
   expect(intoDescription("", next)).toBe(next);
   // Half a report is somebody's text.
   expect(intoDescription("<!-- golden-flows:start -->", next)).toContain(`start -->\n\n${next}`);
+});
+
+it("goes away without a trace, and leaves the rest alone", () => {
+  const old = reportText(nothing, {});
+  expect(withoutReport(`Before\n\n${old}\n\nAfter`)).toBe("Before\n\nAfter");
+  expect(withoutReport(intoDescription("Before", old))).toBe("Before");
+  expect(withoutReport(old)).toBe("");
+  expect(withoutReport("Mine \n")).toBe("Mine \n");
 });

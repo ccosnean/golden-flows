@@ -5,6 +5,7 @@ import {
   changesBetween,
   type Flow,
   isTold,
+  isWorthShowing,
   judge,
   makeLine,
   nextScope,
@@ -286,6 +287,7 @@ it("sets flows apart that differ by themselves, but not when they are removed", 
   const made = await report([before], [after], told);
   expect(made).toMatchObject({ verdict: "unchanged", flows: [{ judgement: "unstable" }] });
   expect((await report([before], [], told)).verdict).toBe("unexpected");
+  expect(isWorthShowing(made)).toBe(false);
 });
 
 it("says when screen code changed and no flow shows it", async () => {
@@ -297,4 +299,13 @@ it("says when screen code changed and no flow shows it", async () => {
   const seen = await report([blue], [at("cards", "block", "green")], { files, settings });
   expect(seen.blind).toEqual([]);
   expect(files.filter((file) => isTold(file, settings))).toEqual(["lib/cart.dart"]);
+});
+
+it("is worth showing when a flow changed or less is checked, not when a file was only edited", async () => {
+  const blue = at("cards", "block", "blue");
+  const edited = await report([blue], [blue], { files: ["goldenflows.json"] });
+  expect(edited).toMatchObject({ verdict: "reduced", reduced: [{ what: "file_edited" }] });
+  expect(isWorthShowing(edited)).toBe(false);
+  expect(isWorthShowing(await report([blue], [at("cards", "block", "green")]))).toBe(true);
+  expect(isWorthShowing({ flows: [], reduced: [{ what: "not_run" }] })).toBe(true);
 });

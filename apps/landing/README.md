@@ -14,7 +14,7 @@ pnpm page                                          # records the demo when neede
 pnpm --filter @goldenflows/landing serve          # shows it, with the headers of the real one
 ```
 
-To put it there, after `pnpm check`, as an owner of its Firebase project:
+Every merge into `main` [puts it there](../../docs/releasing.md). By hand, as an owner of its Firebase project:
 
 ```bash
 cd apps/landing
