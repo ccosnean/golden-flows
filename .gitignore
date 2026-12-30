@@ -1,7 +1,6 @@
 node_modules/
 dist/
 coverage/
-/packages/cli/binary/
 /packages/npm/out/
 /apps/landing/out/
 .turbo/

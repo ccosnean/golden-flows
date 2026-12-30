@@ -22,8 +22,7 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --coverage",
-    "e2e": "playwright test",
-    "binary": "node scripts/binary.ts"
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@goldenflows/core": "workspace:*",
@@ -37,7 +36,6 @@
     "@types/node": "catalog:",
     "@types/pngjs": "6.0.5",
     "@vitest/coverage-v8": "catalog:",
-    "postject": "1.0.0-alpha.6",
     "rolldown": "1.6.0",
     "typescript": "catalog:",
     "vitest": "catalog:",

@@ -285,7 +285,7 @@ export async function main(argv: readonly string[], openViewer: OpenViewer): Pro
   try {
     if (argv[0] === "host") {
       throw new Failure(
-        "This one file can't host a site. With Node: npx goldenflows host",
+        "This command can't host a site. The package on npm can: npx goldenflows host",
         exit.usage,
       );
     }

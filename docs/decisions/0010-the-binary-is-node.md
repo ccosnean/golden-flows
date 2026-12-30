@@ -1,5 +1,8 @@
 # 10. The single binary is Node with the CLI inside
 
+**Taken back after 0.4.2:** there is no single binary anymore. The command is on npm, hardly anybody took the file, and
+a release had to wait for a computer of every platform.
+
 **Decision:** `pnpm binary` bundles the CLI and the viewer into a copy of Node, with Node's own feature
 for that. Each platform's binary is made on that platform.
 

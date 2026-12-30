@@ -2,10 +2,10 @@
 
 **A merge into `main` does it**, once its checks have passed:
 
-| What                    | When                                     | Where it goes                                                           |
-| ----------------------- | ---------------------------------------- | ----------------------------------------------------------------------- |
-| The public page         | After every merge                        | [goldenflows.web.app](https://goldenflows.web.app)                      |
-| The packages, a release | After a merge with a version that is new | npm, pub.dev, and GitHub with the command as one file for each platform |
+| What                    | When                                     | Where it goes                                      |
+| ----------------------- | ---------------------------------------- | -------------------------------------------------- |
+| The public page         | After every merge                        | [goldenflows.web.app](https://goldenflows.web.app) |
+| The packages, a release | After a merge with a version that is new | npm, pub.dev and GitHub                            |
 
 So a new version is one pull request:
 

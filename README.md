@@ -18,8 +18,7 @@ You need Flutter 3.35 or newer, on macOS or Linux. Add the SDK:
 flutter pub add dev:goldenflows
 ```
 
-and run the command with Node 22.18 or newer. Without Node, it is also
-[one file](docs/quick-start.md#1-get-the-command) that needs nothing else.
+and run the command with Node 22.18 or newer:
 
 ```bash
 npx goldenflows init
@@ -44,7 +43,6 @@ pnpm demo           # records a small shop at six versions and opens it (a minut
 pnpm check          # everything CI checks
 pnpm practice       # judges pull requests that do right and wrong things to the demo
 pnpm emulators      # runs the shared site on Firebase's emulators and tests it (needs Java 25)
-pnpm binary         # makes the CLI as one file that needs no Node
 pnpm npm-package    # makes the package for npm, and tries it
 pnpm record         # records the demo as it is now: a running `pnpm demo` shows it as a draft
 ```
