@@ -2,7 +2,7 @@
 
 One version covers the whole repo. The format is numbered separately, in every document's `schema`.
 
-## Next
+## 0.4.2
 
 - **A pull request that changes no flow is left alone:** no report or link in its description, no note after the merge, and it
   isn't in the list on the site. There still is one when a screen isn't checked anymore or a flow failed.

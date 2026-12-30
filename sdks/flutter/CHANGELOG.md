@@ -1,3 +1,7 @@
+## 0.4.2
+
+- The code is the same as in 0.4.0.
+
 ## 0.4.1
 
 - The code is the same as in 0.4.0.
