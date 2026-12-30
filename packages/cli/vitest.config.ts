@@ -14,8 +14,6 @@ export default defineConfig({
     env: { PATH: [git, process.env["PATH"]].join(delimiter) },
     coverage: {
       include: ["src/**/*.ts"],
-      // Runs only inside the binary, and scripts/binary.ts tries that.
-      exclude: ["src/binary.ts"],
       reporter: ["text-summary", "lcov"],
       // The branches left are fallbacks the type checker asks for and data never reaches,
       // and the `serve` command, which e2e runs.

@@ -10,19 +10,6 @@ Linux.
 With Node 22.18 or newer there is nothing to install: write `npx goldenflows` wherever this guide says
 `goldenflows`. Or install it once, with `npm install -g goldenflows`.
 
-**Without Node**, take the one file that has everything inside:
-
-```bash
-platform=macos-arm64     # or linux-x64, linux-arm64
-mkdir -p ~/.local/bin
-curl -fsSL https://github.com/ccosnean/goldenflows/releases/latest/download/goldenflows-$platform.tar.gz |
-  tar -xz -C ~/.local/bin
-goldenflows --version
-```
-
-Not found? Then `~/.local/bin` isn't on your `PATH`: add `export PATH="$HOME/.local/bin:$PATH"` to
-`~/.zshrc` or `~/.bashrc`. A Mac with an Intel processor has no such file yet, and needs Node.
-
 ## 2. Name the project
 
 In the folder with your `pubspec.yaml`:

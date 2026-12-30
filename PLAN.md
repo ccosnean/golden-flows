@@ -50,7 +50,7 @@ Everything is an object named by the SHA-256 of its content, like git:
 
 ### Stack
 
-- **Core and CLI:** TypeScript, so history, step matching and picture comparison are written once and also run in the browser. The CLI is a single binary, so Flutter repos need no Node.
+- **Core and CLI:** TypeScript, so history, step matching and picture comparison are written once and also run in the browser. The CLI is a package on npm.
 - **Viewer:** React and TypeScript, built with Vite into static HTML, CSS and JavaScript. TanStack Router keeps every filter and version in the address. Tailwind for styling, Radix only for menus and dialogs. No server rendering and no state library.
 - The viewer is built once and **loads flows from storage as they are needed**: a small list first, a flow's history when opened, pictures when visible. New flows never need a new build of the site.
 - It stays light: at most 150 KB of compressed JavaScript on first load, checked in CI.

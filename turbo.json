@@ -39,10 +39,6 @@
     "practice": {
       "dependsOn": ["^build", "practice:record"]
     },
-    "binary": {
-      "dependsOn": ["^build"],
-      "outputs": ["binary/**"]
-    },
     "npm-package": {
       "dependsOn": ["^build"],
       "inputs": [

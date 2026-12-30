@@ -8,8 +8,7 @@ Is there a `goldenflows.json` already? Then the app has it: run `npx goldenflows
 
 ## 1. Look before you change anything
 
-- It needs Flutter 3.35 or newer (`flutter --version`), macOS or Linux, a git repository, and Node 22.18 or newer. Is
-  Node missing? The quick start has the command as one file: **REPO**/blob/main/docs/quick-start.md
+- It needs Flutter 3.35 or newer (`flutter --version`), macOS or Linux, a git repository, and Node 22.18 or newer.
 - Does the project have a `.fvmrc`? Then write `fvm flutter` wherever this guide says `flutter`, and in `record` and
   `setup` of `goldenflows.json`.
 - Find out how the app starts: what `main()` sets up, where it gets its data, how it knows who is signed in. Look for
