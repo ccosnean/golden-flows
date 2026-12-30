@@ -2,7 +2,7 @@
 
 One version covers the whole repo. The format is numbered separately, in every document's `schema`.
 
-## Next
+## 0.4.1
 
 - The open pull requests of the public demo stay open when its history is written anew.
 - Viewer: a pull request starts with its screenshots. What was meant to change and what isn't checked anymore is in
