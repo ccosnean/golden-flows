@@ -387,6 +387,28 @@ describe("the steps of a workflow", () => {
     expect(log()).toBe(before);
   });
 
+  it("write nothing when no flow changed, also after the merge", () => {
+    const commit = start();
+    download([signIn("blue"), welcome]);
+    const said = { SAID: "No flow changed", SHOWN: "" };
+    runJob("goldenflows-check-pull-request", "compare", judging(commit, said));
+    expect(saved().body).toBe("Why.");
+    expect(saved().checks.at(-1)).toBe("success: No flow changed, https://example.com/run");
+    save({ ...saved(), merged: 7 });
+    const sha = { GITHUB_SHA: "abcdef1234" };
+    const tell = (more: object) =>
+      runJob("goldenflows-update-site", "tell", {
+        ...{ NUMBER: "7", ...sha, RECORDED: "success", PUBLISHED: "yes", AS_SHOWN: "success" },
+        ...{ SITE: "", ...more },
+      });
+    expect(runJob("goldenflows-update-site", "merged", sha)).toContain("It has no report");
+    expect(tell({})).toContain("It has no report");
+    expect(saved().body).toBe("Why.");
+    // What went wrong is said all the same.
+    tell({ AS_SHOWN: "failure" });
+    expect(saved().body).toContain("what no pull request had shown");
+  });
+
   it("say when nothing was recorded, when flows failed, and leave newer work alone", () => {
     const commit = start();
     runJob("goldenflows-check-pull-request", "compare", judging(commit, { COMPLETE: "" }));
@@ -472,12 +494,12 @@ describe("the steps of a workflow", () => {
     expect(ended({ AS_SHOWN: "failure" })).toContain("what no pull request had shown");
     expect(ended({ RECORDED: "failure" })).toContain("some flows failed");
     expect(ended({ PUBLISHED: "", AS_SHOWN: "failure" })).toContain("the site doesn't show it");
-    // A description can be empty, and a push can come without a pull request.
-    save({ ...saved(), body: "", merged: undefined });
+    // A push can come without a pull request.
+    save({ ...saved(), merged: undefined });
     expect(runJob("goldenflows-update-site", "merged", sha)).toContain(
       "No pull request was merged",
     );
-    save({ ...saved(), merged: 7 });
+    save({ ...saved(), body: report, merged: 7 });
     runJob("goldenflows-update-site", "merged", sha);
     expect(saved().body).toContain("⏳ **Merged");
   });

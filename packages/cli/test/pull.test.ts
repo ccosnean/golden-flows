@@ -58,11 +58,11 @@ describe("pull requests", () => {
     await branchOff();
     const url = "https://example.com/7";
     await run("build", "--complete", "--pull", "7", "--title", "Green", "--url", url);
-    here.project.commit("Oh, blue then");
-    here.project.record([signIn("blue"), welcome]);
+    here.project.commit("Oh, red then");
+    here.project.record([signIn("red"), welcome]);
     await run("build", "--complete", "--pull", "7");
     expect(await list()).toEqual([
-      expect.objectContaining({ title: "Green", url, changes: { changed: 0, new: 0, removed: 0 } }),
+      expect.objectContaining({ title: "Green", url, changes: { changed: 1, new: 0, removed: 0 } }),
     ]);
 
     here.project.git("checkout", "--quiet", "main");
@@ -71,6 +71,25 @@ describe("pull requests", () => {
     expect(await list()).toMatchObject([{ number: 7, state: "merged" }]);
     expect((await run("close", "7")).out).toContain("is merged");
     expect(await labels()).toEqual(["#1", "#7"]);
+  });
+
+  it("is only in the list and the description while something is different", async () => {
+    await branchOff();
+    const about = join(here.project.root, "about.md");
+    here.project.write("about.md", "Why.");
+    const written = async () => (await run("report", "7", "--description", about)).out;
+    await run("build", "--complete", "--pull", "7");
+    expect(await list()).toHaveLength(1);
+    here.project.write("about.md", await written());
+    // The next push takes it back.
+    here.project.commit("As it was");
+    here.project.record([signIn("blue"), welcome]);
+    expect((await run("build", "--complete", "--pull", "7")).out).toContain("No flow changed");
+    expect(await list()).toEqual([]);
+    expect(await written()).toBe("Why.");
+    expect((await run("report", "7")).out).toContain("### Flows: No flow changed");
+    await run("reindex");
+    expect(await list()).toEqual([]);
   });
 
   it("can be closed, and opened again by a push", async () => {

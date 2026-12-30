@@ -87,6 +87,14 @@ export function judge(input: Case): Report {
   };
 }
 
+/**
+ * Whether a pull request is worth showing to anybody: a flow is different, or less is checked than before.
+ * A flow that differs by itself is no reason, and neither is a file that was edited without any effect.
+ */
+export const isWorthShowing = ({ flows, reduced }: Pick<Report, "flows" | "reduced">): boolean =>
+  flows.some(({ judgement }) => judgement !== "unstable") ||
+  reduced.some(({ what }) => what !== "file_edited");
+
 /** The worst that is in a report. */
 export function verdictOf({
   flows,

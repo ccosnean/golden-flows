@@ -1,5 +1,6 @@
 import {
   isTold,
+  isWorthShowing,
   nextScope,
   paths,
   type Ref,
@@ -22,7 +23,13 @@ import { Failure } from "../failure.ts";
 import { Git, pullUrl } from "../git.ts";
 import { branchOf, type Project } from "../project.ts";
 import { publishPull } from "../publish.ts";
-import { failedText, headline, intoDescription, reportText } from "../report_text.ts";
+import {
+  failedText,
+  headline,
+  intoDescription,
+  reportText,
+  withoutReport,
+} from "../report_text.ts";
 import { joinedRecording } from "./validate.ts";
 
 export interface PullOptions {
@@ -145,7 +152,10 @@ async function baselineOf(
   return { baseline: baseline.id, left };
 }
 
-/** The report of a pull request: as Markdown, as data, or inside the description it belongs to. */
+/**
+ * The report of a pull request: as Markdown, as data, or inside the description it belongs to. A description
+ * only gets one when there is something to look at.
+ */
 export async function report(
   project: Project,
   number: number,
@@ -166,6 +176,7 @@ export async function report(
   const found = await readDocument(project.store, paths.report(number), readReport);
   if (found === undefined) throw new Failure(`The store has no pull request ${number}.`);
   if (json) return JSON.stringify(found, null, 2);
+  if (description !== undefined && !isWorthShowing(found)) return withoutReport(description);
   return into(reportText(found, project.config));
 }
 

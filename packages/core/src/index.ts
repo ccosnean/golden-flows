@@ -40,6 +40,7 @@ export { canonicalJson } from "./json.ts";
 export {
   type Case,
   isTold,
+  isWorthShowing,
   type JudgedFlow,
   type JudgeSettings,
   judge,

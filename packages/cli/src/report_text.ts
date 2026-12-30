@@ -181,6 +181,18 @@ function shortened(lines: readonly string[], before: string): string {
     .join("\n");
 }
 
+/** A description without the report that was written into it. */
+export function withoutReport(description: string): string {
+  const start = description.indexOf(START);
+  const end = description.indexOf(END, start);
+  if (start < 0 || end < 0) return description;
+  const around = [
+    description.slice(0, start).trimEnd(),
+    description.slice(end + END.length).trim(),
+  ];
+  return around.filter((part) => part !== "").join("\n\n");
+}
+
 /** A description with this report in the place of the one before, or at its end. */
 export function intoDescription(description: string, text: string): string {
   const start = description.indexOf(START);
