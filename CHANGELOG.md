@@ -2,6 +2,11 @@
 
 One version covers the whole repo. The format is numbered separately, in every document's `schema`.
 
+## Next
+
+- Viewer: a pull request starts with its screenshots. What was meant to change and what isn't checked anymore is in
+  **Details**, one line that is closed until you open it, in plainer words and with each reason once.
+
 ## 0.4.0
 
 - **Two workflows instead of six**, named after what they do: `goldenflows-check-pull-request` takes screenshots, compares

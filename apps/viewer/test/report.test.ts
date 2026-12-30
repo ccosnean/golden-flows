@@ -1,6 +1,6 @@
 import type { FlowDifference, JudgedFlow, Report } from "@goldenflows/core";
 import { expect, it } from "vitest";
-import { orderOf, sectionsOf, withoutRepeats } from "../src/report.ts";
+import { expectedOf, notesOf, orderOf, sectionsOf, withoutRepeats } from "../src/report.ts";
 
 const difference = (id: string, status: FlowDifference["status"] = "changed") =>
   ({ flow: { id }, status, variants: {} }) as unknown as FlowDifference;
@@ -58,4 +58,41 @@ it("shows a flow when the one that stands for it is filtered out", () => {
 it("goes through each change once, and through the flow someone is at", () => {
   expect(orderOf(report, "cards/a")).toEqual(["home/a", "cards/a"]);
   expect(orderOf(report, "home/c")).toEqual(["home/a", "home/c", "cards/a"]);
+});
+
+it("says in a few words whether the details are worth opening", () => {
+  const quiet = { flows, reduced: [], unchanged: [], blind: [] } as unknown as Report;
+  expect(notesOf(quiet)).toEqual([]);
+  const reduced: Report["reduced"] = [
+    { what: "step_removed", flow: "home/a", step: "welcome" },
+    { what: "step_removed", flow: "home/b", step: "welcome" },
+    { what: "file_edited", file: "pubspec.yaml" },
+  ];
+  expect(notesOf({ ...quiet, reduced, unchanged: ["cards/b"] })).toEqual([
+    "2 no longer checked",
+    "1 setup file edited",
+    "1 expected but unchanged",
+  ]);
+  const scope = { patterns: [], widened: [], unread: ["what?"] };
+  expect(notesOf({ ...quiet, scope, blind: ["lib/home.dart"] })).toEqual([
+    "screen code edited, nothing looks different",
+    "part of the description could not be read",
+  ]);
+});
+
+it("gives each reason once, apart from what was added later", () => {
+  const patterns = [
+    { pattern: "home/a", reason: "A new error" },
+    { pattern: "cards/a" },
+    { pattern: "home/b", reason: "A new error" },
+    { pattern: "home/c", reason: "A new error" },
+  ];
+  expect(expectedOf({ patterns, widened: ["home/c"] })).toEqual({
+    first: [
+      { reason: "A new error", patterns: ["home/a", "home/b"] },
+      { reason: undefined, patterns: ["cards/a"] },
+    ],
+    later: [{ reason: "A new error", patterns: ["home/c"] }],
+  });
+  expect(expectedOf(undefined)).toEqual({ first: [], later: [] });
 });

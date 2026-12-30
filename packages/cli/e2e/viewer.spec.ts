@@ -426,6 +426,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     ]) {
       await page.goto(served.url + path);
       await expect(page.getByRole("heading", { level: 1 })).toBeAttached();
+      if (path === "#/pull-4/changes") await page.getByText(/^Details/).click();
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual([]);
     }
