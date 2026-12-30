@@ -38,7 +38,7 @@
     "@types/pngjs": "6.0.5",
     "@vitest/coverage-v8": "catalog:",
     "postject": "1.0.0-alpha.6",
-    "rolldown": "1.5.1",
+    "rolldown": "1.6.0",
     "typescript": "catalog:",
     "vitest": "catalog:",
     "yaml": "2.9.1"
