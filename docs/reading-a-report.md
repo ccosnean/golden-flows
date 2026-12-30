@@ -40,7 +40,15 @@ after the result is no expectation.
 
 ## On the site
 
-The link opens the pull request with everything before and after.
+The link opens the pull request with everything before and after. The screenshots come first. What isn't a
+screenshot is in **Details**, one line above them that is closed until you open it:
+
+| In Details                                          | In the report on the pull request                                   |
+| --------------------------------------------------- | ------------------------------------------------------------------- |
+| **No longer checked**, **Recording setup edited**   | Checked less than before                                            |
+| **Expected to change, but looks the same**          | Said to change, but no screen shows it                              |
+| **Screen code edited, but nothing looks different** | Screen code changed, and no flow shows a difference                 |
+| **What the author expected to change**              | The block in the description. What was added later is listed apart. |
 
 - `J` and `K` go from change to change, `Enter` opens one, `C` compares.
 - `E` marks it as seen. The mark stays until a push changes that flow again.

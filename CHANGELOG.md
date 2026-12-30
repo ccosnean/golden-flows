@@ -5,6 +5,8 @@ One version covers the whole repo. The format is numbered separately, in every d
 ## Next
 
 - The open pull requests of the public demo stay open when its history is written anew.
+- Viewer: a pull request starts with its screenshots. What was meant to change and what isn't checked anymore is in
+  **Details**, one line that is closed until you open it, in plainer words and with each reason once.
 
 ## 0.4.0
 

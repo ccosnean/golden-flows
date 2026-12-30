@@ -102,19 +102,17 @@ test("holds a pull request against what it said, worst first", async ({ page, se
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { level: 2 })).toHaveText([
     "Filters",
-    "Meant to change",
-    "Checked less than before 1",
     "Not expected 1",
     "Expected 1",
     "New 1",
   ]);
-  await expect(main.getByRole("region", { name: "Meant to change" })).toContainText(
-    "account/sign_in A red home",
-  );
-  const less = main.getByRole("region", { name: "Checked less than before" });
-  await expect(less).toContainText(
-    ".github/workflows/flows.yml decides what is recorded, and was edited",
-  );
+  // The rest is one line above the pictures, until someone opens it.
+  const expected = main.getByRole("region", { name: "What the author expected to change" });
+  const setup = main.getByRole("region", { name: "Recording setup edited" });
+  await expect(expected).toBeHidden();
+  await main.getByText("Details · 1 setup file edited").click();
+  await expect(expected).toContainText("A red homeaccount/sign_in");
+  await expect(setup).toContainText(".github/workflows/flows.yml");
   await page.getByRole("link", { name: /Sign in/ }).click();
   await expect(page.getByRole("article")).toContainText("ExpectedA red home");
   await page.keyboard.press("k");
