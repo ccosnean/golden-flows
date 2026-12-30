@@ -2,7 +2,7 @@ import { type JudgedFlow, type Reduction, type Report, reductionText } from "@go
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { human, plural } from "../format.ts";
-import { judgementTitles } from "../report.ts";
+import { type ExpectedGroup, expectedOf, judgementTitles, notesOf } from "../report.ts";
 import { Chip } from "./chips.tsx";
 
 const looks = {
@@ -21,73 +21,129 @@ const Code = ({ children }: { children: ReactNode }) => (
   <code className="rounded bg-well px-1.5 py-0.5 text-[13px]">{children}</code>
 );
 
-/** What a pull request said it would change, and everything about it that isn't a flow that changed. */
+/**
+ * What the report knows apart from the flows that changed. The pictures are what the page is for, so
+ * this is one line until someone opens it, and that line says whether there is something to look at.
+ */
 export function ReportSummary({ report }: { report: Report }) {
   const { scope, flows, reduced, unchanged, blind } = report;
+  const lost = reduced.filter(({ what }) => what !== "file_edited");
+  const edited = reduced.flatMap(({ what, file }) =>
+    what === "file_edited" && file !== undefined ? [file] : [],
+  );
   const isLess = reduced.length > 0 || flows.some(({ status }) => status === "removed");
+  const notes = notesOf(report);
   return (
-    <div className="mt-4 grid max-w-5xl gap-x-10 gap-y-5 rounded-xl bg-sheet p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-      <section aria-label="Meant to change">
-        <h2 className="mb-2 font-semibold">Meant to change</h2>
-        {scope === undefined && (
-          <p className="text-quiet text-sm">
-            Its description doesn’t say, so nothing here is called expected.
-          </p>
-        )}
-        {scope?.patterns.length === 0 && <p>Nothing</p>}
-        <ul className="space-y-1.5">
-          {scope?.patterns.map(({ pattern, reason }) => (
-            <li key={pattern}>
-              <Code>{pattern}</Code>{" "}
-              {scope.widened.includes(pattern) && <Chip look="mark">Added later</Chip>}
-              {reason && <span className="block text-quiet text-sm">{reason}</span>}
-            </li>
-          ))}
-        </ul>
-        {scope?.late && (
-          <p className="mt-2 text-quiet text-sm">
-            It said so only after a recording had shown what changed.
-          </p>
-        )}
-        {scope?.unread && (
-          <p className="mt-2 text-fault text-sm">
-            Could not be read: {scope.unread.map((text) => `“${text}”`).join(", ")}
-          </p>
-        )}
-      </section>
-      <div className="space-y-5">
-        {reduced.length > 0 && (
-          <Part title="Checked less than before" count={reduced.length} fault>
-            {reduced.map((reduction) => (
+    <details className="mt-4 max-w-5xl rounded-xl bg-sheet text-sm">
+      <summary className="rounded-xl px-4 py-2.5">
+        <span className="font-medium">Details</span>
+        {notes.length > 0 && <span className="text-quiet"> · {notes.join(" · ")}</span>}
+      </summary>
+      <div className="space-y-6 px-4 pt-2 pb-5">
+        {lost.length > 0 && (
+          <Part
+            title="No longer checked"
+            count={lost.length}
+            about="The screenshots showed this before, and now it is gone or couldn’t be compared. A problem there would go unnoticed. Was it meant?"
+          >
+            {lost.map((reduction) => (
               <li key={JSON.stringify(reduction)}>
                 <ReductionText reduction={reduction} named />
               </li>
             ))}
           </Part>
         )}
+        {edited.length > 0 && (
+          <Part
+            title="Recording setup edited"
+            count={edited.length}
+            about="These files decide what the screenshots show, so an edit here can hide or cause a difference."
+          >
+            {edited.map(codeLine)}
+          </Part>
+        )}
         {unchanged.length > 0 && (
-          <Part title="Said to change, but no screen shows it" count={unchanged.length}>
-            {unchanged.map((pattern) => (
-              <li key={pattern}>
-                <Code>{pattern}</Code>
-              </li>
-            ))}
+          <Part
+            title="Expected to change, but looks the same"
+            count={unchanged.length}
+            about="The author listed these, and no screenshot is different."
+          >
+            {unchanged.map(codeLine)}
           </Part>
         )}
         {blind.length > 0 && (
-          <Part title="Screen code changed, and no flow shows a difference" count={blind.length}>
-            {blind.map((file) => (
-              <li key={file} className="break-all">
-                <Code>{file}</Code>
-              </li>
-            ))}
+          <Part
+            title="Screen code edited, but nothing looks different"
+            count={blind.length}
+            about="Fine when only the code was tidied up. Otherwise no flow shows this screen."
+          >
+            {blind.map(codeLine)}
           </Part>
         )}
-        {!isLess && (
-          <p className="text-quiet text-sm">Everything that was checked before still is.</p>
-        )}
+        <Expected scope={scope} />
+        {!isLess && <p className="text-quiet">Everything that was checked before still is.</p>}
       </div>
-    </div>
+    </details>
+  );
+}
+
+const codeLine = (text: string) => (
+  <li key={text} className="break-all">
+    <Code>{text}</Code>
+  </li>
+);
+
+/** What the author said would change, each reason once. */
+function Expected({ scope }: { scope: Report["scope"] | undefined }) {
+  const { first, later } = expectedOf(scope);
+  return (
+    <section aria-label="What the author expected to change">
+      <h2 className="font-semibold">What the author expected to change</h2>
+      {scope === undefined ? (
+        <p className="text-quiet">
+          The description of the pull request doesn’t say, so no change is marked as expected.
+        </p>
+      ) : (
+        <p className="text-quiet">
+          From the description of the pull request. Any other change is marked “Not expected”.
+          {scope.late && " It was written only after the first screenshots were taken."}
+        </p>
+      )}
+      {scope?.patterns.length === 0 && <p className="mt-2">Nothing</p>}
+      <Reasons groups={first} />
+      {later.length > 0 && (
+        <>
+          <h3 className="mt-4 font-medium">Added to the description afterwards</h3>
+          <p className="text-quiet">
+            The author didn’t list these at first. Check that they were really meant.
+          </p>
+          <Reasons groups={later} />
+        </>
+      )}
+      {scope?.unread && (
+        <p className="mt-2 text-fault">
+          Could not be read: {scope.unread.map((text) => `“${text}”`).join(", ")}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function Reasons({ groups }: { groups: readonly ExpectedGroup[] }) {
+  if (groups.length === 0) return null;
+  return (
+    <ul className="mt-2 space-y-2.5">
+      {groups.map(({ reason, patterns }) => (
+        <li key={reason ?? ""}>
+          {reason ?? "No reason given"}
+          <span className="mt-1 flex flex-wrap gap-1.5 break-all">
+            {patterns.map((pattern) => (
+              <Code key={pattern}>{pattern}</Code>
+            ))}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -97,22 +153,24 @@ const FIRST = 6;
 function Part({
   title,
   count,
-  fault = false,
+  about,
   children,
 }: {
   title: string;
   count: number;
-  fault?: boolean;
+  /** What it means for whoever reads it. */
+  about: string;
   children: ReactNode[];
 }) {
   return (
     <section aria-label={title}>
-      <h2 className={`mb-1.5 font-semibold ${fault ? "text-fault" : ""}`}>
+      <h2 className="font-semibold">
         {title} <span className="font-normal text-quiet tabular-nums">{count}</span>
       </h2>
-      <ul className="space-y-1.5 text-sm">{children.slice(0, FIRST)}</ul>
+      <p className="text-quiet">{about}</p>
+      <ul className="mt-2 space-y-1.5">{children.slice(0, FIRST)}</ul>
       {children.length > FIRST && (
-        <details className="mt-1.5 text-sm">
+        <details className="mt-1.5">
           <summary className="w-fit rounded text-quiet">
             {plural(children.length - FIRST, "more line")}
           </summary>
